@@ -8,6 +8,7 @@
     sentinel:  { hp: 110, speed: 38, radius: 22, damage: 17, score: 100, xp: 31, color: 'ice' },
     splitter:  { hp: 64, speed: 68, radius: 18, damage: 11, score: 100, xp: 25, color: 'lime' },
     lancer:    { hp: 78, speed: 76, radius: 14, damage: 18, score: 160, xp: 30, color: 'cyan' },
+    siphon:    { hp: 68, speed: 58, radius: 17, damage: 14, score: 180, xp: 34, color: 'mint' },
     mini:      { hp: 18, speed: 155, radius: 8, damage: 6, score: 35, xp: 6, color: 'lime' }
   };
 
@@ -83,6 +84,36 @@
     return true;
   }
 
+  function sweptRingHit(x1, y1, x2, y2, cx, cy, previousRadius, currentRadius, halfThickness) {
+    const values = [x1, y1, x2, y2, cx, cy, previousRadius, currentRadius, halfThickness];
+    if (!values.every(Number.isFinite)) return false;
+    const thickness = Math.max(0, halfThickness);
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const radiusDelta = currentRadius - previousRadius;
+    const signedDistance = (t) => Math.hypot(x1 + dx * t - cx, y1 + dy * t - cy) - (previousRadius + radiusDelta * t);
+
+    // Distance from a linearly moving point to a linearly expanding circle is convex.
+    // A short ternary search finds the minimum signed gap; the maximum lies at an endpoint.
+    let low = 0;
+    let high = 1;
+    for (let i = 0; i < 20; i++) {
+      const left = (2 * low + high) / 3;
+      const right = (low + 2 * high) / 3;
+      if (signedDistance(left) <= signedDistance(right)) high = right;
+      else low = left;
+    }
+    const minimum = Math.min(signedDistance(0), signedDistance(1), signedDistance((low + high) * 0.5));
+    const maximum = Math.max(signedDistance(0), signedDistance(1));
+    return minimum <= thickness && maximum >= -thickness;
+  }
+
+  function isAngleInArc(angle, centerAngle, halfWidth) {
+    if (![angle, centerAngle, halfWidth].every(Number.isFinite)) return false;
+    const delta = Math.atan2(Math.sin(angle - centerAngle), Math.cos(angle - centerAngle));
+    return Math.abs(delta) <= Math.min(Math.PI, Math.max(0, halfWidth));
+  }
+
   function contactDamage(rawDamage) {
     return Math.max(5, Math.round(rawDamage * 0.6));
   }
@@ -106,6 +137,8 @@
     bossPhase,
     contactDamage,
     segmentCircleHit,
+    sweptRingHit,
+    isAngleInArc,
     registerHit,
     killScore,
     upgrade,
