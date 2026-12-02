@@ -254,7 +254,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Pilot the last salvage frame through a collapsing starway, harvest relic energy, and silence the thing waiting at the rift's heart.</p>
-      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">5 RIFT WAVES</span><span class="tag">OFFLINE READY</span><span class="tag">EXPEDITION UPDATE 1.1</span></div>
+      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">5 RIFT WAVES</span><span class="tag">OFFLINE READY</span><span class="tag">RIFT CASCADE UPDATE 1.2</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -280,7 +280,8 @@
         <div class="controlItem"><b>RELIC PULSE</b><span>Q / PULSE. Charge it by dealing damage; detonates around your ship.</span></div>
         <div class="controlItem"><b>EVOLVE</b><span>Collect cyan motes. Every level grants one of three upgrades.</span></div>
         <div class="controlItem"><b>THREATS</b><span>Amber artillery shots, meteor warning circles, and Rift Lancer lock-ons are telegraphed. Move before they land.</span></div>
-        <div class="controlItem"><b>ANOMALIES</b><span>Ion Storm lanes warn before lightning strikes. Gravity Wake slows hostiles and draws salvage.</span></div>
+        <div class="controlItem"><b>ANOMALIES</b><span>Ion Storm lanes warn before lightning strikes. Gravity Wake slows hostiles and draws salvage. Rift Bloom rings expand around a rotating safe arc.</span></div>
+        <div class="controlItem"><b>RIFT SIPHON</b><span>Sector 04 drain-beams are locked before firing. Dash out of the tether, punish its recovery window, and collect Pulse Cells.</span></div>
         <div class="controlItem"><b>RIFT HERALD</b><span>A shard commander intercepts you after Sector 03. Break its two attack patterns to continue.</span></div>
         <div class="controlItem"><b>WARDEN</b><span>Phase II begins below 50% health. Its final cross-lattice attack pattern starts below 25%.</span></div>
         <div class="controlItem"><b>NEW RELICS</b><span>Aegis Matrix strengthens shield recovery. Phase Echo adds damage to your dash.</span></div>
@@ -378,11 +379,22 @@
     lastFrame = performance.now();
   }
 
-  function pauseRun() {
-    if (game.phase !== 'playing') return;
-    game.phase = 'paused';
+  function clearHeldInput() {
+    input.keys.clear();
     input.mouse.down = false;
     input.touchFire = false;
+    input.touchMove.active = false;
+    input.touchMove.pointerId = null;
+    input.touchMove.x = 0;
+    input.touchMove.y = 0;
+    const knob = $('joyKnob');
+    if (knob) knob.style.transform = 'translate(0,0)';
+  }
+
+  function pauseRun() {
+    if (game.phase !== 'playing') return;
+    clearHeldInput();
+    game.phase = 'paused';
     setOverlay(`
       <div class="eyebrow">RUN SUSPENDED // PILOT LINK STABLE</div>
       <h2 class="modalTitle">Hold position.</h2>
@@ -537,7 +549,9 @@
     if (wave >= 3) { types.push('sentinel'); types.push('lancer'); }
     if (wave >= 4) types.push('splitter');
     if (wave === 1 && game.spawnedThisWave % 4 === 3) types = ['skitter'];
-    if (wave >= 4 && game.spawnedThisWave % 5 === 4) types = ['splitter'];
+    const activeSiphons = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'siphon').length;
+    if (wave >= 4 && game.spawnedThisWave % 8 === 5 && activeSiphons < 2) types = ['siphon'];
+    else if (wave >= 4 && game.spawnedThisWave % 5 === 4) types = ['splitter'];
     const type = types[Math.floor(Math.random() * types.length)];
     const side = Math.floor(Math.random() * 4);
     const margin = 38;
@@ -554,6 +568,7 @@
       radius: stats.radius, damage: stats.damage, score: stats.score, xp: stats.xp,
       elite, phase: Math.random() * 7, attackTimer: rand(0.7, 1.6), tell: 0,
       lancerState: type === 'lancer' ? 'stalk' : null, lancerTimer: rand(1.2, 1.9), dashTimer: 0, dashVX: 0, dashVY: 0,
+      siphonState: type === 'siphon' ? 'stalk' : null, siphonTimer: rand(2.2, 3.1), siphonHitTimer: 0, siphonAngle: 0,
       flash: 0, slow: 0, contactTimer: 0, dead: false, spin: Math.random() * Math.PI * 2
     });
     game.spawnedThisWave++;
@@ -651,6 +666,7 @@
     if (Math.random() < 0.075) spawnPickup(enemy.x, enemy.y, 'repair', 25);
     else if (Math.random() < 0.045) spawnPickup(enemy.x, enemy.y, 'overdrive', 6);
     else if (Math.random() < 0.035) spawnPickup(enemy.x, enemy.y, 'shield', 28);
+    if (enemy.type === 'siphon') spawnPickup(enemy.x, enemy.y, 'pulse', 22);
     if (enemy.type === 'splitter' && game.enemies.length < 24) {
       for (let i = 0; i < 2 && game.enemies.length < 26; i++) {
         const a = Math.PI * i + rand(-0.35, 0.35);
@@ -963,6 +979,42 @@
           enemy.lancerTimer -= dt;
           if (enemy.lancerTimer <= 0) { enemy.lancerState = 'stalk'; enemy.lancerTimer = rand(1.2, 1.8); }
         }
+      } else if (enemy.type === 'siphon') {
+        if (enemy.siphonState === 'stalk') {
+          if (dist > 275) { enemy.x += dir.x * speed * dt; enemy.y += dir.y * speed * dt; }
+          else if (dist < 180) { enemy.x -= dir.x * speed * 0.58 * dt; enemy.y -= dir.y * speed * 0.58 * dt; }
+          else { enemy.x += -dir.y * speed * 0.24 * dt; enemy.y += dir.x * speed * 0.24 * dt; }
+          enemy.siphonTimer -= dt;
+          if (enemy.siphonTimer <= 0) {
+            enemy.siphonState = 'tell';
+            enemy.tell = 0.9;
+            enemy.siphonAngle = angleTo(enemy, p);
+          }
+        } else if (enemy.siphonState === 'tell') {
+          enemy.tell = Math.max(0, enemy.tell - dt);
+          if (enemy.tell <= 0) {
+            enemy.siphonState = 'drain';
+            enemy.siphonTimer = 0.95;
+            enemy.siphonHitTimer = 0.05;
+          }
+        } else if (enemy.siphonState === 'drain') {
+          enemy.siphonTimer -= dt;
+          enemy.siphonHitTimer -= dt;
+          if (enemy.siphonHitTimer <= 0) {
+            if (playerNearBeam(p, enemy, enemy.siphonAngle, 640, 24)) hitPlayer(9, enemy.x, enemy.y);
+            enemy.siphonHitTimer = 0.68;
+          }
+          if (enemy.siphonTimer <= 0) {
+            enemy.siphonState = 'recover';
+            enemy.siphonTimer = 1.25;
+          }
+        } else if (enemy.siphonState === 'recover') {
+          enemy.siphonTimer -= dt;
+          if (enemy.siphonTimer <= 0) {
+            enemy.siphonState = 'stalk';
+            enemy.siphonTimer = rand(2.1, 2.9);
+          }
+        }
       } else if (enemy.type === 'artillery') {
         const desired = 255;
         if (dist > desired + 25) { enemy.x += dir.x * speed * dt; enemy.y += dir.y * speed * dt; }
@@ -1219,7 +1271,8 @@
   }
 
   function startWeatherEvent() {
-    if (Math.random() < 0.58) {
+    const weatherRoll = Math.random();
+    if (weatherRoll < 0.5) {
       const strikes = [];
       const count = 2 + (Math.random() < 0.35 ? 1 : 0);
       for (let i = 0; i < count; i++) {
@@ -1230,9 +1283,22 @@
       game.weather = { type: 'ion', life: 3.2, strikes };
       showToast('ION STORM FORMING · CLEAR THE LANES');
       sound('storm');
-    } else {
+    } else if (weatherRoll < 0.82) {
       game.weather = { type: 'gravity', life: 5.2, x: rand(W * 0.22, W * 0.78), y: rand(H * 0.28, H * 0.68), radius: Math.min(170, Math.max(118, Math.min(W, H) * 0.22)), phase: Math.random() * 6.28 };
       showToast('GRAVITY WAKE · HOSTILES SLOWED');
+      sound('gravity');
+    } else {
+      const x = rand(W * 0.28, W * 0.72);
+      const y = rand(H * 0.26, H * 0.66);
+      game.weather = {
+        type: 'bloom', state: 'tell', life: 5.6, x, y,
+        radius: 38, previousRadius: 38, maxRadius: Math.hypot(W, H) * 0.72,
+        expansionSpeed: 245, tell: 0.92, life: Math.hypot(W, H) * 0.72 / 245 + 1.4,
+        gapAngle: Math.atan2(game.player.y - y, game.player.x - x),
+        gapDirection: Math.random() < 0.5 ? -1 : 1,
+        gapHalfWidth: 0.78, hitEnemies: [], playerHit: false
+      };
+      showToast('RIFT BLOOM · FOLLOW THE OPEN ARC');
       sound('gravity');
     }
   }
@@ -1279,8 +1345,43 @@
       weather.phase += dt * 0.7;
       weather.x += Math.sin(weather.phase) * dt * 9;
       weather.y += Math.cos(weather.phase * 0.8) * dt * 6;
+    } else if (weather.type === 'bloom') {
+      if (weather.state === 'tell') {
+        weather.tell -= dt;
+        if (weather.tell <= 0) {
+          weather.state = 'expand';
+          showToast('FOLLOW THE OPEN ARC');
+          addBurst(weather.x, weather.y, '#a8ffd9', 24, 190);
+        }
+      } else {
+        weather.previousRadius = weather.radius;
+        weather.radius = Math.min(weather.maxRadius + 20, weather.radius + weather.expansionSpeed * dt);
+        weather.gapAngle += weather.gapDirection * dt * 0.52;
+        const p = game.player;
+        if (!weather.playerHit && Rules.sweptRingHit(p.previousX, p.previousY, p.x, p.y, weather.x, weather.y, weather.previousRadius, weather.radius, p.radius + 12)) {
+          const angle = Math.atan2(p.y - weather.y, p.x - weather.x);
+          if (!Rules.isAngleInArc(angle, weather.gapAngle, weather.gapHalfWidth)) {
+            hitPlayer(22, weather.x, weather.y);
+            weather.playerHit = true;
+          }
+        }
+        for (const enemy of game.enemies) {
+          if (enemy.dead || weather.hitEnemies.includes(enemy.id)) continue;
+          if (!Rules.sweptRingHit(enemy.previousX ?? enemy.x, enemy.previousY ?? enemy.y, enemy.x, enemy.y, weather.x, weather.y, weather.previousRadius, weather.radius, enemy.radius + 12)) continue;
+          const angle = Math.atan2(enemy.y - weather.y, enemy.x - weather.x);
+          if (!Rules.isAngleInArc(angle, weather.gapAngle, weather.gapHalfWidth) && Rules.registerHit(weather.hitEnemies, enemy.id)) damageEnemy(enemy, 64);
+        }
+        if (game.herald && !weather.hitEnemies.includes('herald') && Rules.sweptRingHit(game.herald.x, game.herald.y, game.herald.x, game.herald.y, weather.x, weather.y, weather.previousRadius, weather.radius, game.herald.radius + 12)) {
+          const angle = Math.atan2(game.herald.y - weather.y, game.herald.x - weather.x);
+          if (!Rules.isAngleInArc(angle, weather.gapAngle, weather.gapHalfWidth) && Rules.registerHit(weather.hitEnemies, 'herald')) damageHerald(24);
+        }
+        if (game.boss && !weather.hitEnemies.includes('warden') && Rules.sweptRingHit(game.boss.x, game.boss.y, game.boss.x, game.boss.y, weather.x, weather.y, weather.previousRadius, weather.radius, game.boss.radius + 12)) {
+          const angle = Math.atan2(game.boss.y - weather.y, game.boss.x - weather.x);
+          if (!Rules.isAngleInArc(angle, weather.gapAngle, weather.gapHalfWidth) && Rules.registerHit(weather.hitEnemies, 'warden')) damageBoss(28);
+        }
+      }
     }
-    if (weather.life <= 0 || (weather.type === 'ion' && weather.strikes.every(strike => strike.state === 'done'))) {
+    if (weather.life <= 0 || (weather.type === 'ion' && weather.strikes.every(strike => strike.state === 'done')) || (weather.type === 'bloom' && weather.state === 'expand' && weather.radius > weather.maxRadius)) {
       game.weather = null;
       game.weatherCooldown = rand(11, 16);
     }
@@ -1328,6 +1429,20 @@
       ctx.beginPath(); ctx.ellipse(0, 0, weather.radius * 1.02, weather.radius * 0.62, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([4, 9]); ctx.beginPath(); ctx.ellipse(0, 0, weather.radius * 0.72, weather.radius * 1.08, 0.5, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([]); ctx.fillStyle = 'rgba(203,181,255,.82)'; ctx.beginPath(); ctx.arc(0, 0, 7 + Math.sin(worldClock * 4) * 2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (weather.type === 'bloom') {
+      const radius = weather.state === 'tell' ? 54 : weather.radius;
+      glowCircle(weather.x, weather.y, radius + 24, 'rgba(116,255,210,ALPHA)', 0.12);
+      ctx.save(); ctx.translate(weather.x, weather.y);
+      ctx.strokeStyle = weather.state === 'tell' ? 'rgba(168,255,222,.48)' : 'rgba(171,255,224,.82)';
+      ctx.lineWidth = weather.state === 'tell' ? 2 : 4;
+      ctx.setLineDash(weather.state === 'tell' ? [8, 9] : [14, 8]);
+      ctx.beginPath(); ctx.arc(0, 0, radius, weather.gapAngle + weather.gapHalfWidth, weather.gapAngle + Math.PI * 2 - weather.gapHalfWidth); ctx.stroke();
+      ctx.setLineDash([]); ctx.strokeStyle = 'rgba(181,255,213,.98)'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.shadowColor = '#73ffd4'; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.arc(0, 0, radius, weather.gapAngle - weather.gapHalfWidth, weather.gapAngle + weather.gapHalfWidth); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.fillStyle = '#caffea'; ctx.font = '800 10px ui-monospace,monospace'; ctx.textAlign = 'center';
+      ctx.fillText(weather.state === 'tell' ? 'RIFT BLOOM · OPENING INCOMING' : 'FOLLOW THE OPEN ARC', 0, -radius - 18);
       ctx.restore();
     }
   }
@@ -1396,6 +1511,11 @@
           p.shield += restored;
           floatText(p.x, p.y - 20, `+${restored} SHIELD`, '#9deaff', 10);
           addBurst(p.x, p.y, '#8adfff', 14, 125);
+        } else if (pickup.type === 'pulse') {
+          const restored = Math.min(pickup.amount, p.pulseMax - p.pulse);
+          p.pulse += restored;
+          floatText(p.x, p.y - 20, `+${restored}% PULSE`, '#aaffd7', 10);
+          addBurst(p.x, p.y, '#8affd0', 18, 150);
         }
         pickup.life = 0;
         sound('level');
@@ -1419,6 +1539,7 @@
       ring.radius = 8 + (ring.maxRadius - 8) * progress;
     }
     game.rings = game.rings.filter(r => r.life > 0);
+    if (game.rings.length > 120) game.rings.splice(0, game.rings.length - 120);
     for (const text of game.floaters) {
       text.life -= dt;
       text.y += text.vy * dt;
@@ -1497,7 +1618,7 @@
   }
 
   function enemyColor(type) {
-    return ({ skitter: '#ff829a', hunter: '#b88cff', artillery: '#ffbf79', sentinel: '#79d7ff', splitter: '#b2ee91', lancer: '#83efff', mini: '#c4f7a2' })[type] || '#a9c2ff';
+    return ({ skitter: '#ff829a', hunter: '#b88cff', artillery: '#ffbf79', sentinel: '#79d7ff', splitter: '#b2ee91', lancer: '#83efff', siphon: '#79f1d5', mini: '#c4f7a2' })[type] || '#a9c2ff';
   }
 
   function drawBackground(dt) {
@@ -1638,6 +1759,13 @@
       ctx.fillStyle = color; ctx.strokeStyle = '#e2ffff'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(enemy.radius * 1.35, 0); ctx.lineTo(2, -enemy.radius * 0.82); ctx.lineTo(-enemy.radius * 0.9, -enemy.radius * 0.62); ctx.lineTo(-enemy.radius * 0.45, 0); ctx.lineTo(-enemy.radius * 0.9, enemy.radius * 0.62); ctx.lineTo(2, enemy.radius * 0.82); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = 'rgba(10,45,68,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-4, -5); ctx.lineTo(7, 0); ctx.lineTo(-4, 5); ctx.stroke();
+    } else if (enemy.type === 'siphon') {
+      ctx.fillStyle = '#245d61'; ctx.strokeStyle = '#b5ffe9'; ctx.lineWidth = 1.6;
+      polygon(ctx, 0, 0, enemy.radius * 1.12, 7, Math.PI / 7); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(114,255,218,.82)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, 0, enemy.radius * 0.76, enemy.radius * 0.34, Math.PI / 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#d8fff4'; ctx.shadowColor = '#73ffd8'; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(0, 0, 4.5 + Math.sin(worldClock * 5) * 1.1, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
     } else if (enemy.type === 'splitter') {
       ctx.fillStyle = color; ctx.strokeStyle = '#eaffc8'; ctx.lineWidth = 1.4;
       polygon(ctx, 0, 0, enemy.radius, 5, Math.PI / 2); ctx.fill(); ctx.stroke();
@@ -1664,6 +1792,21 @@
     if (enemy.type === 'lancer' && enemy.lancerState === 'dash') {
       glowCircle(enemy.x, enemy.y, 42, 'rgba(92,235,255,ALPHA)', 0.24);
       ctx.save(); ctx.strokeStyle = 'rgba(164,250,255,.72)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(enemy.x - enemy.dashVX * 0.09, enemy.y - enemy.dashVY * 0.09); ctx.lineTo(enemy.x, enemy.y); ctx.stroke(); ctx.restore();
+    }
+    if (enemy.type === 'siphon' && (enemy.siphonState === 'tell' || enemy.siphonState === 'drain')) {
+      ctx.save();
+      ctx.strokeStyle = enemy.siphonState === 'tell' ? 'rgba(131,255,220,.72)' : 'rgba(178,255,235,.96)';
+      ctx.lineWidth = enemy.siphonState === 'tell' ? 2 : 5;
+      ctx.shadowColor = '#65ffd4'; ctx.shadowBlur = enemy.siphonState === 'tell' ? 8 : 20;
+      if (enemy.siphonState === 'tell') ctx.setLineDash([9, 8]);
+      ctx.beginPath(); ctx.moveTo(enemy.x, enemy.y);
+      ctx.lineTo(enemy.x + Math.cos(enemy.siphonAngle) * 640, enemy.y + Math.sin(enemy.siphonAngle) * 640);
+      ctx.stroke(); ctx.setLineDash([]); ctx.shadowBlur = 0;
+      ctx.fillStyle = '#caffef'; ctx.font = '800 9px ui-monospace,monospace'; ctx.textAlign = 'center';
+      ctx.fillText(enemy.siphonState === 'tell' ? 'SIPHON LOCK' : 'ENERGY DRAIN // BREAK LINE', enemy.x + Math.cos(enemy.siphonAngle) * 170, enemy.y + Math.sin(enemy.siphonAngle) * 170 - 12);
+      ctx.restore();
+    } else if (enemy.type === 'siphon' && enemy.siphonState === 'recover') {
+      glowCircle(enemy.x, enemy.y, 34, 'rgba(125,255,220,ALPHA)', 0.12);
     }
   }
 
@@ -1735,7 +1878,7 @@
   function drawPickups() {
     for (const pickup of game.pickups) {
       const blink = 0.8 + Math.sin(worldClock * 7 + pickup.spin) * 0.2;
-      const color = pickup.type === 'xp' ? '#8ffaff' : pickup.type === 'repair' ? '#94ffb5' : (pickup.type === 'shield' ? '#9deaff' : '#ffd28b');
+      const color = pickup.type === 'xp' ? '#8ffaff' : pickup.type === 'repair' ? '#94ffb5' : (pickup.type === 'shield' ? '#9deaff' : (pickup.type === 'pulse' ? '#aaffd7' : '#ffd28b'));
       glowCircle(pickup.x, pickup.y, 22, hexToRgba(color, 0.55), 0.2 * blink);
       ctx.save(); ctx.translate(pickup.x, pickup.y); ctx.rotate(pickup.spin * 0.35);
       ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.fillStyle = hexToRgba(color, 0.22);
@@ -1745,6 +1888,9 @@
         ctx.fillRect(-2.5, -7, 5, 14); ctx.fillRect(-7, -2.5, 14, 5); ctx.strokeRect(-7, -7, 14, 14);
       } else if (pickup.type === 'shield') {
         ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(8, -5); ctx.lineTo(7, 3); ctx.lineTo(0, 9); ctx.lineTo(-7, 3); ctx.lineTo(-8, -5); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (pickup.type === 'pulse') {
+        polygon(ctx, 0, 0, 9, 4, Math.PI / 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#eafff4'; ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, Math.PI * 2); ctx.fill();
       } else {
         polygon(ctx, 0, 0, 8, 6, Math.PI / 6); ctx.fill(); ctx.stroke();
       }
@@ -1900,6 +2046,7 @@
   function bindInput() {
     window.addEventListener('keydown', handleKeyDown, { passive: false });
     window.addEventListener('keyup', event => input.keys.delete(event.code));
+    window.addEventListener('blur', () => { clearHeldInput(); if (game.phase === 'playing') pauseRun(); });
     canvas.addEventListener('pointermove', event => {
       const point = canvasPoint(event); input.mouse.x = point.x; input.mouse.y = point.y; input.mouse.inside = true;
     });

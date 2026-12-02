@@ -1,12 +1,20 @@
 # NOVA//RELIC — STARBREAK
 
-**Expedition Update 1.1** — a standalone top-down cosmic arena survival roguelite built with HTML5 Canvas and vanilla JavaScript.
+**Rift Cascade Update 1.2** — a standalone top-down cosmic arena survival roguelite built with HTML5 Canvas and vanilla JavaScript.
 
 ## Play online
 
 [Launch NOVA//RELIC — STARBREAK](https://birincimustafa34-wq.github.io/NOVA-RELIC-STARBREAK/)
 
 The game is also playable locally: keep `index.html`, `game-rules.js`, and `game.js` in the same folder, then open `index.html` in a modern browser. No package installation, external library, CDN, account, or runtime network request is required.
+
+## Rift Cascade Update 1.2
+
+- **Rift Siphon:** a Sector 4 energy hunter with a 0.9-second tether lock, timed drain window, punishable recovery, and capped spawn presence
+- **Rift Bloom:** a rare expanding-ring anomaly with a rotating safe arc; swept collision prevents fast movement from skipping the ring
+- **Pulse Cells:** guaranteed 22% pulse-energy salvage from a Rift Siphon, using existing pickup attraction and lifetime rules
+- **Input safety:** blur and pause events clear held keys, joystick vectors and touch-fire state
+- **Effect budgeting:** transient expanding rings are capped at 120 while existing particle, pickup, enemy and projectile limits remain
 
 ## Expedition Update 1.1
 
@@ -66,7 +74,7 @@ node --check game.js
 node --test tests/game-rules.test.cjs
 ```
 
-The test suite covers movement normalization, XP progression, spawn pacing, enemy scaling, three-stage boss thresholds, swept collision, duplicate-hit prevention, scoring, upgrades, and contact damage.
+The test suite covers movement normalization, XP progression, spawn pacing, enemy scaling, three-stage boss thresholds, swept projectile and Rift Bloom collision, wrapped safe arcs, spawn caps, pickup rewards, duplicate-hit prevention, scoring, upgrades, and contact damage.
 
 ## Save data and privacy
 

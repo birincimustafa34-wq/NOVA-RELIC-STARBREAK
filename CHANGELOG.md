@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2 — Rift Cascade Update
+
+### Encounters and anomalies
+- Added the Rift Siphon in Sector 4, with a locked energy tether, damage intervals and a punishable recovery state.
+- Added Rift Bloom, a rare expanding-ring anomaly with a rotating safe arc and swept player/enemy collision.
+- Added Pulse Cells as a guaranteed Rift Siphon salvage reward.
+
+### Reliability and performance
+- Clear held keyboard, joystick and touch-fire input on window blur and when pausing.
+- Cap transient ring effects at 120 to bound visual-state growth.
+- Retain the dependency-free Canvas runtime and existing bounded fixed-step simulation.
+
 ## 1.1 — Expedition Update
 
 ### Encounters
