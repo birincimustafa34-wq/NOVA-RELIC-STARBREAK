@@ -1,0 +1,30 @@
+name: Game quality checks
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  node-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check game rules syntax
+        run: node --check game-rules.js
+      - name: Check game runtime syntax
+        run: node --check game.js
+      - name: Run regression suite
+        run: node --test tests/game-rules.test.cjs
