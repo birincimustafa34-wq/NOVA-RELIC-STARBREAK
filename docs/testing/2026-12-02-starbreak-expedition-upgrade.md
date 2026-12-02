@@ -6,7 +6,7 @@ Date: 2026-12-02
 
 - `node --check game-rules.js` — passed
 - `node --check game.js` — passed
-- `node --test tests/game-rules.test.cjs` — 16/16 passed
+- `node --test tests/game-rules.test.cjs` — 17/17 passed
 
 ## Chromium browser smoke checks
 

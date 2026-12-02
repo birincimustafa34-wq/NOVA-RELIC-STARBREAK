@@ -254,7 +254,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Pilot the last salvage frame through a collapsing starway, harvest relic energy, and silence the thing waiting at the rift's heart.</p>
-      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">5 RIFT WAVES</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">5 RIFT WAVES</span><span class="tag">OFFLINE READY</span><span class="tag">EXPEDITION UPDATE 1.1</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -273,14 +273,17 @@
     setOverlay(`
       <div class="eyebrow">PILOT FIELD MANUAL // 01</div>
       <h2 class="modalTitle">One pilot. Five rifts. No extraction.</h2>
-      <p class="modalSub">Recover enough relic energy to evolve your frame. The first four sectors are survival waves; the fifth is a direct encounter with the Rift Warden.</p>
+      <p class="modalSub">Recover relic energy to evolve your frame. Clear Sector 03 to draw out the Rift Herald; defeat it to open Sector 04. Sector 05 is the final encounter with the Rift Warden.</p>
       <div class="controlGrid">
         <div class="controlItem"><b>PLASMA</b><span>Hold mouse button to fire. On touch screens, hold FIRE to auto-track the nearest threat.</span></div>
         <div class="controlItem"><b>PHASE DASH</b><span>Space / DASH. A short burst of speed and temporary damage immunity.</span></div>
         <div class="controlItem"><b>RELIC PULSE</b><span>Q / PULSE. Charge it by dealing damage; detonates around your ship.</span></div>
         <div class="controlItem"><b>EVOLVE</b><span>Collect cyan motes. Every level grants one of three upgrades.</span></div>
-        <div class="controlItem"><b>THREATS</b><span>Amber artillery shots and meteor warning circles are telegraphed. Move before they land.</span></div>
-        <div class="controlItem"><b>WARDEN</b><span>Watch its attack tells. Phase two begins below half health.</span></div>
+        <div class="controlItem"><b>THREATS</b><span>Amber artillery shots, meteor warning circles, and Rift Lancer lock-ons are telegraphed. Move before they land.</span></div>
+        <div class="controlItem"><b>ANOMALIES</b><span>Ion Storm lanes warn before lightning strikes. Gravity Wake slows hostiles and draws salvage.</span></div>
+        <div class="controlItem"><b>RIFT HERALD</b><span>A shard commander intercepts you after Sector 03. Break its two attack patterns to continue.</span></div>
+        <div class="controlItem"><b>WARDEN</b><span>Phase II begins below 50% health. Its final cross-lattice attack pattern starts below 25%.</span></div>
+        <div class="controlItem"><b>NEW RELICS</b><span>Aegis Matrix strengthens shield recovery. Phase Echo adds damage to your dash.</span></div>
       </div>
       <div class="buttonRow"><button class="primaryBtn" id="briefStart" type="button">UNDERSTOOD · DEPLOY</button><button class="secondaryBtn" id="briefBack" type="button">BACK</button></div>`);
     $('briefStart').addEventListener('click', startRun);
@@ -994,9 +997,9 @@
         enemy.x -= dir.x * 13 * dt;
         enemy.y -= dir.y * 13 * dt;
       }
-    }
-    game.enemies = game.enemies.filter(e => !e.dead || game.phase === 'upgrade');
+    }    game.enemies = game.enemies.filter(e => !e.dead || game.phase === 'upgrade');
   }
+
   function updateBoss(dt) {
     const boss = game.boss;
     if (!boss) return;

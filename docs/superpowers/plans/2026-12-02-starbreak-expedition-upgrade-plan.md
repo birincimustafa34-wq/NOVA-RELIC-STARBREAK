@@ -105,4 +105,4 @@
 - [x] Review the final diff and confirm no external dependencies or network assets were introduced.
 
 
-**Final status:** All six tasks are implemented. The Node rules suite passes 16/16; browser smoke and deterministic encounter checks are recorded in the testing report. A full uninterrupted victory run through the entire campaign was not performed, so subjective difficulty tuning remains a playtest follow-up rather than a claimed pass.
+**Final status:** All six tasks are implemented. The Node rules suite passes 17/17. GitHub Pages serves the merged modular build with HTTP 200. The interactive smoke run against the new 1.1 deployment timed out, and a full uninterrupted victory run through the campaign was not performed; subjective difficulty tuning remains a playtest follow-up rather than a claimed pass.
