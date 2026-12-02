@@ -1,5 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const gameSource = fs.readFileSync(path.join(__dirname, '..', 'game.js'), 'utf8');
 const Rules = require('../game-rules.js');
 
 test('normalizes a movement vector without changing its direction', () => {
@@ -110,4 +114,12 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.radius > 0);
   assert.ok(lancer.damage >= 10);
   assert.ok(lancer.score > 100);
+});
+
+test('runtime title and mission brief describe Expedition Update 1.1 content', () => {
+  assert.match(gameSource, /EXPEDITION UPDATE 1\.1/);
+  assert.match(gameSource, /RIFT HERALD/);
+  assert.match(gameSource, /25%/);
+  assert.match(gameSource, /ION STORM/);
+  assert.match(gameSource, /GRAVITY WAKE/);
 });
