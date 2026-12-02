@@ -52,7 +52,8 @@
     { key: 'chain', icon: 'ϟ', name: 'CHAIN ARC', desc: 'Every third bolt jumps to a nearby enemy.', rarity: 'OVERLOAD' },
     { key: 'pulse', icon: '✳', name: 'PULSE CAPACITOR', desc: 'Pulse hits charge the next pulse faster.', rarity: 'RELIC TECH' },
     { key: 'aegis', icon: '⛨', name: 'AEGIS MATRIX', desc: 'Expand your shield and accelerate its recovery.', rarity: 'DEFENSE SYSTEM' },
-    { key: 'phaseEcho', icon: '⌁', name: 'PHASE ECHO', desc: 'Your dash leaves a damaging phase wake.', rarity: 'MOBILITY SYSTEM' }
+    { key: 'phaseEcho', icon: '⌁', name: 'PHASE ECHO', desc: 'Your dash leaves a damaging phase wake.', rarity: 'MOBILITY SYSTEM' },
+    { key: 'aegisOrbit', icon: '◉', name: 'AEGIS ORBIT', desc: 'Aegis Orbit deploys a satellite that intercepts hostile shots. Stack once for a second guard.', rarity: 'DEFENSE SYSTEM' }
   ];
 
   const game = {
@@ -254,7 +255,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Pilot the last salvage frame through a collapsing starway, harvest relic energy, and silence the thing waiting at the rift's heart.</p>
-      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">5 RIFT WAVES</span><span class="tag">OFFLINE READY</span><span class="tag">RIFT CASCADE UPDATE 1.2</span></div>
+      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">5 RIFT WAVES</span><span class="tag">OFFLINE READY</span><span class="tag">AEGIS PROTOCOL UPDATE 1.3</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -318,6 +319,7 @@
       fireInterval: 0.14, fireTimer: 0, bulletDamage: 34, pierce: 0, shotCount: 0,
       dashCooldown: 2.6, dashTimer: 0, dashWait: 0, dashVector: { x: 0, y: -1 }, invuln: 0,
       pulse: 0, pulseMax: 100, pulseBonus: 0, dashDamage: 0, dashHitTargets: [],
+      guardOrbs: 0, guardTimers: [0, 0],
       xp: 0, level: 1, xpNext: Rules.xpThreshold(1),
       magnet: 1, drones: 0, droneTimer: 0, chain: 0,
       overdrive: 0, hullRegen: 0,
@@ -465,6 +467,7 @@
       if (card.key === 'hull') return count < 6;
       if (card.key === 'aegis') return count < 4;
       if (card.key === 'phaseEcho') return count < 3;
+      if (card.key === 'aegisOrbit') return game.player.guardOrbs < 2;
       return count < 5;
     });
     game.upgradeOptions = shuffle(pool).slice(0, Math.min(3, pool.length));
@@ -512,6 +515,7 @@
     if (key === 'pulse') p.pulseBonus = Math.min(3, p.pulseBonus + 1);
     if (key === 'aegis') { p.maxShield += effect.shieldMax; p.shield = Math.min(p.maxShield, p.shield + effect.shieldRestore); p.shieldRegen += effect.shieldRegen; }
     if (key === 'phaseEcho') p.dashDamage = Math.min(132, p.dashDamage + effect.dashDamage);
+    if (key === 'aegisOrbit') p.guardOrbs = Math.min(2, p.guardOrbs + effect.guardOrbs);
     sound('level');
     addBurst(p.x, p.y, '#8af5ff', 22, 170);
     showToast(`${effect.label.toUpperCase()} INTEGRATED`);
@@ -831,6 +835,7 @@
     p.invuln = Math.max(0, p.invuln - dt);
     p.hitFlash = Math.max(0, p.hitFlash - dt);
     p.overdrive = Math.max(0, p.overdrive - dt);
+    for (let i=0;i<p.guardTimers.length;i++) p.guardTimers[i]=Math.max(0,p.guardTimers[i]-dt);
     p.timeSinceHit += dt;
     if (p.timeSinceHit > 7 && p.shield < p.maxShield) p.shield = Math.min(p.maxShield, p.shield + dt * p.shieldRegen);
 
@@ -1056,6 +1061,8 @@
     const boss = game.boss;
     if (!boss) return;
     const p = game.player;
+    boss.previousX = boss.x;
+    boss.previousY = boss.y;
     boss.spin += dt * 0.45;
     boss.hurtFlash = Math.max(0, boss.hurtFlash - dt);
     boss.phase = Rules.bossPhase(boss.hp, boss.maxHp);
@@ -1122,6 +1129,8 @@
     const herald = game.herald;
     if (!herald) return;
     const p = game.player;
+    herald.previousX = herald.x;
+    herald.previousY = herald.y;
     herald.spin += dt * 0.65;
     herald.hurtFlash = Math.max(0, herald.hurtFlash - dt);
     herald.phase = herald.hp > herald.maxHp * 0.55 ? 1 : 2;
@@ -1253,12 +1262,34 @@
     game.bullets = game.bullets.filter(b => b.life > 0 && b.x > -60 && b.x < W + 60 && b.y > -60 && b.y < H + 60);
 
     for (const bullet of game.enemyBullets) {
-      const previousX = bullet.x;
-      const previousY = bullet.y;
-      bullet.x += bullet.vx * dt;
-      bullet.y += bullet.vy * dt;
-      bullet.life -= dt;
-      if (Rules.segmentCircleHit(
+      const previousX=bullet.x, previousY=bullet.y;
+      bullet.x+=bullet.vx*dt; bullet.y+=bullet.vy*dt; bullet.life-=dt;
+      const pilot = game.player;
+      if (bullet.life > 0 && pilot.guardOrbs > 0) {
+        const guardPaths = [];
+        for (let i = 0; i < Math.min(2, pilot.guardOrbs); i++) {
+          const previousAngle = worldClock * 1.75 - dt * 1.75 + i * Math.PI;
+          const currentAngle = worldClock * 1.75 + i * Math.PI;
+          guardPaths.push({
+            x0: pilot.previousX + Math.cos(previousAngle) * 42,
+            y0: pilot.previousY + Math.sin(previousAngle) * 42,
+            x1: pilot.x + Math.cos(currentAngle) * 42,
+            y1: pilot.y + Math.sin(currentAngle) * 42,
+            cooldown: pilot.guardTimers[i]
+          });
+        }
+        const guardIndex = Rules.findReadyGuardIntercept(
+          previousX, previousY, bullet.x, bullet.y, guardPaths, bullet.radius + 7
+        );
+        if (guardIndex >= 0) {
+          const guard = guardPaths[guardIndex];
+          bullet.life = 0;
+          pilot.guardTimers[guardIndex] = 1.05;
+          addBurst(guard.x1, guard.y1, '#a7fff0', 7, 85);
+          sound('shield');
+        }
+      }
+      if (bullet.life > 0 && Rules.segmentCircleHit(
         previousX - game.player.previousX, previousY - game.player.previousY,
         bullet.x - game.player.x, bullet.y - game.player.y,
         0, 0, bullet.radius + game.player.radius
@@ -1291,12 +1322,12 @@
       const x = rand(W * 0.28, W * 0.72);
       const y = rand(H * 0.26, H * 0.66);
       game.weather = {
-        type: 'bloom', state: 'tell', life: 5.6, x, y,
+        type: 'bloom', state: 'tell', x, y,
         radius: 38, previousRadius: 38, maxRadius: Math.hypot(W, H) * 0.72,
         expansionSpeed: 245, tell: 0.92, life: Math.hypot(W, H) * 0.72 / 245 + 1.4,
-        gapAngle: Math.atan2(game.player.y - y, game.player.x - x),
+        gapAngle: Math.atan2(game.player.y - y, game.player.x - x), previousGapAngle: Math.atan2(game.player.y - y, game.player.x - x),
         gapDirection: Math.random() < 0.5 ? -1 : 1,
-        gapHalfWidth: 0.78, hitEnemies: [], playerHit: false
+        gapHalfWidth: 0.78, hitTargets: []
       };
       showToast('RIFT BLOOM · FOLLOW THE OPEN ARC');
       sound('gravity');
@@ -1356,28 +1387,64 @@
       } else {
         weather.previousRadius = weather.radius;
         weather.radius = Math.min(weather.maxRadius + 20, weather.radius + weather.expansionSpeed * dt);
-        weather.gapAngle += weather.gapDirection * dt * 0.52;
+        weather.previousGapAngle=weather.gapAngle;
+        weather.gapAngle+=weather.gapDirection*dt*.52;
+        const gapAngleAt=t=>weather.previousGapAngle+(weather.gapAngle-weather.previousGapAngle)*t;
         const p = game.player;
-        if (!weather.playerHit && Rules.sweptRingHit(p.previousX, p.previousY, p.x, p.y, weather.x, weather.y, weather.previousRadius, weather.radius, p.radius + 12)) {
-          const angle = Math.atan2(p.y - weather.y, p.x - weather.x);
-          if (!Rules.isAngleInArc(angle, weather.gapAngle, weather.gapHalfWidth)) {
-            hitPlayer(22, weather.x, weather.y);
-            weather.playerHit = true;
+        if (!weather.hitTargets.includes('player')) {
+          const contact = Rules.sweptRingContactTime(
+            p.previousX, p.previousY, p.x, p.y,
+            weather.x, weather.y, weather.previousRadius, weather.radius, p.radius + 12
+          );
+          if (contact !== null) {
+            const hitX = p.previousX + (p.x - p.previousX) * contact;
+            const hitY = p.previousY + (p.y - p.previousY) * contact;
+            const angle = Math.atan2(hitY - weather.y, hitX - weather.x);
+            const shouldDamage = Rules.resolveRingContact(
+              weather.hitTargets, 'player', angle, gapAngleAt(contact), weather.gapHalfWidth
+            );
+            if (shouldDamage) hitPlayer(22, weather.x, weather.y);
           }
         }
         for (const enemy of game.enemies) {
-          if (enemy.dead || weather.hitEnemies.includes(enemy.id)) continue;
-          if (!Rules.sweptRingHit(enemy.previousX ?? enemy.x, enemy.previousY ?? enemy.y, enemy.x, enemy.y, weather.x, weather.y, weather.previousRadius, weather.radius, enemy.radius + 12)) continue;
-          const angle = Math.atan2(enemy.y - weather.y, enemy.x - weather.x);
-          if (!Rules.isAngleInArc(angle, weather.gapAngle, weather.gapHalfWidth) && Rules.registerHit(weather.hitEnemies, enemy.id)) damageEnemy(enemy, 64);
+          if (enemy.dead || weather.hitTargets.includes(enemy.id)) continue;
+          const x0 = enemy.previousX ?? enemy.x;
+          const y0 = enemy.previousY ?? enemy.y;
+          const contact = Rules.sweptRingContactTime(
+            x0, y0, enemy.x, enemy.y, weather.x, weather.y,
+            weather.previousRadius, weather.radius, enemy.radius + 12
+          );
+          if (contact === null) continue;
+          const hitX = x0 + (enemy.x - x0) * contact;
+          const hitY = y0 + (enemy.y - y0) * contact;
+          const angle = Math.atan2(hitY - weather.y, hitX - weather.x);
+          const shouldDamage = Rules.resolveRingContact(
+            weather.hitTargets, enemy.id, angle, gapAngleAt(contact), weather.gapHalfWidth
+          );
+          if (shouldDamage) damageEnemy(enemy, 64);
         }
-        if (game.herald && !weather.hitEnemies.includes('herald') && Rules.sweptRingHit(game.herald.x, game.herald.y, game.herald.x, game.herald.y, weather.x, weather.y, weather.previousRadius, weather.radius, game.herald.radius + 12)) {
-          const angle = Math.atan2(game.herald.y - weather.y, game.herald.x - weather.x);
-          if (!Rules.isAngleInArc(angle, weather.gapAngle, weather.gapHalfWidth) && Rules.registerHit(weather.hitEnemies, 'herald')) damageHerald(24);
-        }
-        if (game.boss && !weather.hitEnemies.includes('warden') && Rules.sweptRingHit(game.boss.x, game.boss.y, game.boss.x, game.boss.y, weather.x, weather.y, weather.previousRadius, weather.radius, game.boss.radius + 12)) {
-          const angle = Math.atan2(game.boss.y - weather.y, game.boss.x - weather.x);
-          if (!Rules.isAngleInArc(angle, weather.gapAngle, weather.gapHalfWidth) && Rules.registerHit(weather.hitEnemies, 'warden')) damageBoss(28);
+
+        const largeTargets = [
+          { id: 'herald', target: game.herald, damage: 24, applyDamage: damageHerald },
+          { id: 'warden', target: game.boss, damage: 28, applyDamage: damageBoss }
+        ];
+        for (const entry of largeTargets) {
+          const target = entry.target;
+          if (!target || weather.hitTargets.includes(entry.id)) continue;
+          const x0 = target.previousX ?? target.x;
+          const y0 = target.previousY ?? target.y;
+          const contact = Rules.sweptRingContactTime(
+            x0, y0, target.x, target.y, weather.x, weather.y,
+            weather.previousRadius, weather.radius, target.radius + 12
+          );
+          if (contact === null) continue;
+          const hitX = x0 + (target.x - x0) * contact;
+          const hitY = y0 + (target.y - y0) * contact;
+          const angle = Math.atan2(hitY - weather.y, hitX - weather.x);
+          const shouldDamage = Rules.resolveRingContact(
+            weather.hitTargets, entry.id, angle, gapAngleAt(contact), weather.gapHalfWidth
+          );
+          if (shouldDamage) entry.applyDamage(entry.damage);
         }
       }
     }
@@ -1715,6 +1782,14 @@
       ctx.setLineDash([]); ctx.restore();
     }
 
+    if(player.guardOrbs>0){
+      for(let i=0;i<player.guardOrbs;i++){
+        const a=worldClock*1.75+i*Math.PI,x=player.x+Math.cos(a)*42,y=player.y+Math.sin(a)*42,ready=player.guardTimers[i]<=0;
+        glowCircle(x,y,ready?19:14,ready?'rgba(122,255,226,ALPHA)':'rgba(102,149,175,ALPHA)',ready?.3:.12);
+        ctx.save();ctx.translate(x,y);ctx.rotate(-a*1.6);ctx.strokeStyle=ready?'#c4fff0':'#7596ad';ctx.lineWidth=2;ctx.fillStyle=ready?'rgba(93,255,219,.34)':'rgba(100,139,165,.22)';
+        polygon(ctx,0,0,8,6,Math.PI/6);ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(0,0,12,-Math.PI/2,-Math.PI/2+Math.PI*2*(ready?1:1-player.guardTimers[i]/1.05));ctx.stroke();ctx.fillStyle='#effffb';ctx.beginPath();ctx.arc(0,0,2.5,0,Math.PI*2);ctx.fill();ctx.restore();
+      }
+    }
     if (player.drones > 0) {
       for (let i = 0; i < player.drones; i++) {
         const angle = worldClock * 1.6 + i / player.drones * Math.PI * 2;

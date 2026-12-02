@@ -116,8 +116,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and mission brief describe Rift Cascade Update 1.2 content', () => {
-  assert.match(gameSource, /RIFT CASCADE UPDATE 1\.2/);
+test('runtime title and mission brief describe Aegis Protocol Update 1.3 content', () => {
+  assert.match(gameSource, /AEGIS PROTOCOL UPDATE 1\.3/);
   assert.match(gameSource, /RIFT HERALD/);
   assert.match(gameSource, /25%/);
   assert.match(gameSource, /ION STORM/);
@@ -153,7 +153,7 @@ test('Rift Siphon and Rift Bloom runtime hooks expose their counterplay telegrap
   assert.match(gameSource, /SIPHON LOCK/);
   assert.match(gameSource, /RIFT BLOOM/);
   assert.match(gameSource, /FOLLOW THE OPEN ARC/);
-  assert.match(gameSource, /hitEnemies/);
+  assert.match(gameSource, /hitTargets/);
 });
 
 test('window focus loss clears held keyboard and touch movement input', () => {
@@ -181,4 +181,83 @@ test('a defeated Rift Siphon guarantees a Pulse Cell and collecting it restores 
 test('Rift Bloom life and radius scale with the active viewport', () => {
   assert.match(gameSource, /maxRadius: Math\.hypot\(W, H\) \* 0\.72/);
   assert.match(gameSource, /life: Math\.hypot\(W, H\) \* 0\.72 \/ 245 \+ 1\.4/);
+});
+
+
+test('swept ring contact time returns the first frame fraction for an expanding front', () => {
+  const contact = Rules.sweptRingContactTime(150, 0, 150, 0, 0, 0, 100, 160, 10);
+  assert.ok(contact !== null);
+  assert.ok(Math.abs(contact - (40 / 60)) < 1e-6);
+});
+
+test('swept ring contact time handles an object leaving the inner hole', () => {
+  const contact = Rules.sweptRingContactTime(80, 0, 145, 0, 0, 0, 100, 105, 6);
+  assert.ok(contact !== null);
+  assert.ok(contact > 0.15 && contact < 0.35);
+});
+
+test('swept ring contact time returns null for misses and invalid input', () => {
+  assert.equal(Rules.sweptRingContactTime(250, 0, 250, 0, 0, 0, 100, 160, 10), null);
+  assert.equal(Rules.sweptRingContactTime(NaN, 0, 10, 0, 0, 0, 0, 10, 2), null);
+});
+
+test('Aegis Orbit is a bounded defensive upgrade', () => {
+  const upgrade = Rules.upgrade('aegisOrbit');
+  assert.equal(upgrade.guardOrbs, 1);
+  assert.equal(upgrade.label, 'Aegis Orbit');
+  assert.ok(Rules.upgradeTypes.includes('aegisOrbit'));
+});
+
+test('Aegis Orbit runtime creates interceptors, recharge windows and visual telegraphs', () => {
+  assert.match(gameSource, /guardOrbs:\s*0/);
+  assert.match(gameSource, /guardTimers/);
+  assert.match(gameSource, /Aegis Orbit/);
+  assert.match(gameSource, /guardTimers/);
+  assert.match(gameSource, /AEGIS ORBIT/);
+});
+
+test('Rift Bloom evaluates the rotating safe arc at the swept contact time', () => {
+  assert.match(gameSource, /Rules\.sweptRingContactTime/);
+  assert.match(gameSource, /gapAngleAt/);
+  assert.match(gameSource, /previousGapAngle/);
+});
+
+
+test('swept ring contact time cannot tunnel through a thin annulus at high speed', () => {
+  const contact = Rules.sweptRingContactTime(-1000, 0, 1000, 0, 0, 0, 100, 100, 1);
+  assert.ok(contact !== null);
+  assert.ok(Math.abs(contact - 0.4495) < 1e-6);
+});
+
+test('safe Rift Bloom passage resolves the target once even if the opening rotates later', () => {
+  const targets = [];
+  assert.equal(Rules.resolveRingContact(targets, 'pilot', 0.02, 0, 0.2), false);
+  assert.equal(Rules.resolveRingContact(targets, 'pilot', Math.PI, 0, 0.2), null);
+  assert.deepEqual(targets, ['pilot']);
+  assert.equal(Rules.resolveRingContact(targets, 'warden', Math.PI, 0, 0.2), true);
+});
+
+test('Rift Bloom resolves player, normal enemies, Herald and Warden through one contact registry', () => {
+  assert.match(gameSource, /hitTargets:\s*\[\]/);
+  assert.match(gameSource, /Rules\.resolveRingContact\(\s*weather\.hitTargets, 'player'/);
+  assert.match(gameSource, /Rules\.resolveRingContact\(\s*weather\.hitTargets, enemy\.id/);
+  assert.match(gameSource, /entry\.id, angle, gapAngleAt\(contact\)/);
+  assert.match(gameSource, /boss\.previousX = boss\.x/);
+  assert.match(gameSource, /herald\.previousX = herald\.x/);
+});
+
+test('Aegis Orbit intercepts relative moving-circle paths and respects cooldowns', () => {
+  const guards = [
+    { x0: 50, y0: -20, x1: 50, y1: 20, cooldown: 0.7 },
+    { x0: 70, y0: -20, x1: 70, y1: 20, cooldown: 0 }
+  ];
+  assert.equal(Rules.findReadyGuardIntercept(0, 0, 100, 0, guards, 8), 1);
+  assert.equal(Rules.findReadyGuardIntercept(0, 0, 100, 0, guards.map(g => ({ ...g, cooldown: 1 })), 8), -1);
+  assert.equal(Rules.findReadyGuardIntercept(0, 80, 100, 80, guards, 8), -1);
+});
+
+test('Aegis Orbit limits satellites and applies one 1.05-second cooldown per intercepted shot', () => {
+  assert.match(gameSource, /Math\.min\(2, pilot\.guardOrbs\)/);
+  assert.match(gameSource, /pilot\.guardTimers\[guardIndex\] = 1\.05/);
+  assert.match(gameSource, /Rules\.findReadyGuardIntercept/);
 });

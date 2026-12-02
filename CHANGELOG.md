@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3 — Aegis Protocol Update
+
+- Hardened Rift Bloom with exact swept contact-time evaluation, a single per-event target registry and consistent large-target handling.
+- Hardened Aegis Orbit with tested relative-motion collision and independent per-satellite cooldowns.
+- Fixed the 1.3 title regression assertion and added tests for thin-ring tunnelling and safe-passage re-evaluation.
+- Added Aegis Orbit: up to two orbiting guards intercept hostile shots with independent recharge indicators.
+- Rift Bloom now resolves the safe opening at the first swept-ring contact time for more consistent dodging.
+- Added geometry and upgrade regression coverage for first contact, inner-hole exit, misses and invalid inputs.
+
+
 ## 1.2 — Rift Cascade Update
 
 ### Encounters and anomalies
