@@ -20,8 +20,10 @@ The existing 17-test regression suite has been extended with tests for:
 - Source and documentation changes are committed to the feature branch.
 - GitHub Actions quality workflow has been added to the repository and is intended to run Node 22 syntax checks plus the full `node --test tests/game-rules.test.cjs` suite.
 - The GitHub Actions workflow-run/status endpoints currently return no runs/checks for the feature commit; therefore no CI pass is claimed here.
-- Interactive browser verification of this new feature branch has not been completed yet.
-- Full five-sector victory playthrough has not been completed for this update.
+- Source-level execution of the complete repository test file passed: 26/26 tests; both runtime scripts parsed successfully.
+- Live browser smoke test passed on the currently published site: HTTP 200, title screen loaded, run started, keyboard movement, mouse fire, dash, pause and resume all worked; no page errors were reported.
+- The live page smoke test was run against the public deployment before the feature PR was merged, so it validates the base deployment and shared controls, not the new Rift Siphon / Rift Bloom encounters.
+- A full five-sector victory playthrough and direct visual encounter playtest of the new Sector 4 content have not been completed.
 
 ## Release gate
-Do not merge or call the update verified until both syntax checks and the complete regression suite pass, and until the current public Pages deployment has been inspected. If the available browser runner cannot complete the interactive check, preserve that limitation in the release note.
+Syntax and regression checks passed against the feature-branch sources, and the public base deployment passed a basic interaction smoke test. After merge, verify that GitHub Pages serves the new 1.2 runtime. The new Sector 4 encounters and full five-sector victory still require a longer playthrough.
