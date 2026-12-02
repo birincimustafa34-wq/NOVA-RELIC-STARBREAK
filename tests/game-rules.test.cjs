@@ -116,8 +116,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and mission brief describe Expedition Update 1.1 content', () => {
-  assert.match(gameSource, /EXPEDITION UPDATE 1\.1/);
+test('runtime title and mission brief describe Rift Cascade Update 1.2 content', () => {
+  assert.match(gameSource, /RIFT CASCADE UPDATE 1\.2/);
   assert.match(gameSource, /RIFT HERALD/);
   assert.match(gameSource, /25%/);
   assert.match(gameSource, /ION STORM/);
