@@ -153,7 +153,7 @@ test('Rift Siphon and Rift Bloom runtime hooks expose their counterplay telegrap
   assert.match(gameSource, /SIPHON LOCK/);
   assert.match(gameSource, /RIFT BLOOM/);
   assert.match(gameSource, /FOLLOW THE OPEN ARC/);
-  assert.match(gameSource, /hitEnemies/);
+  assert.match(gameSource, /hitTargets/);
 });
 
 test('window focus loss clears held keyboard and touch movement input', () => {
