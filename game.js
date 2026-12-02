@@ -1290,13 +1290,11 @@
     } else {
       const x = rand(W * 0.28, W * 0.72);
       const y = rand(H * 0.26, H * 0.66);
-      const away = Rules.normalizeVector(x - game.player.x, y - game.player.y);
-      const pilotDistance = Math.hypot(x - game.player.x, y - game.player.y);
       game.weather = {
         type: 'bloom', state: 'tell', life: 5.6, x, y,
-        radius: 38, previousRadius: 38, maxRadius: Math.max(W, H) * 0.78,
-        expansionSpeed: 245, tell: 0.92,
-        gapAngle: Math.atan2(away.y, away.x) + (pilotDistance < 190 ? Math.PI : 0),
+        radius: 38, previousRadius: 38, maxRadius: Math.hypot(W, H) * 0.72,
+        expansionSpeed: 245, tell: 0.92, life: Math.hypot(W, H) * 0.72 / 245 + 1.4,
+        gapAngle: Math.atan2(game.player.y - y, game.player.x - x),
         gapDirection: Math.random() < 0.5 ? -1 : 1,
         gapHalfWidth: 0.78, hitEnemies: [], playerHit: false
       };

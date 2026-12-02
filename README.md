@@ -74,7 +74,7 @@ node --check game.js
 node --test tests/game-rules.test.cjs
 ```
 
-The test suite covers movement normalization, XP progression, spawn pacing, enemy scaling, three-stage boss thresholds, swept collision, duplicate-hit prevention, scoring, upgrades, and contact damage.
+The test suite covers movement normalization, XP progression, spawn pacing, enemy scaling, three-stage boss thresholds, swept projectile and Rift Bloom collision, wrapped safe arcs, spawn caps, pickup rewards, duplicate-hit prevention, scoring, upgrades, and contact damage.
 
 ## Save data and privacy
 

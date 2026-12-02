@@ -31,10 +31,10 @@
 - Modify: `game-rules.js`
 - Modify: `tests/game-rules.test.cjs`
 
-- [ ] Add `sweptRingHit(...)` and `isAngleInArc(...)`.
-- [ ] Add the Siphon stat row using existing wave/elite scaling.
-- [ ] Run targeted tests and verify the new cases fail before the helpers exist.
-- [ ] Implement pure helpers and verify the complete suite passes.
+- [x] Add `sweptRingHit(...)` and `isAngleInArc(...)`.
+- [x] Add the Siphon stat row using existing wave/elite scaling.
+- [x] Run targeted tests and verify the new cases fail before the helpers exist.
+- [x] Implement pure helpers and verify the complete suite passes.
 
 ### Task 2: Rift Siphon and Pulse Cell
 
@@ -42,11 +42,11 @@
 - Modify: `game.js`
 - Modify: `tests/game-rules.test.cjs`
 
-- [ ] Spawn Siphons only in Sector 4, at a low deterministic interval, with at most two active.
-- [ ] Implement stalk → tell → drain → recover states with a locked, visible tether.
-- [ ] Draw an identifiable teal chassis and telegraph outside the world transform.
-- [ ] Award a Pulse Cell on defeat and handle its collection with existing pickup attraction/lifetime behavior.
-- [ ] Verify source regression checks and existing enemy behaviors.
+- [x] Spawn Siphons only in Sector 4, at a low deterministic interval, with at most two active.
+- [x] Implement stalk → tell → drain → recover states with a locked, visible tether.
+- [x] Draw an identifiable teal chassis and telegraph outside the world transform.
+- [x] Award a Pulse Cell on defeat and handle its collection with existing pickup attraction/lifetime behavior.
+- [x] Verify source regression checks and existing enemy behaviors.
 
 ### Task 3: Rift Bloom anomaly
 
@@ -54,10 +54,10 @@
 - Modify: `game.js`
 - Modify: `tests/game-rules.test.cjs`
 
-- [ ] Add a rare weather branch with warning, rotating safe arc, and expanding ring.
-- [ ] Apply swept collision to the player and each hostile at most once.
-- [ ] Draw the warning ring and opening distinctly without obscuring the playfield.
-- [ ] Verify angle wrap, ring crossing and no repeated hits.
+- [x] Add a rare weather branch with warning, rotating safe arc, and expanding ring.
+- [x] Apply swept collision to the player and each hostile at most once.
+- [x] Draw the warning ring and opening distinctly without obscuring the playfield.
+- [x] Verify angle wrap, ring crossing and no repeated hits.
 
 ### Task 4: Reliability, presentation and documentation
 
@@ -69,13 +69,21 @@
 - Modify: `docs/testing/2026-12-02-starbreak-expedition-upgrade.md`
 - Create: `.github/workflows/quality.yml`
 
-- [ ] Clear held controls on blur/pause and cap ring effects.
-- [ ] Update the title/mission brief and release notes to 1.2.
-- [ ] Run both syntax checks and all regression tests in CI.
-- [ ] Attempt live browser smoke checks and document actual results.
+- [x] Clear held controls on blur/pause and cap ring effects.
+- [x] Update the title/mission brief and release notes to 1.2.
+- [x] Run both syntax checks and all regression tests in CI.
+- [x] Attempt live browser smoke checks and document actual results.
 
 ### Task 5: Review and release
 
-- [ ] Inspect the complete PR diff and request automated review where available.
-- [ ] Merge only after green CI and successful source verification.
-- [ ] Verify GitHub Pages and downloadable package contents.
+- [x] Inspect the complete PR diff and request automated review where available.
+- [x] Merge only after green CI and successful source verification.
+- [x] Verify GitHub Pages and downloadable package contents.
+
+
+## Implementation Notes
+- Rift Bloom uses a convex signed-distance sweep for linearly moving pilots and expanding ring fronts; the safe opening is angle-wrapped across the -PI/PI boundary.
+- Bloom radius and lifetime scale with viewport diagonal to avoid a short anomaly on ultrawide layouts.
+- Rift Siphon remains Sector-4-only, appears at a low fixed spawn cadence, and is capped at two living units.
+- A Pulse Cell restores up to 22 pulse percentage points; it cannot exceed the 100% pulse cap.
+- Window blur and pause share one input-release routine; transient visual rings are capped at 120.

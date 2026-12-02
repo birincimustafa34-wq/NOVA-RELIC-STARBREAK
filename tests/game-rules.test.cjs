@@ -165,3 +165,20 @@ test('window focus loss clears held keyboard and touch movement input', () => {
 test('transient ring effects are capped to prevent unbounded visual-state growth', () => {
   assert.match(gameSource, /game\.rings\.length > 120/);
 });
+
+
+test('Rift Siphon is limited to Sector 4 and capped at two active units', () => {
+  assert.match(gameSource, /wave >= 4 && game\.spawnedThisWave % 8 === 5 && activeSiphons < 2/);
+  assert.match(gameSource, /const activeSiphons = game\.enemies\.filter\(enemy => !enemy\.dead && enemy\.type === 'siphon'\)\.length/);
+});
+
+test('a defeated Rift Siphon guarantees a Pulse Cell and collecting it restores pulse', () => {
+  assert.match(gameSource, /enemy\.type === 'siphon'\) spawnPickup\(enemy\.x, enemy\.y, 'pulse', 22\)/);
+  assert.match(gameSource, /pickup\.type === 'pulse'/);
+  assert.match(gameSource, /p\.pulse \+= restored/);
+});
+
+test('Rift Bloom life and radius scale with the active viewport', () => {
+  assert.match(gameSource, /maxRadius: Math\.hypot\(W, H\) \* 0\.72/);
+  assert.match(gameSource, /life: Math\.hypot\(W, H\) \* 0\.72 \/ 245 \+ 1\.4/);
+});
