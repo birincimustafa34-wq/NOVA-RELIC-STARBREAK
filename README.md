@@ -1,32 +1,73 @@
 # NOVA//RELIC — STARBREAK
 
-A self-contained cosmic arena survival roguelite built with HTML5 Canvas and vanilla JavaScript.
+**Expedition Update 1.1** — a standalone top-down cosmic arena survival roguelite built with HTML5 Canvas and vanilla JavaScript.
 
-## Play locally
+## Play online
 
-Open `index.html` in a modern desktop or mobile browser. No package installation or external runtime dependency is required.
+[Launch NOVA//RELIC — STARBREAK](https://birincimustafa34-wq.github.io/NOVA-RELIC-STARBREAK/)
+
+The game is also playable locally: keep `index.html`, `game-rules.js`, and `game.js` in the same folder, then open `index.html` in a modern browser. No package installation, external library, CDN, account, or runtime network request is required.
+
+## Expedition Update 1.1
+
+- **Rift Lancer:** a new charging enemy that stalks at range, locks a bright attack lane, dashes through the arena, then enters a punishable recovery window
+- **Rift Herald:** a one-time mini-boss after Sector 3, with an aimed shard fan and a phase-two radial burst
+- **Rift Warden Phase 3:** a final stage below 25% health, adding a rotating cross-lattice attack and a tighter five-shot volley
+- **Ion Storm:** two or three marked lightning lanes with a clear warning before impact; strikes can damage hostiles as well as the pilot
+- **Gravity Wake:** a moving anomaly that slows nearby hostiles and draws XP salvage inward without taking control away from the player
+- **Aegis Matrix:** a defensive upgrade that increases shield capacity and regeneration
+- **Phase Echo:** a mobility upgrade that lets the pilot's dash damage each target once per dash
+- **Shield Cells:** a rare pickup that restores shield energy
+- **Refined pilot craft:** a layered hull, wing panels, cockpit glass, twin ion exhausts, and enhanced dash response
+- **Reliability:** swept collision for fast projectiles and moving targets, per-projectile hit tracking, per-dash hit tracking, and bounded hostile projectile counts
+- **Performance:** cached static background layers, elapsed-time star drift, a bounded 60 Hz simulation step, and fewer repeated-key ability activations
+- **Safer playfield:** movement bounds keep the pilot visible between the HUD and mobile action controls
 
 ## Controls
 
-| Action | Desktop | Mobile |
-|---|---|---|
-| Move | WASD / Arrow keys | On-screen joystick |
-| Aim and fire | Mouse / hold left button | FIRE button |
-| Phase dash | Space | DASH button |
-| Relic pulse | Q | PULSE button |
-| Pause | P | On-screen pause control |
+### Keyboard and mouse
 
-## Publish with GitHub Pages
+| Action | Control |
+|---|---|
+| Move | WASD / Arrow keys |
+| Aim | Mouse |
+| Fire | Hold left mouse button |
+| Phase dash | Space |
+| Relic pulse | Q |
+| Pause / resume | P or Esc |
+| Mute / unmute | M |
+| Choose upgrade | 1 / 2 / 3 |
 
-1. Open **Settings → Pages** in this repository.
-2. Under **Build and deployment**, choose **Deploy from a branch**.
-3. Select branch **main** and folder **/(root)**, then save.
-4. After the deployment completes, the game will be available at:
+### Touch
 
-   https://birincimustafa34-wq.github.io/NOVA-RELIC-STARBREAK/
+- **Left virtual joystick:** movement
+- **FIRE:** hold to auto-target and fire at the nearest enemy
+- **DASH:** phase dash
+- **PULSE:** activate a fully charged relic pulse
+- **Pause:** top-right pause control
 
-The game stores the local best score in the browser's local storage. Scores are local to each browser and are not uploaded to GitHub.
+## Project structure
 
-## Project notes
+- `index.html` — page shell, responsive CSS, title screen, HUD, boss bar, and touch controls
+- `game.js` — runtime, simulation, rendering, audio, input, progression, enemies, bosses, and anomalies
+- `game-rules.js` — pure collision, progression, enemy-stat, boss-phase, and upgrade rules
+- `tests/game-rules.test.cjs` — Node built-in regression tests
+- `docs/superpowers/specs/` — upgrade design brief
+- `docs/superpowers/plans/` — implementation plan
+- `docs/testing/` — verification record
 
-The published entry point is `index.html`. The build is self-contained: game logic, styling, and rendering are embedded in that file.
+## Run the tests
+
+Node.js is required only for the test suite:
+
+```bash
+node --check game-rules.js
+node --check game.js
+node --test tests/game-rules.test.cjs
+```
+
+The test suite covers movement normalization, XP progression, spawn pacing, enemy scaling, three-stage boss thresholds, swept collision, duplicate-hit prevention, scoring, upgrades, and contact damage.
+
+## Save data and privacy
+
+The best score is stored in the local browser's `localStorage` on the device where the game is played. It is not uploaded to GitHub. The project has no accounts, analytics, telemetry, or external runtime libraries.
