@@ -53,7 +53,7 @@
     { key: 'pulse', icon: '✳', name: 'PULSE CAPACITOR', desc: 'Pulse hits charge the next pulse faster.', rarity: 'RELIC TECH' },
     { key: 'aegis', icon: '⛨', name: 'AEGIS MATRIX', desc: 'Expand your shield and accelerate its recovery.', rarity: 'DEFENSE SYSTEM' },
     { key: 'phaseEcho', icon: '⌁', name: 'PHASE ECHO', desc: 'Your dash leaves a damaging phase wake.', rarity: 'MOBILITY SYSTEM' },
-    { key: 'aegisOrbit', icon: '◉', name: 'AEGIS ORBIT', desc: 'Deploy a satellite that intercepts hostile shots. Stack once for a second guard.', rarity: 'DEFENSE SYSTEM' }
+    { key: 'aegisOrbit', icon: '◉', name: 'AEGIS ORBIT', desc: 'Aegis Orbit deploys a satellite that intercepts hostile shots. Stack once for a second guard.', rarity: 'DEFENSE SYSTEM' }
   ];
 
   const game = {
