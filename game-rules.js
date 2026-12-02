@@ -110,21 +110,59 @@
   }
 
   function sweptRingContactTime(x1, y1, x2, y2, cx, cy, previousRadius, currentRadius, halfThickness) {
-    const values = [x1,y1,x2,y2,cx,cy,previousRadius,currentRadius,halfThickness];
-    if (!values.every(Number.isFinite)) return null;
-    const thickness = Math.max(0, halfThickness), dx=x2-x1, dy=y2-y1, dr=currentRadius-previousRadius;
-    const gap=t=>Math.hypot(x1+dx*t-cx,y1+dy*t-cy)-(previousRadius+dr*t);
-    const inside=t=>Math.abs(gap(t))<=thickness+1e-7;
-    if(inside(0)) return 0;
-    let prev=0;
-    for(let i=1;i<=32;i++){
-      const t=i/32;
-      if(inside(t)){
-        let lo=prev,hi=t; const start=gap(lo),boundary=start>thickness?thickness:-thickness;
-        for(let j=0;j<24;j++){const mid=(lo+hi)*.5,val=gap(mid);if(start>thickness?val>boundary:val<boundary)lo=mid;else hi=mid;}
-        return (lo+hi)*.5;
+    const values = [x1, y1, x2, y2, cx, cy, previousRadius, currentRadius, halfThickness];
+    if (!values.every(Number.isFinite) || previousRadius < 0 || currentRadius < 0 || halfThickness < 0) return null;
+
+    const dx = x1 - cx;
+    const dy = y1 - cy;
+    const vx = x2 - x1;
+    const vy = y2 - y1;
+    const radiusDelta = currentRadius - previousRadius;
+    const candidates = [0, 1];
+
+    const addBoundaryRoots = (offset) => {
+      const startRadius = previousRadius + offset;
+      const a = vx * vx + vy * vy - radiusDelta * radiusDelta;
+      const b = 2 * (dx * vx + dy * vy - startRadius * radiusDelta);
+      const c = dx * dx + dy * dy - startRadius * startRadius;
+      const epsilon = 1e-10;
+      if (Math.abs(a) < epsilon) {
+        if (Math.abs(b) >= epsilon) {
+          const root = -c / b;
+          if (root >= -epsilon && root <= 1 + epsilon) candidates.push(Math.max(0, Math.min(1, root)));
+        }
+        return;
       }
-      prev=t;
+      const discriminant = b * b - 4 * a * c;
+      if (discriminant < -epsilon) return;
+      const sqrtD = Math.sqrt(Math.max(0, discriminant));
+      const q = -0.5 * (b + (b < 0 ? -sqrtD : sqrtD));
+      const roots = Math.abs(q) < epsilon ? [-b / (2 * a)] : [q / a, c / q];
+      for (const root of roots) {
+        if (root >= -epsilon && root <= 1 + epsilon) candidates.push(Math.max(0, Math.min(1, root)));
+      }
+    };
+
+    addBoundaryRoots(halfThickness);
+    addBoundaryRoots(-halfThickness);
+    candidates.sort((a, b) => a - b);
+    const unique = candidates.filter((time, index) => index === 0 || time - candidates[index - 1] > 1e-9);
+    const insideBand = (time) => {
+      const pointX = dx + vx * time;
+      const pointY = dy + vy * time;
+      const distance = Math.hypot(pointX, pointY);
+      const radius = previousRadius + radiusDelta * time;
+      return distance >= Math.max(0, radius - halfThickness) - 1e-7 &&
+        distance <= radius + halfThickness + 1e-7;
+    };
+
+    for (let i = 0; i < unique.length; i++) {
+      const time = unique[i];
+      if (insideBand(time)) return time;
+      if (i + 1 < unique.length) {
+        const next = unique[i + 1];
+        if (next - time > 1e-9 && insideBand((time + next) * 0.5)) return time;
+      }
     }
     return null;
   }
@@ -133,6 +171,27 @@
     if (![angle, centerAngle, halfWidth].every(Number.isFinite)) return false;
     const delta = Math.atan2(Math.sin(angle - centerAngle), Math.cos(angle - centerAngle));
     return Math.abs(delta) <= Math.min(Math.PI, Math.max(0, halfWidth));
+  }
+
+  function findReadyGuardIntercept(bulletX0, bulletY0, bulletX1, bulletY1, guards, hitRadius) {
+    if (![bulletX0, bulletY0, bulletX1, bulletY1, hitRadius].every(Number.isFinite) || hitRadius < 0 || !Array.isArray(guards)) return -1;
+    for (let index = 0; index < guards.length; index++) {
+      const guard = guards[index];
+      if (!guard || !Number.isFinite(guard.cooldown) || guard.cooldown > 0) continue;
+      if (![guard.x0, guard.y0, guard.x1, guard.y1].every(Number.isFinite)) continue;
+      if (segmentCircleHit(
+        bulletX0 - guard.x0, bulletY0 - guard.y0,
+        bulletX1 - guard.x1, bulletY1 - guard.y1,
+        0, 0, hitRadius
+      )) return index;
+    }
+    return -1;
+  }
+
+  function resolveRingContact(hitTargets, targetId, angle, gapAngle, halfWidth) {
+    if (!Array.isArray(hitTargets)) throw new TypeError('hitTargets must be an array');
+    if (!registerHit(hitTargets, targetId)) return null;
+    return !isAngleInArc(angle, gapAngle, halfWidth);
   }
 
   function contactDamage(rawDamage) {
@@ -160,6 +219,8 @@
     segmentCircleHit,
     sweptRingHit,
     sweptRingContactTime,
+    findReadyGuardIntercept,
+    resolveRingContact,
     isAngleInArc,
     registerHit,
     killScore,

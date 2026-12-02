@@ -26,3 +26,11 @@
 - Aegis Orbit has no more than two satellites; each satellite intercepts one projectile per cooldown.
 - Existing game movement, fire, dash, pause/resume and touch controls remain functional.
 - No new asset/network request is required at runtime.
+
+
+## Verification fixes applied
+- Replaced sampled ring-contact detection with exact quadratic boundary-root interval evaluation; thin rings can no longer be skipped between samples.
+- Safe and damaging ring contacts both enter one per-event target registry; a rotating opening cannot retroactively damage a target that already crossed safely.
+- Player, regular enemies, Rift Herald and Warden now use the same contact-time and safe-arc decision.
+- Aegis Orbit uses a pure relative-motion moving-circle helper and a per-satellite cooldown check; maximum satellite count is clamped at two.
+- Updated the release regression to expect Aegis Protocol Update 1.3.
