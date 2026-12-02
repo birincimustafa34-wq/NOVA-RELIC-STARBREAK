@@ -182,3 +182,42 @@ test('Rift Bloom life and radius scale with the active viewport', () => {
   assert.match(gameSource, /maxRadius: Math\.hypot\(W, H\) \* 0\.72/);
   assert.match(gameSource, /life: Math\.hypot\(W, H\) \* 0\.72 \/ 245 \+ 1\.4/);
 });
+
+
+test('swept ring contact time returns the first frame fraction for an expanding front', () => {
+  const contact = Rules.sweptRingContactTime(150, 0, 150, 0, 0, 0, 100, 160, 10);
+  assert.ok(contact !== null);
+  assert.ok(Math.abs(contact - (40 / 60)) < 1e-6);
+});
+
+test('swept ring contact time handles an object leaving the inner hole', () => {
+  const contact = Rules.sweptRingContactTime(80, 0, 145, 0, 0, 0, 100, 105, 6);
+  assert.ok(contact !== null);
+  assert.ok(contact > 0.15 && contact < 0.35);
+});
+
+test('swept ring contact time returns null for misses and invalid input', () => {
+  assert.equal(Rules.sweptRingContactTime(250, 0, 250, 0, 0, 0, 100, 160, 10), null);
+  assert.equal(Rules.sweptRingContactTime(NaN, 0, 10, 0, 0, 0, 0, 10, 2), null);
+});
+
+test('Aegis Orbit is a bounded defensive upgrade', () => {
+  const upgrade = Rules.upgrade('aegisOrbit');
+  assert.equal(upgrade.guardOrbs, 1);
+  assert.equal(upgrade.label, 'Aegis Orbit');
+  assert.ok(Rules.upgradeTypes.includes('aegisOrbit'));
+});
+
+test('Aegis Orbit runtime creates interceptors, recharge windows and visual telegraphs', () => {
+  assert.match(gameSource, /guardOrbs:\s*0/);
+  assert.match(gameSource, /guardTimers/);
+  assert.match(gameSource, /Aegis Orbit/);
+  assert.match(gameSource, /guardTimers/);
+  assert.match(gameSource, /AEGIS ORBIT/);
+});
+
+test('Rift Bloom evaluates the rotating safe arc at the swept contact time', () => {
+  assert.match(gameSource, /Rules\.sweptRingContactTime/);
+  assert.match(gameSource, /gapAngleAt/);
+  assert.match(gameSource, /previousGapAngle/);
+});
