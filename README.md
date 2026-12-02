@@ -1,6 +1,11 @@
+## Aegis Protocol Update 1.3
+
+- **Aegis Orbit:** a stackable upgrade with up to two rotating satellites that intercept hostile projectiles; each satellite has its own 1.05-second recharge.
+- **Precision Rift Bloom:** safe-arc collision is resolved at the actual swept-ring contact time, interpolating both target movement and opening rotation.
+
 # NOVA//RELIC — STARBREAK
 
-**Rift Cascade Update 1.2** — a standalone top-down cosmic arena survival roguelite built with HTML5 Canvas and vanilla JavaScript.
+**Aegis Protocol Update 1.3** — a standalone top-down cosmic arena survival roguelite built with HTML5 Canvas and vanilla JavaScript.
 
 ## Play online
 

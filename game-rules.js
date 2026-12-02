@@ -22,7 +22,8 @@
     chain: { chain: 1, label: 'Chain Arc' },
     pulse: { pulseCharge: 20, label: 'Pulse Capacitor' },
     aegis: { shieldMax: 25, shieldRestore: 25, shieldRegen: 1.5, label: 'Aegis Matrix' },
-    phaseEcho: { dashDamage: 44, label: 'Phase Echo' }
+    phaseEcho: { dashDamage: 44, label: 'Phase Echo' },
+    aegisOrbit: { guardOrbs: 1, label: 'Aegis Orbit' }
   };
 
   function normalizeVector(x, y) {
@@ -108,6 +109,26 @@
     return minimum <= thickness && maximum >= -thickness;
   }
 
+  function sweptRingContactTime(x1, y1, x2, y2, cx, cy, previousRadius, currentRadius, halfThickness) {
+    const values = [x1,y1,x2,y2,cx,cy,previousRadius,currentRadius,halfThickness];
+    if (!values.every(Number.isFinite)) return null;
+    const thickness = Math.max(0, halfThickness), dx=x2-x1, dy=y2-y1, dr=currentRadius-previousRadius;
+    const gap=t=>Math.hypot(x1+dx*t-cx,y1+dy*t-cy)-(previousRadius+dr*t);
+    const inside=t=>Math.abs(gap(t))<=thickness+1e-7;
+    if(inside(0)) return 0;
+    let prev=0;
+    for(let i=1;i<=32;i++){
+      const t=i/32;
+      if(inside(t)){
+        let lo=prev,hi=t; const start=gap(lo),boundary=start>thickness?thickness:-thickness;
+        for(let j=0;j<24;j++){const mid=(lo+hi)*.5,val=gap(mid);if(start>thickness?val>boundary:val<boundary)lo=mid;else hi=mid;}
+        return (lo+hi)*.5;
+      }
+      prev=t;
+    }
+    return null;
+  }
+
   function isAngleInArc(angle, centerAngle, halfWidth) {
     if (![angle, centerAngle, halfWidth].every(Number.isFinite)) return false;
     const delta = Math.atan2(Math.sin(angle - centerAngle), Math.cos(angle - centerAngle));
@@ -138,6 +159,7 @@
     contactDamage,
     segmentCircleHit,
     sweptRingHit,
+    sweptRingContactTime,
     isAngleInArc,
     registerHit,
     killScore,

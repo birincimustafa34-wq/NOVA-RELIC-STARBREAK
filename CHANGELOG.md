@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3 — Aegis Protocol Update
+
+- Added Aegis Orbit: up to two orbiting guards intercept hostile shots with independent recharge indicators.
+- Rift Bloom now resolves the safe opening at the first swept-ring contact time for more consistent dodging.
+- Added geometry and upgrade regression coverage for first contact, inner-hole exit, misses and invalid inputs.
+
+
 ## 1.2 — Rift Cascade Update
 
 ### Encounters and anomalies
