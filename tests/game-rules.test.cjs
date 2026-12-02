@@ -123,3 +123,45 @@ test('runtime title and mission brief describe Expedition Update 1.1 content', (
   assert.match(gameSource, /ION STORM/);
   assert.match(gameSource, /GRAVITY WAKE/);
 });
+
+test('swept Rift Bloom collision catches a ring crossing between simulation ticks', () => {
+  assert.equal(Rules.sweptRingHit(150, 0, 150, 0, 0, 0, 100, 160, 10), true);
+  assert.equal(Rules.sweptRingHit(80, 0, 145, 0, 0, 0, 100, 105, 6), true);
+  assert.equal(Rules.sweptRingHit(250, 0, 250, 0, 0, 0, 100, 160, 10), false);
+  assert.equal(Rules.sweptRingHit(75, 0, 75, 0, 0, 0, 100, 160, 10), false);
+});
+
+test('Rift Bloom safe corridor angle wraps cleanly across the -PI/PI boundary', () => {
+  assert.equal(Rules.isAngleInArc(Math.PI - 0.08, -Math.PI + 0.08, 0.2), true);
+  assert.equal(Rules.isAngleInArc(0, Math.PI, 0.2), false);
+  assert.equal(Rules.isAngleInArc(0.24, 0, 0.2), false);
+});
+
+test('Rift Siphon has bounded positive combat stats and remains weaker than a boss', () => {
+  const siphon = Rules.enemyStats('siphon', 4, false);
+  const elite = Rules.enemyStats('siphon', 4, true);
+  assert.ok(siphon.hp > 0 && siphon.hp < 500);
+  assert.ok(siphon.speed > 0 && siphon.speed < 100);
+  assert.ok(siphon.radius >= 12 && siphon.radius <= 22);
+  assert.ok(siphon.damage >= 10);
+  assert.ok(siphon.score >= 150);
+  assert.ok(elite.hp > siphon.hp);
+});
+
+test('Rift Siphon and Rift Bloom runtime hooks expose their counterplay telegraphs', () => {
+  assert.match(gameSource, /siphonState:\s*type === 'siphon'/);
+  assert.match(gameSource, /SIPHON LOCK/);
+  assert.match(gameSource, /RIFT BLOOM/);
+  assert.match(gameSource, /FOLLOW THE OPEN ARC/);
+  assert.match(gameSource, /hitEnemies/);
+});
+
+test('window focus loss clears held keyboard and touch movement input', () => {
+  assert.match(gameSource, /input\.keys\.clear\(\)/);
+  assert.match(gameSource, /addEventListener\('blur'/);
+  assert.match(gameSource, /input\.touchMove\.active = false/);
+});
+
+test('transient ring effects are capped to prevent unbounded visual-state growth', () => {
+  assert.match(gameSource, /game\.rings\.length > 120/);
+});
