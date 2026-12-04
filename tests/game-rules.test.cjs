@@ -271,7 +271,7 @@ test('player arena bounds include the full visible canvas while preserving ship 
 });
 
 test('Rift Lancer dash distance is four times the former travel distance and stops at arena edges', () => {
-  assert.equal(620 * 0.28 * 4, 694.4);
+  assert.ok(Math.abs(620 * 0.28 * 4 - 694.4) < 1e-9);
   assert.equal(Rules.rayDistanceToBounds(300, 200, 1, 0, 1280, 720, 14, 694.4), 694.4);
   assert.equal(Rules.rayDistanceToBounds(1200, 200, 1, 0, 1280, 720, 14, 694.4), 66);
   assert.match(gameSource, /LANCER_DASH_MULTIPLIER = 4/);
