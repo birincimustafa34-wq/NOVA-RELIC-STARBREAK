@@ -32,6 +32,36 @@
     return { x: x / length, y: y / length };
   }
 
+  function arenaBounds(width, height, radius = 0) {
+    if (![width, height, radius].every(Number.isFinite) || width <= 0 || height <= 0 || radius < 0) {
+      throw new RangeError('Arena dimensions and radius must be finite and non-negative');
+    }
+    const inset = Math.min(radius, Math.min(width, height) / 2);
+    return { minX: inset, maxX: width - inset, minY: inset, maxY: height - inset };
+  }
+
+  function rayDistanceToBounds(x, y, directionX, directionY, width, height, radius, maxDistance) {
+    const values = [x, y, directionX, directionY, width, height, radius, maxDistance];
+    if (!values.every(Number.isFinite) || width <= 0 || height <= 0 || radius < 0 || maxDistance < 0) return 0;
+    const direction = normalizeVector(directionX, directionY);
+    if (!direction.x && !direction.y) return 0;
+    let distance = maxDistance;
+    if (direction.x > 1e-9) distance = Math.min(distance, (width - radius - x) / direction.x);
+    else if (direction.x < -1e-9) distance = Math.min(distance, (radius - x) / direction.x);
+    if (direction.y > 1e-9) distance = Math.min(distance, (height - radius - y) / direction.y);
+    else if (direction.y < -1e-9) distance = Math.min(distance, (radius - y) / direction.y);
+    return Math.max(0, distance);
+  }
+
+  function fullScreenBeamRange(width, height, minimum = 1280, margin = 64) {
+    if (![width, height, minimum, margin].every(Number.isFinite) || width <= 0 || height <= 0 || minimum < 0 || margin < 0) return 0;
+    return Math.max(minimum, Math.hypot(width, height) + margin);
+  }
+
+  function crossDirections() {
+    return [{ x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 0, y: -1 }];
+  }
+
   function xpThreshold(level) {
     return 80 + Math.max(0, level - 1) * 35;
   }
@@ -211,6 +241,10 @@
 
   const api = {
     normalizeVector,
+    arenaBounds,
+    rayDistanceToBounds,
+    fullScreenBeamRange,
+    crossDirections,
     xpThreshold,
     spawnInterval,
     enemyStats,
