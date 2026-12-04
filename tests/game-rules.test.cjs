@@ -292,7 +292,7 @@ test('orbital Rift Siphon beam reaches beyond every edge of the active screen', 
   assert.equal(Rules.fullScreenBeamRange(1280, 720, 1280, 64) > Math.hypot(1280, 720), true);
   assert.equal(Rules.fullScreenBeamRange(390, 844, 1280, 64), 1280);
   assert.match(gameSource, /playerNearBeam\(p, enemy, enemy\.siphonAngle, orbitalBeamLength\(\), 24\)/);
-  assert.match(gameSource, /Math\.max\(1280, Math\.hypot\(W, H\) \+ 64\)/);
+  assert.match(gameSource, /Rules\.fullScreenBeamRange\(W, H, 1280, 64\)/);
 });
 
 test('new XP and reward drops are clamped to the visible arena', () => {
