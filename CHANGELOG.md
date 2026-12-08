@@ -2,11 +2,11 @@
 
 ## 1.3.2 — Magnet, ranked hostiles and rendering efficiency
 
-- Added five-stack Magnet Field with +5% global XP pull strength per stack; distant XP moves gently while non-XP rewards retain local-only attraction.
+- Added a five-stack Magnet Field; each stack adds 5% magnetic strength and gently draws every salvage pickup across the arena, extending distant drops' lifetime while they travel.
 - Added orange Elite enemies with improved health, speed and contact damage.
 - Added rare violet Hero enemies with a shield that absorbs damage and regenerates after 2.25 seconds without taking hits.
 - Increased active spawn budget from 20 to 22 and lowered the initial spawn interval from 1.22 to 1.15 seconds; retained hard caps.
-- Cached bounded radial glow sprites and compacted transient object arrays in place to reduce repeated allocations while retaining background detail.
+- Cached full-resolution 256×256 radial glow sprites and compacted transient object arrays in place to reduce repeated allocations while retaining background detail.
 
 ## Combat and navigation refinements
 

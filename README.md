@@ -1,10 +1,10 @@
 ## Starbreak Update 1.3.2
 
-- **Magnet Field:** up to five selections; each adds 5 percentage points of global XP attraction, with gentle distant pull
+- **Magnet Field:** up to five selections; each adds 5 percentage points of global salvage attraction, gently drawing every pickup type across the arena
 - **Elite hostiles:** uncommon orange ranks with increased health, speed and contact damage
 - **Hero hostiles:** rare violet ranks with a regenerating personal shield and stronger combat stats
 - **Encounter pressure:** active enemy budget raised from 20 to 22; spawn interval modestly tightened while all entity caps remain bounded
-- **Graphics efficiency:** cached 128×128 glow sprites (48-entry LRU cap) replace repeated radial-gradient construction; transient pickup/effect arrays compact in place
+- **Graphics efficiency:** cached 256×256 glow sprites (48-entry LRU cap) replace repeated radial-gradient construction; transient pickup/effect arrays compact in place
 
 # NOVA//RELIC — STARBREAK
 

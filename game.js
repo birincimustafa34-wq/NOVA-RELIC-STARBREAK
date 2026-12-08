@@ -36,7 +36,7 @@
   const MAX_ACTIVE_ENEMIES = 22;
   const MAX_ENEMIES = 28;
   const GLOW_CACHE_LIMIT = 48;
-  const GLOW_SPRITE_SIZE = 128;
+  const GLOW_SPRITE_SIZE = 256;
   const glowSpriteCache = new Map();
   let screenShake = 0;
   let audioContext = null;
@@ -60,7 +60,7 @@
     { key: 'drones', icon: '⟡', name: 'SEEKER DRONES', desc: 'Deploy two orbiting drones that hunt nearby threats.', rarity: 'AUTONOMOUS' },
     { key: 'phase', icon: '⌬', name: 'PHASE WEAVE', desc: 'Reduce dash cooldown by 18%.', rarity: 'MOBILITY' },
     { key: 'hull', icon: '⬡', name: 'HULL PLATING', desc: 'Increase maximum hull by 20 and repair 20.', rarity: 'SURVIVAL' },
-    { key: 'magnet', icon: '⊙', name: 'MAGNET FIELD', desc: 'Gently draw distant XP across the arena. Each stack adds 5% magnetic strength.', rarity: 'SALVAGE' },
+    { key: 'magnet', icon: '⊙', name: 'MAGNET FIELD', desc: 'Gently draw all salvage drops across the arena. Each stack adds 5% magnetic strength.', rarity: 'SALVAGE' },
     { key: 'chain', icon: 'ϟ', name: 'CHAIN ARC', desc: 'Every third bolt jumps to a nearby enemy.', rarity: 'OVERLOAD' },
     { key: 'pulse', icon: '✳', name: 'PULSE CAPACITOR', desc: 'Pulse hits charge the next pulse faster.', rarity: 'RELIC TECH' },
     { key: 'aegis', icon: '⛨', name: 'AEGIS MATRIX', desc: 'Expand your shield and accelerate its recovery.', rarity: 'DEFENSE SYSTEM' },
@@ -272,7 +272,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Pilot the last salvage frame through a collapsing starway, harvest relic energy, and silence the thing waiting at the rift's heart.</p>
-      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">5 RIFT WAVES</span><span class="tag">OFFLINE READY</span><span class="tag">AEGIS PROTOCOL UPDATE 1.3.2</span></div>
+      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">5 RIFT WAVES</span><span class="tag">OFFLINE READY</span><span class="tag">STARBREAK UPDATE 1.3.2</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -1640,10 +1640,13 @@
       const dx = p.x - pickup.x, dy = p.y - pickup.y;
       const d = Math.max(1, Math.hypot(dx, dy));
       const magnetRadius = (pickup.type === 'xp' ? 110 : 76) * p.magnet;
-      if (pickup.type === 'xp' && p.magnetStrength > 0) {
-        const globalPull = Rules.magnetPullAcceleration(p.magnetStrength);
-        pickup.vx += dx / d * globalPull * dt;
-        pickup.vy += dy / d * globalPull * dt;
+      if (p.magnetStrength > 0) {
+        const globalPullSpeed = Rules.magnetPullSpeed(p.magnetStrength);
+        if (globalPullSpeed > 0) {
+          pickup.x += dx / d * globalPullSpeed * dt;
+          pickup.y += dy / d * globalPullSpeed * dt;
+          pickup.life = Math.max(pickup.life, Math.min(180, d / globalPullSpeed + 0.5));
+        }
       }
       if (game.weather?.type === 'gravity' && pickup.type === 'xp') {
         const wx = game.weather.x - pickup.x, wy = game.weather.y - pickup.y;

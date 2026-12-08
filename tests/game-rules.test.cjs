@@ -340,9 +340,12 @@ test('Magnet upgrade adds exactly 5 percent strength and retains a five-stack li
   assert.match(gameSource, /p\.magnetStrength = Rules\.magnetPullStrength\(p\.upgrades\.magnet\)/);
 });
 
-test('global Magnet field attracts only XP from every distance at a gentle acceleration', () => {
-  assert.match(gameSource, /pickup\.type === 'xp' && p\.magnetStrength > 0/);
-  assert.match(gameSource, /Rules\.magnetPullAcceleration\(p\.magnetStrength\)/);
+test('global Magnet field draws every salvage pickup across the arena at a gentle bounded speed', () => {
+  assert.match(gameSource, /const globalPullSpeed = Rules\.magnetPullSpeed\(p\.magnetStrength\)/);
+  assert.match(gameSource, /pickup\.x \+= dx \/ d \* globalPullSpeed \* dt/);
+  assert.match(gameSource, /pickup\.y \+= dy \/ d \* globalPullSpeed \* dt/);
+  assert.match(gameSource, /pickup\.life = Math\.max\(pickup\.life, Math\.min\(180, d \/ globalPullSpeed \+ 0\.5\)\)/);
+  assert.doesNotMatch(gameSource, /pickup\.type === 'xp' && p\.magnetStrength > 0/);
 });
 
 test('Elite enemies gain speed, health and damage without a hero shield', () => {
@@ -431,9 +434,4 @@ test('global Magnet percentage strength maps to a gentle bounded pull speed', ()
   assert.equal(Rules.magnetPullSpeed(0.25, -10), 0);
 });
 
-test('global Magnet gently draws every salvage pickup from anywhere on the arena', () => {
-  assert.match(gameSource, /const globalPullSpeed = Rules\.magnetPullSpeed\(p\.magnetStrength\)/);
-  assert.match(gameSource, /pickup\.x \+= dx \/ d \* globalPullSpeed \* dt/);
-  assert.match(gameSource, /pickup\.y \+= dy \/ d \* globalPullSpeed \* dt/);
-  assert.doesNotMatch(gameSource, /pickup\.type === 'xp' && p\.magnetStrength > 0/);
-});
+

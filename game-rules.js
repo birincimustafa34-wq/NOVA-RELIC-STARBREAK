@@ -78,9 +78,10 @@
     return Number((Math.min(5, Math.max(0, Math.floor(stacks))) * 0.05).toFixed(2));
   }
 
-  function magnetPullAcceleration(stacks, baseAcceleration = 220) {
-    if (!Number.isFinite(baseAcceleration) || baseAcceleration < 0) return 0;
-    return baseAcceleration * magnetPullStrength(stacks);
+  function magnetPullSpeed(strength, baseSpeed = 300) {
+    if (![strength, baseSpeed].every(Number.isFinite) || baseSpeed < 0) return 0;
+    const boundedStrength = Math.min(0.25, Math.max(0, strength));
+    return baseSpeed * boundedStrength;
   }
 
   function spawnInterval(wave) {
@@ -294,7 +295,7 @@
   const api = {
     normalizeVector,
     magnetPullStrength,
-    magnetPullAcceleration,
+    magnetPullSpeed,
     enemyRankForSpawn,
     absorbHeroShield,
     regenerateHeroShield,
