@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.1 — Reward Stability & Prismatic Pyre
+
+- Hardened level and boss reward selection against rapid double input, stale card events and repeated keyboard shortcuts; added a short guard between the two boss reward picks.
+- Fixed the empty level-upgrade pool path so the overlay closes and gameplay resumes cleanly.
+- Prismatic Pyre now triggers an additional six-firebolt volley on repair, overdrive and shield pickups while equipped; existing timed activation and Ember pickup activation remain.
+- Reworked Pyre shots into animated multicolour flame bolts with tapered flame bodies, twin tongues and ember particles; reduced tracking turn rate from 4.8 to 2.6 rad/s.
+- Increased Pyre projectile lifetime from 2.65 to 3.4 seconds.
+- Increased normal plasma projectile lifetime from 1.95 to 2.45 seconds before Longshot scaling; five Longshot stacks extend it to 3.92 seconds.
+
 ## 2.0.0 — Ascension Campaign
 
 - Expanded the run to 25 stages, split into five sectors, with ten boss fights: mid-bosses at 3/8/13/18/23 and major bosses at 5/10/15/20/25.
