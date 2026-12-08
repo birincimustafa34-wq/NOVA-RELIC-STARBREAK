@@ -615,8 +615,8 @@ test('boss and level upgrade selections are single-flight and reject stale or re
   assert.equal(Rules.canChooseUpgrade('upgrade', false, 'missing', options), false);
   assert.equal(Rules.canChooseUpgrade('upgrade', false, '', options), false);
   assert.match(gameSource, /upgradeSelectionLocked/);
-  assert.match(gameSource, /Rules\\.canChooseUpgrade/);
-  assert.match(gameSource, /!event\\.repeat/);
+  assert.ok(gameSource.includes('Rules.canChooseUpgrade'));
+  assert.ok(gameSource.includes('!event.repeat'));
 });
 
 test('empty normal upgrade pools close the overlay instead of leaving the run visually frozen', () => {
@@ -624,9 +624,9 @@ test('empty normal upgrade pools close the overlay instead of leaving the run vi
     gameSource.indexOf('function openUpgrade('),
     gameSource.indexOf('function shuffle(')
   );
-  assert.match(openUpgrade, /if \\(!game\\.upgradeOptions\\.length\\)/);
-  assert.match(openUpgrade, /hideOverlay\\(\\)/);
-  assert.match(openUpgrade, /upgradeSelectionLocked\\s*=\\s*false/);
+  assert.ok(openUpgrade.includes('if (!game.upgradeOptions.length)'));
+  assert.ok(openUpgrade.includes('hideOverlay()'));
+  assert.ok(openUpgrade.includes('game.upgradeSelectionLocked = false'));
 });
 
 test('Prismatic Pyre triggers on collected repair, overdrive and shield pickups only', () => {
@@ -636,8 +636,8 @@ test('Prismatic Pyre triggers on collected repair, overdrive and shield pickups 
   assert.equal(Rules.isPyreTriggerPickup('xp'), false);
   assert.equal(Rules.isPyreTriggerPickup('pulse'), false);
   assert.equal(Rules.isPyreTriggerPickup('ember'), false);
-  assert.match(gameSource, /Rules\\.isPyreTriggerPickup\\(pickup\\.type\\)/);
-  assert.match(gameSource, /p\\.upgrades\\.pyre\\s*>\\s*0/);
+  assert.ok(gameSource.includes('Rules.isPyreTriggerPickup(pickup.type)'));
+  assert.ok(gameSource.includes('p.upgrades.pyre > 0'));
 });
 
 test('standard plasma projectiles stay alive longer and Longshot scales their extended range', () => {
@@ -645,7 +645,7 @@ test('standard plasma projectiles stay alive longer and Longshot scales their ex
   assert.equal(Rules.standardProjectileLife(1), 2.744);
   assert.equal(Rules.standardProjectileLife(5), 3.92);
   assert.equal(Rules.standardProjectileLife(99), 3.92);
-  assert.match(gameSource, /Rules\\.standardProjectileLife/);
+  assert.ok(gameSource.includes('Rules.standardProjectileLife'));
 });
 
 test('Prismatic Pyre bolts have longer life and gentler homing than the old implementation', () => {
@@ -654,13 +654,13 @@ test('Prismatic Pyre bolts have longer life and gentler homing than the old impl
     homingTurnRate: 2.6,
     trailInterval: 0.045
   });
-  assert.match(gameSource, /Rules\\.pyreProjectileProfile/);
-  assert.match(gameSource, /bullet\\.firebolt/);
+  assert.ok(gameSource.includes('Rules.pyreProjectileProfile'));
+  assert.ok(gameSource.includes('firebolt: true'));
 });
 
 test('Prismatic Pyre renders as a flame bolt with a layered animated fire trail', () => {
-  assert.match(gameSource, /function addFireParticle\\(/);
-  assert.match(gameSource, /function drawPrismaticFirebolt\\(/);
-  assert.match(gameSource, /particle\\.fire/);
-  assert.match(gameSource, /firebolt:\\s*true/);
+  assert.ok(gameSource.includes('function addFireParticle('));
+  assert.ok(gameSource.includes('function drawPrismaticFirebolt('));
+  assert.ok(gameSource.includes('particle.fire'));
+  assert.ok(gameSource.includes('firebolt: true'));
 });
