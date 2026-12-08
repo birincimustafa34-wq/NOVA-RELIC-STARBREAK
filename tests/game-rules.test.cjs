@@ -117,9 +117,9 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and mission brief describe Starbreak Update 1.3.2 content', () => {
-  assert.match(gameSource, /STARBREAK UPDATE 1\.3\.2/);
-  assert.match(indexSource, /STARBREAK UPDATE 1\.3\.2/);
+test('runtime title and stage HUD describe Ascension Update 2.0.0', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 2\.0\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.0/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -553,4 +553,41 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
   assert.match(gameSource, /function updateHeraldFragments/);
   assert.match(gameSource, /segmentCircleHit/);
   assert.match(gameSource, /addHazardParticle\(fragment\.x/);
+});
+
+
+test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 2\.0\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.0/);
+  assert.match(indexSource, /01 \/ 25/);
+  assert.match(indexSource, /25 RIFT STAGES/);
+});
+
+test('fracture fragments are rendered, targetable and supported by dash and pulse damage', () => {
+  assert.match(gameSource, /function drawHerald\(\)/);
+  assert.match(gameSource, /if \(herald\.splitTriggered\)/);
+  assert.match(gameSource, /function updateHeraldFragments\(dt\)/);
+  assert.match(gameSource, /damageHeraldFragment\(fragment, p\.dashDamage\)/);
+  assert.match(gameSource, /damageHeraldFragment\(fragment, 120\)/);
+  assert.match(gameSource, /fragment\.id/);
+});
+
+test('major bosses have distinct gravity, hydra, prediction and charge attack branches', () => {
+  assert.match(gameSource, /boss\.kind === 'gravity'/);
+  assert.match(gameSource, /boss\.kind === 'hydra'/);
+  assert.match(gameSource, /boss\.kind === 'cartographer'/);
+  assert.match(gameSource, /boss\.kind === 'starbreaker'/);
+  assert.match(gameSource, /STARBREAKER \/\/ IMPACT LANE/);
+});
+
+test('new tactical enemy archetypes have dedicated visuals and a predictive tell', () => {
+  assert.match(gameSource, /enemy\.type === 'sniper'/);
+  assert.match(gameSource, /enemy\.type === 'flanker'/);
+  assert.match(gameSource, /enemy\.type === 'ricochet'/);
+  assert.match(gameSource, /PREDICTIVE LOCK/);
+});
+
+test('hazard particle helper does not mutate the last normal particle when the cap rejects an insert', () => {
+  assert.match(gameSource, /const before = game\.particles\.length/);
+  assert.match(gameSource, /if \(game\.particles\.length === before\) return/);
 });

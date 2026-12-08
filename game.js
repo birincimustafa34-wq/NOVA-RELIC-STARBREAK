@@ -295,7 +295,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Pilot the last salvage frame through a collapsing starway, harvest relic energy, and silence the thing waiting at the rift's heart.</p>
-      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">25 RIFT STAGES</span><span class="tag">OFFLINE READY</span><span class="tag">STARBREAK UPDATE 1.3.2</span></div>
+      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">25 RIFT STAGES</span><span class="tag">OFFLINE READY</span><span class="tag">ASCENSION UPDATE 2.0.0</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -613,15 +613,6 @@
     }
   }
 
-  function shuffle(array) {
-    const copy = [...array];
-    for (let i = copy.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [copy[i], copy[j]] = [copy[j], copy[i]];
-    }
-    return copy;
-  }
-
   function gainXP(amount) {
     const p = game.player;
     if (!p) return;
@@ -783,13 +774,13 @@
   }
 
   function addHazardParticle(x, y, color, speed = 100, life = 0.55, size = 3, damage = 5) {
+    const before = game.particles.length;
     addParticle(x, y, color, speed, life, size);
+    if (game.particles.length === before) return;
     const particle = game.particles[game.particles.length - 1];
-    if (particle) {
-      particle.hazard = true;
-      particle.damage = damage;
-      particle.hitCooldown = 0;
-    }
+    particle.hazard = true;
+    particle.damage = damage;
+    particle.hitCooldown = 0;
   }
 
   function addBurst(x, y, color, count = 18, speed = 160) {
