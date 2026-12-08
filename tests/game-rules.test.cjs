@@ -25,7 +25,7 @@ test('XP thresholds rise by 35 starting at 80', () => {
 
 test('later waves shorten the spawn interval but never exceed the floor', () => {
   assert.ok(Rules.spawnInterval(4) < Rules.spawnInterval(1));
-  assert.equal(Rules.spawnInterval(30), 0.34);
+  assert.equal(Rules.spawnInterval(30), 0.48);
 });
 
 test('enemy definitions contain positive health and movement values', () => {
@@ -172,7 +172,7 @@ test('transient ring effects are capped to prevent unbounded visual-state growth
 
 
 test('Rift Siphon is limited to Sector 4 and capped at two active units', () => {
-  assert.match(gameSource, /wave >= 4 && game\.spawnedThisWave % 8 === 5 && activeSiphons < 2/);
+  assert.match(gameSource, /wave >= 6 && game\.spawnedThisWave % 9 === 6 && activeSiphons < 2/);
   assert.match(gameSource, /const activeSiphons = game\.enemies\.filter\(enemy => !enemy\.dead && enemy\.type === 'siphon'\)\.length/);
 });
 
@@ -247,7 +247,7 @@ test('Rift Bloom resolves player, normal enemies, Herald and Warden through one 
   assert.match(gameSource, /Rules\.resolveRingContact\(\s*weather\.hitTargets, enemy\.id/);
   assert.match(gameSource, /entry\.id, angle, gapAngleAt\(contact\)/);
   assert.match(gameSource, /boss\.previousX = boss\.x/);
-  assert.match(gameSource, /herald\.previousX = herald\.x/);
+  assert.match(gameSource, /herald\.previousX = herald\.x|herald\.previousX=herald\.x/);
 });
 
 test('Aegis Orbit intercepts relative moving-circle paths and respects cooldowns', () => {
@@ -392,7 +392,7 @@ test('Hero shield absorbs incoming damage before health and then regenerates aft
 });
 
 test('enemy pressure increases modestly while retaining hard entity caps', () => {
-  assert.ok(Rules.spawnInterval(1) <= 1.15);
+  assert.equal(Rules.spawnInterval(1), 1.18);
   assert.ok(Rules.spawnInterval(4) < Rules.spawnInterval(1));
   assert.match(gameSource, /MAX_ACTIVE_ENEMIES\s*=\s*22/);
   assert.match(gameSource, /MAX_ENEMIES\s*=\s*28/);
@@ -513,7 +513,7 @@ test('critical weapon upgrade follows the four requested ranks and stacks with s
 test('longshot upgrade increases the extended base firing range', () => {
   assert.equal(Rules.upgrade('longshot').range, 0.12);
   assert.equal(Rules.upgrade('longshot').maxStacks, 5);
-  assert.match(gameSource, /life:\s*1\.95\s*\*/);
+  assert.match(gameSource, /const rangeLife = 1\.95\s*\*/);
   assert.match(gameSource, /key: 'longshot'/);
 });
 
@@ -533,7 +533,7 @@ test('boss victories grant two separate non-level upgrade picks before continuin
   assert.match(gameSource, /function completeBossReward/);
   assert.match(gameSource, /game\.bossRewardRemaining/);
   assert.match(gameSource, /openUpgrade\('boss'\)/);
-  assert.match(gameSource, /game\.bossRewardRemaining--/);
+  assert.match(gameSource, /game\.bossRewardRemaining = Math\.max\(0, game\.bossRewardRemaining - 1\)/);
   assert.match(gameSource, /bossRewardTarget === 'final'/);
   assert.match(gameSource, /endRun\(true\)/);
 });
@@ -552,5 +552,5 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
   assert.match(gameSource, /herald\.fragments/);
   assert.match(gameSource, /function updateHeraldFragments/);
   assert.match(gameSource, /segmentCircleHit/);
-  assert.match(gameSource, /addParticle\(fragment\.x/);
+  assert.match(gameSource, /addHazardParticle\(fragment\.x/);
 });

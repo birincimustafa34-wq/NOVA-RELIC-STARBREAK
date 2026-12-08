@@ -132,7 +132,7 @@
     const chance = [0, 0.9, 0.95, 1, 1][rank];
     const heavyShot = shotNumber > 0 && Math.floor(shotNumber) % 3 === 0 && roll < chance;
     const everySecond = rank >= 4 && shotNumber > 0 && Math.floor(shotNumber) % 2 === 0;
-    return baseDamage * (heavyShot ? 1.5 : 1) * (everySecond ? 1.2 : 1);
+    return Number((baseDamage * (heavyShot ? 1.5 : 1) * (everySecond ? 1.2 : 1)).toFixed(2));
   }
 
   function pyreCooldown(stacks) {
