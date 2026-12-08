@@ -513,7 +513,7 @@ test('critical weapon upgrade follows the four requested ranks and stacks with s
 test('longshot upgrade increases the extended base firing range', () => {
   assert.equal(Rules.upgrade('longshot').range, 0.12);
   assert.equal(Rules.upgrade('longshot').maxStacks, 5);
-  assert.match(gameSource, /const rangeLife = 1\.95\s*\*/);
+  assert.match(gameSource, /const rangeLife = Rules\.standardProjectileLife/);
   assert.match(gameSource, /key: 'longshot'/);
 });
 
@@ -532,7 +532,7 @@ test('Prismatic Pyre launches six homing colourful shots and upgrades its cycle'
 test('boss victories grant two separate non-level upgrade picks before continuing the campaign', () => {
   assert.match(gameSource, /function completeBossReward/);
   assert.match(gameSource, /game\.bossRewardRemaining/);
-  assert.match(gameSource, /openUpgrade\('boss'\)/);
+  assert.match(gameSource, /openUpgrade\('boss'(?:,\\s*true)?\)/);
   assert.match(gameSource, /game\.bossRewardRemaining = Math\.max\(0, game\.bossRewardRemaining - 1\)/);
   assert.match(gameSource, /target === 'final' \|\| game\.wave >= MAX_CAMPAIGN_STAGES/);
   assert.match(gameSource, /endRun\(true\)/);
