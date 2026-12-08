@@ -9,7 +9,10 @@
     splitter:  { hp: 64, speed: 68, radius: 18, damage: 11, score: 100, xp: 25, color: 'lime' },
     lancer:    { hp: 78, speed: 76, radius: 14, damage: 18, score: 160, xp: 30, color: 'cyan' },
     siphon:    { hp: 68, speed: 58, radius: 17, damage: 14, score: 180, xp: 34, color: 'mint' },
-    mini:      { hp: 18, speed: 155, radius: 8, damage: 6, score: 35, xp: 6, color: 'lime' }
+    mini:      { hp: 18, speed: 155, radius: 8, damage: 6, score: 35, xp: 6, color: 'lime' },
+    sniper:    { hp: 58, speed: 44, radius: 14, damage: 16, score: 140, xp: 28, color: 'gold' },
+    flanker:   { hp: 62, speed: 96, radius: 14, damage: 13, score: 150, xp: 30, color: 'magenta' },
+    ricochet:  { hp: 48, speed: 128, radius: 12, damage: 11, score: 145, xp: 26, color: 'orange' }
   };
 
   const UPGRADES = {
@@ -18,7 +21,10 @@
     drones: { drones: 2, label: 'Seeker Drones' },
     phase: { dashCooldown: 0.82, label: 'Phase Weave' },
     hull: { maxHp: 20, heal: 20, label: 'Hull Plating' },
-    magnet: { magnet: 1.05, magnetStrength: 0.05, maxStacks: 5, label: 'Magnet Field' },
+    magnet: { magnet: 1.05, magnetStrength: 0.08, maxStacks: 5, label: 'Magnet Field' },
+    critical: { label: 'Critical Sequence', maxStacks: 4 },
+    longshot: { range: 0.12, maxStacks: 5, label: 'Longshot Coils' },
+    pyre: { label: 'Prismatic Pyre', maxStacks: 3 },
     chain: { chain: 1, label: 'Chain Arc' },
     pulse: { pulseCharge: 20, label: 'Pulse Capacitor' },
     aegis: { shieldMax: 25, shieldRestore: 25, shieldRegen: 1.5, label: 'Aegis Matrix' },
@@ -73,19 +79,72 @@
     return 80 + Math.max(0, level - 1) * 35;
   }
 
+  function campaignProgression(stage) {
+    const resolvedStage = Number.isFinite(stage) ? Math.min(25, Math.max(1, Math.floor(stage))) : 1;
+    return {
+      hp: Number((1 + (resolvedStage - 1) * 0.035).toFixed(3)),
+      damage: Number((1 + (resolvedStage - 1) * 0.02).toFixed(3)),
+      speed: Number((1 + Math.floor(resolvedStage / 5) * 0.015).toFixed(3)),
+      xp: Number((1 + (resolvedStage - 1) * 0.012).toFixed(3))
+    };
+  }
+
+  function bossEncounterForStage(stage) {
+    if (!Number.isInteger(stage) || stage < 1 || stage > 25) return null;
+    if (stage < 25 && stage % 5 === 3) return 'midboss';
+    if (stage % 5 === 0) return 'major';
+    return null;
+  }
+
+  function bossEncounterCount() {
+    return 10;
+  }
+
+  function stageDuration(stage) {
+    const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
+    return Math.max(26, Number((38 - (resolvedStage - 1) * 0.45).toFixed(2)));
+  }
+
   function magnetPullStrength(stacks) {
     if (!Number.isFinite(stacks)) return 0;
-    return Number((Math.min(5, Math.max(0, Math.floor(stacks))) * 0.05).toFixed(2));
+    return Number((Math.min(5, Math.max(0, Math.floor(stacks))) * 0.08).toFixed(2));
   }
 
   function magnetPullSpeed(strength, baseSpeed = 300) {
     if (![strength, baseSpeed].every(Number.isFinite) || baseSpeed < 0) return 0;
-    const boundedStrength = Math.min(0.25, Math.max(0, strength));
+    const boundedStrength = Math.min(0.4, Math.max(0, strength));
     return baseSpeed * boundedStrength;
   }
 
-  function spawnInterval(wave) {
-    return Math.max(0.34, 1.15 - Math.max(0, wave - 1) * 0.13);
+  function spawnInterval(stage) {
+    const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
+    return Math.max(0.48, Number((1.18 - (resolvedStage - 1) * 0.028).toFixed(3)));
+  }
+
+  function shouldStunDash(roll, chance = 0.1) {
+    return Number.isFinite(roll) && Number.isFinite(chance) && roll >= 0 && roll < Math.min(1, Math.max(0, chance));
+  }
+
+  function criticalShotDamage(baseDamage, shotNumber, stacks, roll = 0) {
+    if (![baseDamage, shotNumber, stacks, roll].every(Number.isFinite) || baseDamage < 0) return 0;
+    const rank = Math.min(4, Math.max(0, Math.floor(stacks)));
+    if (rank === 0) return baseDamage;
+    const chance = [0, 0.9, 0.95, 1, 1][rank];
+    const heavyShot = shotNumber > 0 && Math.floor(shotNumber) % 3 === 0 && roll < chance;
+    const everySecond = rank >= 4 && shotNumber > 0 && Math.floor(shotNumber) % 2 === 0;
+    return baseDamage * (heavyShot ? 1.5 : 1) * (everySecond ? 1.2 : 1);
+  }
+
+  function pyreCooldown(stacks) {
+    const rank = Math.min(3, Math.max(0, Math.floor(Number.isFinite(stacks) ? stacks : 0)));
+    return [6.2, 5.2, 4.2, 3.2][rank];
+  }
+
+  function pyreVolleyDirections() {
+    return Array.from({ length: 6 }, (_, index) => ({
+      x: Math.cos(index * Math.PI / 3),
+      y: Math.sin(index * Math.PI / 3)
+    }));
   }
 
   function enemyRankForSpawn(wave, spawnIndex, activeEliteCount = 0, activeHeroCount = 0) {
@@ -100,21 +159,21 @@
     if (!base) throw new Error(`Unknown enemy type: ${type}`);
     const resolvedRank = rank === true ? 'elite' : (rank === false ? 'normal' : rank);
     if (!['normal', 'elite', 'hero'].includes(resolvedRank)) throw new Error(`Unknown enemy rank: ${resolvedRank}`);
-    const waveScale = 1 + Math.max(0, wave - 1) * 0.095;
+    const progression = campaignProgression(wave);
     const rankScale = resolvedRank === 'elite'
       ? { hp: 1.85, speed: 1.14, radius: 1.18, damage: 1.5, score: 350, xp: 1.7 }
       : resolvedRank === 'hero'
         ? { hp: 2.2, speed: 1.12, radius: 1.24, damage: 1.7, score: 520, xp: 2.15 }
         : { hp: 1, speed: 1, radius: 1, damage: 1, score: base.score, xp: 1 };
-    const hp = Math.round(base.hp * waveScale * rankScale.hp);
+    const hp = Math.round(base.hp * progression.hp * rankScale.hp);
     return {
       ...base,
       hp,
-      speed: base.speed * (1 + Math.max(0, wave - 1) * 0.025) * rankScale.speed,
+      speed: base.speed * progression.speed * rankScale.speed,
       radius: base.radius * rankScale.radius,
-      damage: Math.round(base.damage * rankScale.damage),
+      damage: Math.round(base.damage * progression.damage * rankScale.damage),
       score: rankScale.score,
-      xp: Math.round(base.xp * rankScale.xp),
+      xp: Math.round(base.xp * progression.xp * rankScale.xp),
       elite: resolvedRank === 'elite',
       hero: resolvedRank === 'hero',
       heroShieldMax: resolvedRank === 'hero' ? Math.round(hp * 0.3) : 0
@@ -294,8 +353,16 @@
 
   const api = {
     normalizeVector,
+    campaignProgression,
+    bossEncounterForStage,
+    bossEncounterCount,
+    stageDuration,
     magnetPullStrength,
     magnetPullSpeed,
+    shouldStunDash,
+    criticalShotDamage,
+    pyreCooldown,
+    pyreVolleyDirections,
     enemyRankForSpawn,
     absorbHeroShield,
     regenerateHeroShield,
