@@ -414,3 +414,21 @@ test('transient effect and pickup arrays are compacted in place', () => {
   assert.match(gameSource, /compactLifetimeArray\(game\.rings\)/);
   assert.match(gameSource, /compactLifetimeArray\(game\.floaters\)/);
 });
+
+
+test('global Magnet percentage strength maps to a gentle bounded pull speed', () => {
+  assert.equal(Rules.magnetPullSpeed(0), 0);
+  assert.equal(Rules.magnetPullSpeed(0.05), 15);
+  assert.equal(Rules.magnetPullSpeed(0.15), 45);
+  assert.equal(Rules.magnetPullSpeed(0.25), 75);
+  assert.equal(Rules.magnetPullSpeed(0.5), 75);
+  assert.equal(Rules.magnetPullSpeed(-0.1), 0);
+  assert.equal(Rules.magnetPullSpeed(0.25, -10), 0);
+});
+
+test('global Magnet gently draws every salvage pickup from anywhere on the arena', () => {
+  assert.match(gameSource, /const globalPullSpeed = Rules\.magnetPullSpeed\(p\.magnetStrength\)/);
+  assert.match(gameSource, /pickup\.x \+= dx \/ d \* globalPullSpeed \* dt/);
+  assert.match(gameSource, /pickup\.y \+= dy \/ d \* globalPullSpeed \* dt/);
+  assert.doesNotMatch(gameSource, /pickup\.type === 'xp' && p\.magnetStrength > 0/);
+});
