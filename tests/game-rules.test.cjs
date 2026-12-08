@@ -118,8 +118,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 2.0.0', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2\.0\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.1/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -513,7 +513,7 @@ test('critical weapon upgrade follows the four requested ranks and stacks with s
 test('longshot upgrade increases the extended base firing range', () => {
   assert.equal(Rules.upgrade('longshot').range, 0.12);
   assert.equal(Rules.upgrade('longshot').maxStacks, 5);
-  assert.match(gameSource, /const rangeLife = 1\.95\s*\*/);
+  assert.match(gameSource, /const rangeLife = Rules\.standardProjectileLife/);
   assert.match(gameSource, /key: 'longshot'/);
 });
 
@@ -532,7 +532,7 @@ test('Prismatic Pyre launches six homing colourful shots and upgrades its cycle'
 test('boss victories grant two separate non-level upgrade picks before continuing the campaign', () => {
   assert.match(gameSource, /function completeBossReward/);
   assert.match(gameSource, /game\.bossRewardRemaining/);
-  assert.match(gameSource, /openUpgrade\('boss'\)/);
+  assert.match(gameSource, /openUpgrade\('boss'(?:,\\s*true)?\)/);
   assert.match(gameSource, /game\.bossRewardRemaining = Math\.max\(0, game\.bossRewardRemaining - 1\)/);
   assert.match(gameSource, /target === 'final' \|\| game\.wave >= MAX_CAMPAIGN_STAGES/);
   assert.match(gameSource, /endRun\(true\)/);
@@ -557,8 +557,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2\.0\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.1/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -604,4 +604,63 @@ test('major boss starts only after its fifth assault stage is cleared, never on 
 
 test('one-second dash stun also interrupts an already active player dash', () => {
   assert.match(gameSource, /if \(p\.dashTimer > 0 && p\.stunTimer <= 0\)/);
+});
+
+
+test('boss and level upgrade selections are single-flight and reject stale or repeated input', () => {
+  const options = [{ key: 'overclock' }, { key: 'hull' }];
+  assert.equal(Rules.canChooseUpgrade('upgrade', false, 'overclock', options), true);
+  assert.equal(Rules.canChooseUpgrade('upgrade', true, 'overclock', options), false);
+  assert.equal(Rules.canChooseUpgrade('playing', false, 'overclock', options), false);
+  assert.equal(Rules.canChooseUpgrade('upgrade', false, 'missing', options), false);
+  assert.equal(Rules.canChooseUpgrade('upgrade', false, '', options), false);
+  assert.match(gameSource, /upgradeSelectionLocked/);
+  assert.ok(gameSource.includes('Rules.canChooseUpgrade'));
+  assert.ok(gameSource.includes('!event.repeat'));
+});
+
+test('empty normal upgrade pools close the overlay instead of leaving the run visually frozen', () => {
+  const openUpgrade = gameSource.slice(
+    gameSource.indexOf('function openUpgrade('),
+    gameSource.indexOf('function shuffle(')
+  );
+  assert.ok(openUpgrade.includes('if (!game.upgradeOptions.length)'));
+  assert.ok(openUpgrade.includes('hideOverlay()'));
+  assert.ok(openUpgrade.includes('game.upgradeSelectionLocked = false'));
+});
+
+test('Prismatic Pyre triggers on collected repair, overdrive and shield pickups only', () => {
+  assert.equal(Rules.isPyreTriggerPickup('repair'), true);
+  assert.equal(Rules.isPyreTriggerPickup('overdrive'), true);
+  assert.equal(Rules.isPyreTriggerPickup('shield'), true);
+  assert.equal(Rules.isPyreTriggerPickup('xp'), false);
+  assert.equal(Rules.isPyreTriggerPickup('pulse'), false);
+  assert.equal(Rules.isPyreTriggerPickup('ember'), false);
+  assert.ok(gameSource.includes('Rules.isPyreTriggerPickup(pickup.type)'));
+  assert.ok(gameSource.includes('p.upgrades.pyre > 0'));
+});
+
+test('standard plasma projectiles stay alive longer and Longshot scales their extended range', () => {
+  assert.equal(Rules.standardProjectileLife(0), 2.45);
+  assert.equal(Rules.standardProjectileLife(1), 2.744);
+  assert.equal(Rules.standardProjectileLife(5), 3.92);
+  assert.equal(Rules.standardProjectileLife(99), 3.92);
+  assert.ok(gameSource.includes('Rules.standardProjectileLife'));
+});
+
+test('Prismatic Pyre bolts have longer life and gentler homing than the old implementation', () => {
+  assert.deepEqual(Rules.pyreProjectileProfile(), {
+    life: 3.4,
+    homingTurnRate: 2.6,
+    trailInterval: 0.045
+  });
+  assert.ok(gameSource.includes('Rules.pyreProjectileProfile'));
+  assert.ok(gameSource.includes('firebolt: true'));
+});
+
+test('Prismatic Pyre renders as a flame bolt with a layered animated fire trail', () => {
+  assert.ok(gameSource.includes('function addFireParticle('));
+  assert.ok(gameSource.includes('function drawPrismaticFirebolt('));
+  assert.ok(gameSource.includes('particle.fire'));
+  assert.ok(gameSource.includes('firebolt: true'));
 });

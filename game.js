@@ -80,7 +80,7 @@
     { key: 'magnet', icon: '⊙', name: 'MAGNET FIELD', desc: 'Gently draw all salvage drops across the arena. Each stack adds 8% magnetic strength.', rarity: 'SALVAGE' },
     { key: 'critical', icon: '✦', name: 'CRITICAL SEQUENCE', desc: 'Every third shot can deal 1.5× damage. Ranks improve its odds; the final rank also empowers every second shot.', rarity: 'WEAPON SYSTEM' },
     { key: 'longshot', icon: '➶', name: 'LONGSHOT COILS', desc: 'Extend normal projectile travel range by 12% per stack.', rarity: 'WEAPON SYSTEM' },
-    { key: 'pyre', icon: '♨', name: 'PRISMATIC PYRE', desc: 'Launch six colourful homing firebolts that hunt nearby hostiles. Stacks shorten the volley cooldown.', rarity: 'RELIC WEAPON' },
+    { key: 'pyre', icon: '♨', name: 'PRISMATIC PYRE', desc: 'Launch six animated firebolts. Repair, overdrive and shield pickups trigger an extra volley; stacks shorten the cooldown.', rarity: 'RELIC WEAPON' },
     { key: 'chain', icon: 'ϟ', name: 'CHAIN ARC', desc: 'Every third bolt jumps to a nearby enemy.', rarity: 'OVERLOAD' },
     { key: 'pulse', icon: '✳', name: 'PULSE CAPACITOR', desc: 'Pulse hits charge the next pulse faster.', rarity: 'RELIC TECH' },
     { key: 'aegis', icon: '⛨', name: 'AEGIS MATRIX', desc: 'Expand your shield and accelerate its recovery.', rarity: 'DEFENSE SYSTEM' },
@@ -125,6 +125,7 @@
     bossRewardRemaining: 0,
     bossRewardTarget: null,
     upgradeContext: 'level',
+    upgradeSelectionLocked: false,
     messageTimer: 0,
     runStartTime: 0
   };
@@ -295,7 +296,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Pilot the last salvage frame through a collapsing starway, harvest relic energy, and silence the thing waiting at the rift's heart.</p>
-      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">25 RIFT STAGES</span><span class="tag">OFFLINE READY</span><span class="tag">ASCENSION UPDATE 2.0.0</span></div>
+      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">25 RIFT STAGES</span><span class="tag">OFFLINE READY</span><span class="tag">ASCENSION UPDATE 2.0.1</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -407,6 +408,7 @@
     game.bossRewardRemaining = 0;
     game.bossRewardTarget = null;
     game.upgradeContext = 'level';
+    game.upgradeSelectionLocked = false;
     game.runStartTime = performance.now();
     screenShake = 0;
     input.keys.clear();
@@ -495,8 +497,9 @@
     $('toast').classList.add('show');
   }
 
-  function openUpgrade(context = 'level') {
+  function openUpgrade(context = 'level', preserveSelectionLock = false) {
     if (game.phase !== 'playing') return;
+    if (!preserveSelectionLock) game.upgradeSelectionLocked = false;
     game.phase = 'upgrade';
     game.upgradeContext = context;
     game.player.fireTimer = Math.max(game.player.fireTimer, 0.25);
@@ -519,8 +522,17 @@
     });
     game.upgradeOptions = shuffle(pool).slice(0, Math.min(3, pool.length));
     if (!game.upgradeOptions.length) {
-      if (context === 'boss') completeBossReward();
-      else game.phase = 'playing';
+      if (context === 'boss') {
+        completeBossReward();
+      } else {
+        game.pendingLevels = 0;
+        game.upgradeContext = 'level';
+        game.upgradeSelectionLocked = false;
+        game.phase = 'playing';
+        hideOverlay();
+        updateHUD(true);
+        showToast('ALL AVAILABLE RELICS INTEGRATED');
+      }
       return;
     }
     const bossReward = context === 'boss';
@@ -536,9 +548,18 @@
           <small>${i + 1} · ${card.rarity}</small>
         </button>`).join('')}</div>
       <p style="font-size:8px;color:#7288b5;letter-spacing:.17em;margin:18px 0 0">PRESS 1 / 2 / 3 OR SELECT A CARD</p>`);
-    Array.from(document.querySelectorAll('[data-upgrade]')).forEach(button => {
+    const buttons = Array.from(modalContent.querySelectorAll('[data-upgrade]'));
+    buttons.forEach(button => {
+      button.disabled = game.upgradeSelectionLocked;
       button.addEventListener('click', () => chooseUpgrade(button.dataset.upgrade));
     });
+    if (game.upgradeSelectionLocked) {
+      setTimeout(() => {
+        if (game.phase !== 'upgrade' || game.upgradeContext !== context || !game.upgradeSelectionLocked) return;
+        game.upgradeSelectionLocked = false;
+        buttons.forEach(button => { button.disabled = false; });
+      }, 260);
+    }
   }
 
   function shuffle(array) {
@@ -551,7 +572,9 @@
   }
 
   function chooseUpgrade(key) {
-    if (game.phase !== 'upgrade') return;
+    if (!Rules.canChooseUpgrade(game.phase, game.upgradeSelectionLocked, key, game.upgradeOptions)) return;
+    game.upgradeSelectionLocked = true;
+    modalContent.querySelectorAll('[data-upgrade]').forEach(button => { button.disabled = true; });
     const p = game.player;
     const effect = Rules.upgrade(key);
     p.upgrades[key] = (p.upgrades[key] || 0) + 1;
@@ -578,7 +601,7 @@
       game.bossRewardRemaining = Math.max(0, game.bossRewardRemaining - 1);
       if (game.bossRewardRemaining > 0) {
         game.phase = 'playing';
-        openUpgrade('boss');
+        openUpgrade('boss', true);
         return;
       }
       completeBossReward();
@@ -587,6 +610,7 @@
 
     if (game.pendingLevels > 0) game.pendingLevels--;
     game.upgradeContext = 'level';
+    game.upgradeSelectionLocked = false;
     game.phase = 'playing';
     hideOverlay();
     updateHUD(true);
@@ -600,6 +624,7 @@
     game.bossRewardRemaining = 0;
     game.bossRewardTarget = null;
     game.upgradeContext = 'level';
+    game.upgradeSelectionLocked = false;
     game.phase = 'playing';
     hideOverlay();
     updateHUD(true);
@@ -771,6 +796,25 @@
     const angle = Math.random() * Math.PI * 2;
     const velocity = rand(speed * 0.2, speed);
     game.particles.push({ x, y, vx: Math.cos(angle) * velocity, vy: Math.sin(angle) * velocity, color, life, maxLife: life, size: rand(size * 0.5, size * 1.4) });
+  }
+
+  function addFireParticle(x, y, hue, direction) {
+    if (game.particles.length >= 450) return;
+    const angle = direction + Math.PI + rand(-0.62, 0.62);
+    const speed = rand(24, 76);
+    const life = rand(0.2, 0.36);
+    game.particles.push({
+      x: x - Math.cos(direction) * rand(2, 8),
+      y: y - Math.sin(direction) * rand(2, 8),
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      color: '#ffffff',
+      life,
+      maxLife: life,
+      size: rand(2.2, 4.6),
+      fire: true,
+      hue: (hue + rand(-28, 28) + 360) % 360
+    });
   }
 
   function addHazardParticle(x, y, color, speed = 100, life = 0.55, size = 3, damage = 5) {
@@ -1029,7 +1073,7 @@
     p.shotCount++;
     const chainShot = p.chain > 0 && p.shotCount % 3 === 0;
     const damage = Rules.criticalShotDamage(p.bulletDamage, p.shotCount, p.upgrades.critical || 0, Math.random());
-    const rangeLife = 1.95 * (1 + (p.upgrades.longshot || 0) * 0.12);
+    const rangeLife = Rules.standardProjectileLife(p.upgrades.longshot || 0);
     game.bullets.push({ x: p.x + Math.cos(a) * 18, y: p.y + Math.sin(a) * 18, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, damage, critical: damage > p.bulletDamage, life: rangeLife, radius: 4, pierce: p.pierce, chain: chainShot, hitTargets: [], hitBoss: false, hitHerald: false });
     p.fireTimer = p.overdrive > 0 ? p.fireInterval * 0.5 : p.fireInterval;
     if (game.bullets.length > 120) game.bullets.shift();
@@ -1047,18 +1091,20 @@
     if (majorTarget) targets.push(majorTarget);
     if (!targets.length) return false;
     const directions = Rules.pyreVolleyDirections();
+    const profile = Rules.pyreProjectileProfile();
     directions.forEach((direction, index) => {
       const target = targets[index % targets.length];
       const angle = angleTo(p, target) + Math.atan2(direction.y, direction.x) * 0.18;
-      const speed = 360;
+      const speed = 350;
       game.bullets.push({
         x: p.x + Math.cos(angle) * 22, y: p.y + Math.sin(angle) * 22,
         vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-        damage: p.bulletDamage, life: 2.65, radius: 5, pierce: 0, chain: false,
-        hitTargets: [], hitBoss: false, hitHerald: false, homing: true,
-        homingTurnRate: 4.8, trailTimer: 0, hue: index * 60
+        damage: p.bulletDamage, life: profile.life, radius: 6, pierce: 0, chain: false,
+        hitTargets: [], hitBoss: false, hitHerald: false, homing: true, firebolt: true,
+        homingTurnRate: profile.homingTurnRate, trailTimer: 0, trailInterval: profile.trailInterval, hue: index * 60
       });
     });
+    if (p.upgrades.pyre > 0) p.pyreTimer = Rules.pyreCooldown(p.upgrades.pyre);
     showToast('PRISMATIC PYRE // SIX SEEKING EMBERS');
     sound('level');
     return true;
@@ -1514,13 +1560,20 @@
   function updateBullets(dt) {
     for (const bullet of game.bullets) {
       if (bullet.homing) {
-        const target = nearestEnemy(bullet.x, bullet.y);
+        let target = nearestEnemy(bullet.x, bullet.y);
+        if (bullet.firebolt) {
+          const bossTarget = game.boss || game.herald;
+          if (bossTarget && (!target || Math.hypot(bossTarget.x - bullet.x, bossTarget.y - bullet.y) < Math.hypot(target.x - bullet.x, target.y - bullet.y))) {
+            target = bossTarget;
+          }
+        }
         if (target) {
           const desired = angleTo(bullet, target);
           const current = Math.atan2(bullet.vy, bullet.vx);
           const delta = Math.atan2(Math.sin(desired - current), Math.cos(desired - current));
-          const nextAngle = current + clamp(delta, -bullet.homingTurnRate * dt, bullet.homingTurnRate * dt);
-          const velocity = Math.hypot(bullet.vx, bullet.vy) || 360;
+          const turnRate = bullet.homingTurnRate || 2.6;
+          const nextAngle = current + clamp(delta, -turnRate * dt, turnRate * dt);
+          const velocity = Math.hypot(bullet.vx, bullet.vy) || 350;
           bullet.vx = Math.cos(nextAngle) * velocity;
           bullet.vy = Math.sin(nextAngle) * velocity;
         }
@@ -1530,11 +1583,11 @@
       bullet.x += bullet.vx * dt;
       bullet.y += bullet.vy * dt;
       bullet.life -= dt;
-      if (bullet.homing) {
+      if (bullet.firebolt) {
         bullet.trailTimer = (bullet.trailTimer || 0) - dt;
         if (bullet.trailTimer <= 0) {
-          addParticle(bullet.x, bullet.y, `hsl(${(worldClock * 260 + bullet.hue) % 360},100%,72%)`, 42, 0.2, 2.1);
-          bullet.trailTimer = 0.075;
+          addFireParticle(bullet.x, bullet.y, bullet.hue || 0, Math.atan2(bullet.vy, bullet.vx));
+          bullet.trailTimer = bullet.trailInterval || Rules.pyreProjectileProfile().trailInterval;
         }
       }
       bullet.hitTargets ||= [];
@@ -1922,6 +1975,7 @@
           showToast('EMBER RELIC · SIX SEEKING FIREBOLTS');
           addBurst(p.x, p.y, '#ff91d6', 18, 150);
         }
+        if (p.upgrades.pyre > 0 && Rules.isPyreTriggerPickup(pickup.type)) launchPyreVolley();
         pickup.life = 0;
         sound('level');
       }
@@ -2350,14 +2404,61 @@
     }
   }
 
+  function drawPrismaticFirebolt(bullet) {
+    const hue = (worldClock * 235 + (bullet.hue || 0)) % 360;
+    const pulse = 1 + Math.sin(worldClock * 17 + (bullet.hue || 0)) * 0.12;
+    ctx.save();
+    ctx.translate(bullet.x, bullet.y);
+    ctx.rotate(Math.atan2(bullet.vy, bullet.vx));
+    ctx.globalCompositeOperation = 'lighter';
+
+    const flame = ctx.createLinearGradient(-31, 0, 7, 0);
+    flame.addColorStop(0, `hsla(${(hue + 42) % 360},100%,55%,0)`);
+    flame.addColorStop(0.38, `hsla(${(hue + 24) % 360},100%,58%,0.52)`);
+    flame.addColorStop(1, `hsla(${hue},100%,78%,0.95)`);
+    ctx.fillStyle = flame;
+    ctx.shadowColor = `hsl(${hue},100%,65%)`;
+    ctx.shadowBlur = 20;
+    ctx.beginPath();
+    ctx.moveTo(-31, 0);
+    ctx.quadraticCurveTo(-19, -10 * pulse, -8, -4.5);
+    ctx.quadraticCurveTo(-3, -1, 3, 0);
+    ctx.quadraticCurveTo(-8, 4.5, -19, 10 * pulse);
+    ctx.quadraticCurveTo(-14, 1, -31, 0);
+    ctx.fill();
+
+    ctx.strokeStyle = `hsla(${(hue + 72) % 360},100%,72%,0.9)`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-18, -2);
+    ctx.quadraticCurveTo(-9, -11 * pulse, -1, -5);
+    ctx.moveTo(-17, 3);
+    ctx.quadraticCurveTo(-8, 10 * pulse, 1, 4);
+    ctx.stroke();
+
+    ctx.fillStyle = `hsl(${hue},100%,64%)`;
+    ctx.beginPath();
+    ctx.arc(0, 0, 6.2 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff8e8';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(1.4, -1.2, 2.5 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawBullets() {
     for (const bullet of game.bullets) {
+      if (bullet.firebolt) {
+        drawPrismaticFirebolt(bullet);
+        continue;
+      }
       ctx.save();
-      const hue = (worldClock * 260 + (bullet.hue || 0)) % 360;
-      const shotColor = bullet.homing ? `hsl(${hue},100%,72%)` : (bullet.critical ? '#ffd28a' : (bullet.drone ? 'rgba(193,165,255,.88)' : 'rgba(132,247,255,.9)'));
+      const shotColor = bullet.critical ? '#ffd28a' : (bullet.drone ? 'rgba(193,165,255,.88)' : 'rgba(132,247,255,.9)');
       ctx.strokeStyle = shotColor;
-      ctx.lineWidth = bullet.homing ? 4.2 : (bullet.drone ? 2.5 : 3.2); ctx.lineCap = 'round';
-      ctx.shadowColor = shotColor; ctx.shadowBlur = bullet.homing ? 16 : 12;
+      ctx.lineWidth = bullet.drone ? 2.5 : 3.2; ctx.lineCap = 'round';
+      ctx.shadowColor = shotColor; ctx.shadowBlur = 12;
       ctx.beginPath(); ctx.moveTo(bullet.x - bullet.vx * 0.025, bullet.y - bullet.vy * 0.025); ctx.lineTo(bullet.x, bullet.y); ctx.stroke(); ctx.restore();
     }
     for (const bullet of game.enemyBullets) {
@@ -2432,8 +2533,30 @@
     }
     for (const particle of game.particles) {
       const alpha = clamp(particle.life / particle.maxLife, 0, 1);
-      ctx.globalAlpha = alpha; ctx.fillStyle = particle.color;
-      ctx.beginPath(); ctx.arc(particle.x, particle.y, particle.size * (0.55 + alpha * 0.45), 0, Math.PI * 2); ctx.fill();
+      if (particle.fire) {
+        const hue = (particle.hue + worldClock * 185) % 360;
+        const size = particle.size * (0.45 + alpha * 0.7);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(particle.x, particle.y);
+        ctx.rotate(Math.atan2(particle.vy, particle.vx));
+        ctx.shadowColor = `hsl(${hue},100%,60%)`;
+        ctx.shadowBlur = 9;
+        ctx.fillStyle = `hsla(${hue},100%,62%,${alpha})`;
+        ctx.beginPath();
+        ctx.moveTo(-size, 0);
+        ctx.quadraticCurveTo(-size * 0.1, -size * 1.3, size * 1.05, -size * 0.12);
+        ctx.quadraticCurveTo(size * 0.45, size * 0.8, -size, 0);
+        ctx.fill();
+        ctx.fillStyle = `hsla(${(hue + 48) % 360},100%,76%,${alpha * 0.9})`;
+        ctx.beginPath();
+        ctx.ellipse(size * 0.2, 0, size * 0.43, size * 0.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        ctx.globalAlpha = alpha; ctx.fillStyle = particle.color;
+        ctx.beginPath(); ctx.arc(particle.x, particle.y, particle.size * (0.55 + alpha * 0.45), 0, Math.PI * 2); ctx.fill();
+      }
     }
     ctx.globalAlpha = 1;
     for (const text of game.floaters) {
@@ -2510,9 +2633,9 @@
       if (!event.repeat && (key === 'KeyP' || key === 'Escape')) pauseRun();
       if (!event.repeat && key === 'KeyM') { settings.sound = !settings.sound; showToast(settings.sound ? 'AUDIO ONLINE' : 'AUDIO MUTED'); }
     } else if (game.phase === 'upgrade') {
-      if (key === 'Digit1' && game.upgradeOptions[0]) chooseUpgrade(game.upgradeOptions[0].key);
-      if (key === 'Digit2' && game.upgradeOptions[1]) chooseUpgrade(game.upgradeOptions[1].key);
-      if (key === 'Digit3' && game.upgradeOptions[2]) chooseUpgrade(game.upgradeOptions[2].key);
+      if (!event.repeat && key === 'Digit1' && game.upgradeOptions[0]) chooseUpgrade(game.upgradeOptions[0].key);
+      if (!event.repeat && key === 'Digit2' && game.upgradeOptions[1]) chooseUpgrade(game.upgradeOptions[1].key);
+      if (!event.repeat && key === 'Digit3' && game.upgradeOptions[2]) chooseUpgrade(game.upgradeOptions[2].key);
     } else if (game.phase === 'paused' && (key === 'KeyP' || key === 'Escape')) resumeRun();
     else if ((game.phase === 'victory' || game.phase === 'defeat') && key === 'Enter') startRun();
     else if (game.phase === 'title' && key === 'Enter') startRun();
