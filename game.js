@@ -33,6 +33,11 @@
   const LANCER_BURST_DAMAGE = 6;
   const LANCER_BURST_SPEED = 185;
   const LANCER_BURST_RADIUS = 2.8;
+  const MAX_ACTIVE_ENEMIES = 22;
+  const MAX_ENEMIES = 28;
+  const GLOW_CACHE_LIMIT = 48;
+  const GLOW_SPRITE_SIZE = 256;
+  const glowSpriteCache = new Map();
   let screenShake = 0;
   let audioContext = null;
   let touchMode = false;
@@ -55,7 +60,7 @@
     { key: 'drones', icon: '⟡', name: 'SEEKER DRONES', desc: 'Deploy two orbiting drones that hunt nearby threats.', rarity: 'AUTONOMOUS' },
     { key: 'phase', icon: '⌬', name: 'PHASE WEAVE', desc: 'Reduce dash cooldown by 18%.', rarity: 'MOBILITY' },
     { key: 'hull', icon: '⬡', name: 'HULL PLATING', desc: 'Increase maximum hull by 20 and repair 20.', rarity: 'SURVIVAL' },
-    { key: 'magnet', icon: '⊙', name: 'MAGNET FIELD', desc: 'Pull relic energy from 35% farther away.', rarity: 'SALVAGE' },
+    { key: 'magnet', icon: '⊙', name: 'MAGNET FIELD', desc: 'Gently draw all salvage drops across the arena. Each stack adds 5% magnetic strength.', rarity: 'SALVAGE' },
     { key: 'chain', icon: 'ϟ', name: 'CHAIN ARC', desc: 'Every third bolt jumps to a nearby enemy.', rarity: 'OVERLOAD' },
     { key: 'pulse', icon: '✳', name: 'PULSE CAPACITOR', desc: 'Pulse hits charge the next pulse faster.', rarity: 'RELIC TECH' },
     { key: 'aegis', icon: '⛨', name: 'AEGIS MATRIX', desc: 'Expand your shield and accelerate its recovery.', rarity: 'DEFENSE SYSTEM' },
@@ -191,6 +196,16 @@
   }
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function compactLifetimeArray(items) {
+    let write = 0;
+    for (let read = 0; read < items.length; read++) {
+      const item = items[read];
+      if (item.life > 0) items[write++] = item;
+    }
+    items.length = write;
+    return items;
+  }
   function distance(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
   function rand(min, max) { return min + Math.random() * (max - min); }
   function angleTo(a, b) { return Math.atan2(b.y - a.y, b.x - a.x); }
@@ -257,7 +272,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Pilot the last salvage frame through a collapsing starway, harvest relic energy, and silence the thing waiting at the rift's heart.</p>
-      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">5 RIFT WAVES</span><span class="tag">OFFLINE READY</span><span class="tag">AEGIS PROTOCOL UPDATE 1.3.1</span></div>
+      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">5 RIFT WAVES</span><span class="tag">OFFLINE READY</span><span class="tag">STARBREAK UPDATE 1.3.2</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -323,7 +338,7 @@
       pulse: 0, pulseMax: 100, pulseBonus: 0, dashDamage: 0, dashHitTargets: [],
       guardOrbs: 0, guardTimers: [0, 0],
       xp: 0, level: 1, xpNext: Rules.xpThreshold(1),
-      magnet: 1, drones: 0, droneTimer: 0, chain: 0,
+      magnet: 1, magnetStrength: 0, drones: 0, droneTimer: 0, chain: 0,
       overdrive: 0, hullRegen: 0,
       upgrades: Object.create(null),
       lastMove: { x: 0, y: -1 },
@@ -512,7 +527,10 @@
     if (key === 'drones') p.drones = Math.min(4, p.drones + effect.drones);
     if (key === 'phase') p.dashCooldown = Math.max(1.25, p.dashCooldown * effect.dashCooldown);
     if (key === 'hull') { p.maxHp += effect.maxHp; p.hp = Math.min(p.maxHp, p.hp + effect.heal); }
-    if (key === 'magnet') p.magnet *= effect.magnet;
+    if (key === 'magnet') {
+      p.magnet *= effect.magnet;
+      p.magnetStrength = Rules.magnetPullStrength(p.upgrades.magnet);
+    }
     if (key === 'chain') p.chain = Math.min(3, p.chain + effect.chain);
     if (key === 'pulse') p.pulseBonus = Math.min(3, p.pulseBonus + 1);
     if (key === 'aegis') { p.maxShield += effect.shieldMax; p.shield = Math.min(p.maxShield, p.shield + effect.shieldRestore); p.shieldRegen += effect.shieldRegen; }
@@ -548,7 +566,7 @@
   }
 
   function spawnEnemy() {
-    if (game.enemies.length >= 24) return;
+    if (game.enemies.length >= MAX_ENEMIES) return;
     const wave = game.wave;
     let types = ['skitter', 'hunter'];
     if (wave >= 2) types.push('artillery');
@@ -566,13 +584,21 @@
     else if (side === 1) { x = W + margin; y = rand(0, H); }
     else if (side === 2) { x = rand(0, W); y = H + margin; }
     else { x = -margin; y = rand(0, H); }
-    const elite = wave >= 3 && wave % 3 === 0 && game.spawnedThisWave > 0 && game.spawnedThisWave % 8 === 0;
-    const stats = Rules.enemyStats(type, wave, elite);
+    let activeEliteCount = 0, activeHeroCount = 0;
+    for (const existing of game.enemies) {
+      if (existing.dead) continue;
+      if (existing.elite) activeEliteCount++;
+      if (existing.hero) activeHeroCount++;
+    }
+    const rank = Rules.enemyRankForSpawn(wave, game.spawnedThisWave, activeEliteCount, activeHeroCount);
+    const stats = Rules.enemyStats(type, wave, rank);
     game.enemies.push({
       id: Math.random().toString(36).slice(2), type, x, y,
       vx: 0, vy: 0, hp: stats.hp, maxHp: stats.hp, speed: stats.speed,
       radius: stats.radius, damage: stats.damage, score: stats.score, xp: stats.xp,
-      elite, phase: Math.random() * 7, attackTimer: rand(0.7, 1.6), tell: 0,
+      rank, elite: stats.elite, hero: stats.hero,
+      heroShield: stats.heroShieldMax, heroShieldMax: stats.heroShieldMax, heroShieldDelay: 0, heroShieldRegen: 8,
+      phase: Math.random() * 7, attackTimer: rand(0.7, 1.6), tell: 0,
       lancerState: type === 'lancer' ? 'stalk' : null, lancerTimer: rand(1.2, 1.9), dashTimer: 0, dashVX: 0, dashVY: 0,
       siphonState: type === 'siphon' ? 'stalk' : null, siphonTimer: rand(2.2, 3.1), siphonHitTimer: 0, siphonAngle: 0,
       flash: 0, slow: 0, contactTimer: 0, dead: false, spin: Math.random() * Math.PI * 2
@@ -671,8 +697,14 @@
 
   function damageEnemy(enemy, amount, fromPulse = false) {
     if (!enemy || enemy.dead) return;
-    enemy.hp -= amount;
+    if (enemy.hero && enemy.heroShieldMax > 0) {
+      const shieldHit = Rules.absorbHeroShield(enemy.heroShield, amount);
+      enemy.heroShield = shieldHit.shield;
+      enemy.heroShieldDelay = 2.25;
+      amount = shieldHit.healthDamage;
+    }
     enemy.flash = 0.1;
+    if (amount > 0) enemy.hp -= amount;
     game.player.pulse = Math.min(game.player.pulseMax, game.player.pulse + amount * (fromPulse ? 0.04 + game.player.pulseBonus * 0.015 : 0.14));
     if (enemy.hp <= 0) killEnemy(enemy);
   }
@@ -684,22 +716,23 @@
     game.comboCount++;
     game.comboTimer = 4;
     game.combo = Math.min(5, 1 + Math.floor((game.comboCount - 1) / 5));
-    const value = enemy.elite ? 350 : enemy.score;
+    const value = enemy.score;
+    const rankColor = enemy.hero ? '#d7a1ff' : (enemy.elite ? '#ffb06b' : enemyColor(enemy.type));
     game.score += value * game.combo;
     gainXP(enemy.xp);
-    addBurst(enemy.x, enemy.y, enemy.elite ? '#ff9ec4' : enemyColor(enemy.type), enemy.elite ? 28 : 16, enemy.elite ? 230 : 160);
-    floatText(enemy.x, enemy.y - 12, `+${value * game.combo}`, enemy.elite ? '#ffb8d1' : '#a8faff', 10);
+    addBurst(enemy.x, enemy.y, rankColor, enemy.hero ? 34 : (enemy.elite ? 28 : 16), enemy.hero ? 255 : (enemy.elite ? 230 : 160));
+    floatText(enemy.x, enemy.y - 12, `+${value * game.combo}`, rankColor, 10);
     sound('kill');
     spawnPickup(enemy.x + rand(-7, 7), enemy.y + rand(-7, 7), 'xp', Math.max(1, Math.round(enemy.xp / 8)));
     if (Math.random() < 0.075) spawnPickup(enemy.x, enemy.y, 'repair', 25);
     else if (Math.random() < 0.045) spawnPickup(enemy.x, enemy.y, 'overdrive', 6);
     else if (Math.random() < 0.035) spawnPickup(enemy.x, enemy.y, 'shield', 28);
     if (enemy.type === 'siphon') spawnPickup(enemy.x, enemy.y, 'pulse', 22);
-    if (enemy.type === 'splitter' && game.enemies.length < 24) {
-      for (let i = 0; i < 2 && game.enemies.length < 26; i++) {
+    if (enemy.type === 'splitter' && game.enemies.length < MAX_ENEMIES) {
+      for (let i = 0; i < 2 && game.enemies.length < MAX_ENEMIES; i++) {
         const a = Math.PI * i + rand(-0.35, 0.35);
         const stats = Rules.enemyStats('mini', game.wave, false);
-        game.enemies.push({ id: Math.random().toString(36).slice(2), type: 'mini', x: enemy.x + Math.cos(a) * 12, y: enemy.y + Math.sin(a) * 12, vx: 0, vy: 0, hp: stats.hp, maxHp: stats.hp, speed: stats.speed, radius: stats.radius, damage: stats.damage, score: stats.score, xp: stats.xp, elite: false, phase: Math.random() * 7, attackTimer: 1, tell: 0, flash: 0, slow: 0, contactTimer: 0, dead: false, spin: Math.random() * 6 });
+        game.enemies.push({ id: Math.random().toString(36).slice(2), type: 'mini', x: enemy.x + Math.cos(a) * 12, y: enemy.y + Math.sin(a) * 12, vx: 0, vy: 0, hp: stats.hp, maxHp: stats.hp, speed: stats.speed, radius: stats.radius, damage: stats.damage, score: stats.score, xp: stats.xp, elite: false, hero: false, rank: 'normal', heroShield: 0, heroShieldMax: 0, heroShieldDelay: 0, heroShieldRegen: 0, phase: Math.random() * 7, attackTimer: 1, tell: 0, flash: 0, slow: 0, contactTimer: 0, dead: false, spin: Math.random() * 6 });
       }
     }
   }
@@ -923,7 +956,9 @@
       if (game.waveMode === 'assault') {
         game.waveTimer -= dt;
         game.spawnTimer -= dt;
-        if (game.spawnTimer <= 0 && game.enemies.filter(e => !e.dead).length < 20) {
+        let activeCount = 0;
+        for (const enemy of game.enemies) if (!enemy.dead) activeCount++;
+        if (game.spawnTimer <= 0 && activeCount < MAX_ACTIVE_ENEMIES) {
           spawnEnemy();
           game.spawnTimer = Rules.spawnInterval(game.wave) * rand(0.76, 1.28);
         }
@@ -980,6 +1015,12 @@
       enemy.flash = Math.max(0, enemy.flash - dt);
       enemy.slow = Math.max(0, enemy.slow - dt);
       enemy.contactTimer = Math.max(0, (enemy.contactTimer || 0) - dt);
+      if (enemy.hero && enemy.heroShieldMax > 0) {
+        enemy.heroShieldDelay = Math.max(0, (enemy.heroShieldDelay || 0) - dt);
+        enemy.heroShield = Rules.regenerateHeroShield(
+          enemy.heroShield, enemy.heroShieldMax, dt, enemy.heroShieldDelay, enemy.heroShieldRegen || 8
+        );
+      }
       const dx = p.x - enemy.x, dy = p.y - enemy.y;
       const dist = Math.max(1, Math.hypot(dx, dy));
       const dir = { x: dx / dist, y: dy / dist };
@@ -1101,7 +1142,13 @@
         enemy.x -= dir.x * 13 * dt;
         enemy.y -= dir.y * 13 * dt;
       }
-    }    game.enemies = game.enemies.filter(e => !e.dead || game.phase === 'upgrade');
+    }
+    let enemyWrite = 0;
+    for (let enemyRead = 0; enemyRead < game.enemies.length; enemyRead++) {
+      const enemy = game.enemies[enemyRead];
+      if (!enemy.dead || game.phase === 'upgrade') game.enemies[enemyWrite++] = enemy;
+    }
+    game.enemies.length = enemyWrite;
   }
 
   function updateBoss(dt) {
@@ -1593,6 +1640,14 @@
       const dx = p.x - pickup.x, dy = p.y - pickup.y;
       const d = Math.max(1, Math.hypot(dx, dy));
       const magnetRadius = (pickup.type === 'xp' ? 110 : 76) * p.magnet;
+      if (p.magnetStrength > 0) {
+        const globalPullSpeed = Rules.magnetPullSpeed(p.magnetStrength);
+        if (globalPullSpeed > 0) {
+          pickup.x += dx / d * globalPullSpeed * dt;
+          pickup.y += dy / d * globalPullSpeed * dt;
+          pickup.life = Math.max(pickup.life, Math.min(180, d / globalPullSpeed + 0.5));
+        }
+      }
       if (game.weather?.type === 'gravity' && pickup.type === 'xp') {
         const wx = game.weather.x - pickup.x, wy = game.weather.y - pickup.y;
         const wd = Math.max(1, Math.hypot(wx, wy));
@@ -1641,7 +1696,7 @@
         sound('level');
       }
     }
-    game.pickups = game.pickups.filter(pickup => pickup.life > 0);
+    compactLifetimeArray(game.pickups);
   }
 
   function updateEffects(dt) {
@@ -1652,19 +1707,19 @@
       const friction = Math.pow(0.94, dt * 60);
       particle.vx *= friction; particle.vy *= friction;
     }
-    game.particles = game.particles.filter(p => p.life > 0);
+    compactLifetimeArray(game.particles);
     for (const ring of game.rings) {
       ring.life -= dt;
       const progress = 1 - Math.max(0, ring.life) / ring.maxLife;
       ring.radius = 8 + (ring.maxRadius - 8) * progress;
     }
-    game.rings = game.rings.filter(r => r.life > 0);
+    compactLifetimeArray(game.rings);
     if (game.rings.length > 120) game.rings.splice(0, game.rings.length - 120);
     for (const text of game.floaters) {
       text.life -= dt;
       text.y += text.vy * dt;
     }
-    game.floaters = game.floaters.filter(t => t.life > 0);
+    compactLifetimeArray(game.floaters);
     screenShake = Math.max(0, screenShake - dt * 22);
     if (toastTimer > 0) {
       toastTimer -= dt;
@@ -1767,12 +1822,37 @@
     ctx.setLineDash([]); ctx.restore();
   }
 
+  function getGlowSprite(color, alpha) {
+    const startColor = color.includes('ALPHA') ? color.replace('ALPHA', String(alpha)) : color;
+    const endColor = color.includes('ALPHA') ? color.replace('ALPHA', '0') : color.replace(/,\s*[-+]?\d*\.?\d+\s*\)$/, ',0)');
+    const key = `${startColor}|${endColor}`;
+    const cached = glowSpriteCache.get(key);
+    if (cached) {
+      glowSpriteCache.delete(key);
+      glowSpriteCache.set(key, cached);
+      return cached;
+    }
+    const sprite = document.createElement('canvas');
+    sprite.width = sprite.height = GLOW_SPRITE_SIZE;
+    const spriteContext = sprite.getContext('2d');
+    const center = GLOW_SPRITE_SIZE * 0.5;
+    const gradient = spriteContext.createRadialGradient(center, center, 0, center, center, center);
+    gradient.addColorStop(0, startColor);
+    gradient.addColorStop(1, endColor);
+    spriteContext.fillStyle = gradient;
+    spriteContext.fillRect(0, 0, GLOW_SPRITE_SIZE, GLOW_SPRITE_SIZE);
+    if (glowSpriteCache.size >= GLOW_CACHE_LIMIT) {
+      const oldestKey = glowSpriteCache.keys().next().value;
+      glowSpriteCache.delete(oldestKey);
+    }
+    glowSpriteCache.set(key, sprite);
+    return sprite;
+  }
+
   function glowCircle(x, y, radius, color, alpha = 0.24) {
-    const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    gradient.addColorStop(0, color.replace('ALPHA', String(alpha)));
-    gradient.addColorStop(1, color.replace('ALPHA', '0'));
-    ctx.fillStyle = gradient;
-    ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
+    if (!(radius > 0)) return;
+    const sprite = getGlowSprite(color, alpha);
+    ctx.drawImage(sprite, x - radius, y - radius, radius * 2, radius * 2);
   }
 
   function drawPlayer() {
@@ -1857,7 +1937,7 @@
   }
 
   function drawEnemy(enemy) {
-    const color = enemy.elite ? '#ff8dbb' : enemyColor(enemy.type);
+    const color = enemy.hero ? '#d7a1ff' : (enemy.elite ? '#ffb06b' : enemyColor(enemy.type));
     ctx.save();
     ctx.translate(enemy.x, enemy.y);
     ctx.rotate(enemy.spin);
@@ -1900,14 +1980,37 @@
       ctx.fillStyle = '#263b31'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
       for (let i = 0; i < 3; i++) { ctx.strokeStyle = 'rgba(35,65,47,.65)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(i * 2.1) * enemy.radius * 0.75, Math.sin(i * 2.1) * enemy.radius * 0.75); ctx.stroke(); }
     }
-    if (enemy.elite) {
-      ctx.strokeStyle = 'rgba(255,220,240,.9)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, enemy.radius + 5 + Math.sin(worldClock * 5) * 1.5, 0, Math.PI * 2); ctx.stroke();
+    if (enemy.elite || enemy.hero) {
+      const auraColor = enemy.hero ? 'rgba(215,161,255,.88)' : 'rgba(255,176,107,.92)';
+      ctx.strokeStyle = auraColor;
+      ctx.lineWidth = enemy.hero ? 2.4 : 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, enemy.radius + (enemy.hero ? 8 : 5) + Math.sin(worldClock * (enemy.hero ? 3.5 : 5)) * 1.5, 0, Math.PI * 2);
+      ctx.stroke();
+      if (enemy.hero && enemy.heroShieldMax > 0) {
+        const shieldRatio = clamp(enemy.heroShield / enemy.heroShieldMax, 0, 1);
+        ctx.strokeStyle = 'rgba(222,183,255,.9)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, enemy.radius + 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * shieldRatio);
+        ctx.stroke();
+      }
     }
     ctx.restore();
-    if (enemy.hp < enemy.maxHp || enemy.elite) {
+    if (enemy.hp < enemy.maxHp || enemy.elite || enemy.hero) {
       const width = enemy.radius * 2.2;
+      const rankLabel = enemy.hero ? 'HERO' : (enemy.elite ? 'ELITE' : '');
+      if (rankLabel) {
+        ctx.save();
+        ctx.font = '800 8px ui-monospace,monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = enemy.hero ? '#e2c4ff' : '#ffd0a3';
+        ctx.fillText(rankLabel, enemy.x, enemy.y - enemy.radius - 15);
+        ctx.restore();
+      }
       ctx.fillStyle = 'rgba(6,10,25,.78)'; ctx.fillRect(enemy.x - width / 2, enemy.y - enemy.radius - 10, width, 3);
-      ctx.fillStyle = enemy.elite ? '#ff91bb' : '#a2f7ff'; ctx.fillRect(enemy.x - width / 2, enemy.y - enemy.radius - 10, width * clamp(enemy.hp / enemy.maxHp, 0, 1), 3);
+      ctx.fillStyle = enemy.hero ? '#d4a4ff' : (enemy.elite ? '#ffb06b' : '#a2f7ff');
+      ctx.fillRect(enemy.x - width / 2, enemy.y - enemy.radius - 10, width * clamp(enemy.hp / enemy.maxHp, 0, 1), 3);
     }
     if (enemy.type === 'artillery' && enemy.tell > 0) {
       ctx.save(); ctx.strokeStyle = `rgba(255,192,122,${0.4 + Math.sin(worldClock * 24) * 0.35})`; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.moveTo(enemy.x, enemy.y); ctx.lineTo(enemy.x + Math.cos(enemy.attackAngle) * 360, enemy.y + Math.sin(enemy.attackAngle) * 360); ctx.stroke(); ctx.setLineDash([]); ctx.restore();

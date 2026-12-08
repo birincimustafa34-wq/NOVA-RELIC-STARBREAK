@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.2 — Magnet, ranked hostiles and rendering efficiency
+
+- Added a five-stack Magnet Field; each stack adds 5% magnetic strength and gently draws every salvage pickup across the arena, extending distant drops' lifetime while they travel.
+- Added orange Elite enemies with improved health, speed and contact damage.
+- Added rare violet Hero enemies with a shield that absorbs damage and regenerates after 2.25 seconds without taking hits.
+- Increased active spawn budget from 20 to 22 and lowered the initial spawn interval from 1.22 to 1.15 seconds; retained hard caps.
+- Cached full-resolution 256×256 radial glow sprites and compacted transient object arrays in place to reduce repeated allocations while retaining background detail.
+
 ## Combat and navigation refinements
 
 - **Rift Lancer:** charge telegraph matches a four-times-longer dash (up to 694 px), clipped to the arena edge; the dash ends with a four-way cross-bolt burst (6 damage per bolt).

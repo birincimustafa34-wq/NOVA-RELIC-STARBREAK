@@ -18,7 +18,7 @@
     drones: { drones: 2, label: 'Seeker Drones' },
     phase: { dashCooldown: 0.82, label: 'Phase Weave' },
     hull: { maxHp: 20, heal: 20, label: 'Hull Plating' },
-    magnet: { magnet: 1.35, label: 'Magnet Field' },
+    magnet: { magnet: 1.05, magnetStrength: 0.05, maxStacks: 5, label: 'Magnet Field' },
     chain: { chain: 1, label: 'Chain Arc' },
     pulse: { pulseCharge: 20, label: 'Pulse Capacitor' },
     aegis: { shieldMax: 25, shieldRestore: 25, shieldRegen: 1.5, label: 'Aegis Matrix' },
@@ -73,25 +73,71 @@
     return 80 + Math.max(0, level - 1) * 35;
   }
 
-  function spawnInterval(wave) {
-    return Math.max(0.34, 1.22 - Math.max(0, wave - 1) * 0.13);
+  function magnetPullStrength(stacks) {
+    if (!Number.isFinite(stacks)) return 0;
+    return Number((Math.min(5, Math.max(0, Math.floor(stacks))) * 0.05).toFixed(2));
   }
 
-  function enemyStats(type, wave, elite) {
+  function magnetPullSpeed(strength, baseSpeed = 300) {
+    if (![strength, baseSpeed].every(Number.isFinite) || baseSpeed < 0) return 0;
+    const boundedStrength = Math.min(0.25, Math.max(0, strength));
+    return baseSpeed * boundedStrength;
+  }
+
+  function spawnInterval(wave) {
+    return Math.max(0.34, 1.15 - Math.max(0, wave - 1) * 0.13);
+  }
+
+  function enemyRankForSpawn(wave, spawnIndex, activeEliteCount = 0, activeHeroCount = 0) {
+    if (![wave, spawnIndex, activeEliteCount, activeHeroCount].every(Number.isFinite)) return 'normal';
+    if (wave >= 4 && spawnIndex >= 0 && Math.floor(spawnIndex) % 11 === 8 && activeHeroCount < 1) return 'hero';
+    if (wave >= 2 && spawnIndex > 0 && Math.floor(spawnIndex) % 7 === 5 && activeEliteCount < 3) return 'elite';
+    return 'normal';
+  }
+
+  function enemyStats(type, wave, rank = 'normal') {
     const base = ENEMIES[type];
     if (!base) throw new Error(`Unknown enemy type: ${type}`);
+    const resolvedRank = rank === true ? 'elite' : (rank === false ? 'normal' : rank);
+    if (!['normal', 'elite', 'hero'].includes(resolvedRank)) throw new Error(`Unknown enemy rank: ${resolvedRank}`);
     const waveScale = 1 + Math.max(0, wave - 1) * 0.095;
-    const eliteScale = elite ? 1.85 : 1;
+    const rankScale = resolvedRank === 'elite'
+      ? { hp: 1.85, speed: 1.14, radius: 1.18, damage: 1.5, score: 350, xp: 1.7 }
+      : resolvedRank === 'hero'
+        ? { hp: 2.2, speed: 1.12, radius: 1.24, damage: 1.7, score: 520, xp: 2.15 }
+        : { hp: 1, speed: 1, radius: 1, damage: 1, score: base.score, xp: 1 };
+    const hp = Math.round(base.hp * waveScale * rankScale.hp);
     return {
       ...base,
-      hp: Math.round(base.hp * waveScale * eliteScale),
-      speed: base.speed * (1 + Math.max(0, wave - 1) * 0.025),
-      radius: base.radius * (elite ? 1.18 : 1),
-      damage: Math.round(base.damage * (elite ? 1.5 : 1)),
-      score: elite ? 350 : base.score,
-      xp: Math.round(base.xp * (elite ? 1.7 : 1)),
-      elite: !!elite
+      hp,
+      speed: base.speed * (1 + Math.max(0, wave - 1) * 0.025) * rankScale.speed,
+      radius: base.radius * rankScale.radius,
+      damage: Math.round(base.damage * rankScale.damage),
+      score: rankScale.score,
+      xp: Math.round(base.xp * rankScale.xp),
+      elite: resolvedRank === 'elite',
+      hero: resolvedRank === 'hero',
+      heroShieldMax: resolvedRank === 'hero' ? Math.round(hp * 0.3) : 0
     };
+  }
+
+  function absorbHeroShield(shield, damage) {
+    const currentShield = Number.isFinite(shield) ? Math.max(0, shield) : 0;
+    const incoming = Number.isFinite(damage) ? Math.max(0, damage) : 0;
+    const absorbed = Math.min(currentShield, incoming);
+    return {
+      shield: currentShield - absorbed,
+      absorbed,
+      healthDamage: incoming - absorbed
+    };
+  }
+
+  function regenerateHeroShield(shield, maxShield, dt, delay, regenPerSecond) {
+    if (![shield, maxShield, dt, delay, regenPerSecond].every(Number.isFinite)) return Math.max(0, shield || 0);
+    const current = Math.max(0, shield);
+    const maximum = Math.max(0, maxShield);
+    if (dt <= 0 || delay > 0 || regenPerSecond <= 0) return Math.min(current, maximum);
+    return Math.min(maximum, current + dt * regenPerSecond);
   }
 
   function bossPhase(hp, maxHp) {
@@ -248,6 +294,11 @@
 
   const api = {
     normalizeVector,
+    magnetPullStrength,
+    magnetPullSpeed,
+    enemyRankForSpawn,
+    absorbHeroShield,
+    regenerateHeroShield,
     arenaBounds,
     rayDistanceToBounds,
     fullScreenBeamRange,
