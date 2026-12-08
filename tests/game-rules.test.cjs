@@ -60,7 +60,7 @@ test('upgrade values are returned for each supported upgrade', () => {
   assert.equal(Rules.upgrade('overclock').fireRate, 0.88);
   assert.equal(Rules.upgrade('prism').pierce, 1);
   assert.equal(Rules.upgrade('hull').maxHp, 20);
-  assert.equal(Rules.upgrade('magnet').magnet, 1.35);
+  assert.equal(Rules.upgrade('magnet').magnet, 1.05);
   assert.equal(Rules.upgrade('phase').dashCooldown, 0.82);
   assert.equal(Rules.upgrade('pulse').pulseCharge, 20);
   assert.equal(Rules.upgrade('chain').chain, 1);
@@ -116,8 +116,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and mission brief describe Aegis Protocol Update 1.3.1 content', () => {
-  assert.match(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.1/);
+test('runtime title and mission brief describe Starbreak Update 1.3.2 content', () => {
+  assert.match(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
   assert.match(gameSource, /25%/);
   assert.match(gameSource, /ION STORM/);
@@ -332,13 +332,13 @@ test('Magnet upgrade adds exactly 5 percent strength and retains a five-stack li
   assert.equal(magnet.magnet, 1.05);
   assert.equal(magnet.magnetStrength, 0.05);
   assert.equal(magnet.maxStacks, 5);
-  assert.match(gameSource, /magnetStrength:\\s*0/);
-  assert.match(gameSource, /magnetStrength\\s*=\\s*Math\\.min\\(0\\.25,\\s*p\\.magnetStrength\\s*\\+\\s*effect\\.magnetStrength\\)/);
+  assert.match(gameSource, /magnetStrength:\s*0/);
+  assert.match(gameSource, /magnetStrength\s*=\s*Math\.min\(0\.25,\s*p\.magnetStrength\s*\+\s*effect\.magnetStrength\)/);
 });
 
 test('global Magnet field attracts only XP from every distance at a gentle acceleration', () => {
-  assert.match(gameSource, /pickup\\.type === 'xp' && p\\.magnetStrength > 0/);
-  assert.match(gameSource, /Rules\\.magnetPullAcceleration\\(p\\.magnetStrength\\)/);
+  assert.match(gameSource, /pickup\.type === 'xp' && p\.magnetStrength > 0/);
+  assert.match(gameSource, /Rules\.magnetPullAcceleration\(p\.magnetStrength\)/);
 });
 
 test('Elite enemies gain speed, health and damage without a hero shield', () => {
@@ -387,30 +387,30 @@ test('Hero shield absorbs incoming damage before health and then regenerates aft
 test('enemy pressure increases modestly while retaining hard entity caps', () => {
   assert.ok(Rules.spawnInterval(1) <= 1.15);
   assert.ok(Rules.spawnInterval(4) < Rules.spawnInterval(1));
-  assert.match(gameSource, /MAX_ACTIVE_ENEMIES\\s*=\\s*22/);
-  assert.match(gameSource, /MAX_ENEMIES\\s*=\\s*28/);
-  assert.match(gameSource, /activeCount\\s*<\\s*MAX_ACTIVE_ENEMIES/);
+  assert.match(gameSource, /MAX_ACTIVE_ENEMIES\s*=\s*22/);
+  assert.match(gameSource, /MAX_ENEMIES\s*=\s*28/);
+  assert.match(gameSource, /activeCount\s*<\s*MAX_ACTIVE_ENEMIES/);
 });
 
 test('elite and hero ranks have distinct visual treatment', () => {
-  assert.match(gameSource, /enemy\\.hero \\? '#d7a1ff'/);
-  assert.match(gameSource, /enemy\\.elite \\? '#ffb06b'/);
+  assert.match(gameSource, /enemy\.hero \? '#d7a1ff'/);
+  assert.match(gameSource, /enemy\.elite \? '#ffb06b'/);
   assert.match(gameSource, /HERO/);
   assert.match(gameSource, /ELITE/);
 });
 
 test('glow rendering uses a bounded reusable sprite cache without dropping scene detail', () => {
   assert.match(gameSource, /glowSpriteCache/);
-  assert.match(gameSource, /GLOW_CACHE_LIMIT\\s*=\\s*48/);
-  assert.match(gameSource, /ctx\\.drawImage\\(sprite, x - radius, y - radius, radius \\* 2, radius \\* 2\\)/);
-  assert.match(gameSource, /if \\(glowSpriteCache\\.size >= GLOW_CACHE_LIMIT\\)/);
-  assert.match(gameSource, /for \\(const star of stars\\)/);
+  assert.match(gameSource, /GLOW_CACHE_LIMIT\s*=\s*48/);
+  assert.match(gameSource, /ctx\.drawImage\(sprite, x - radius, y - radius, radius \* 2, radius \* 2\)/);
+  assert.match(gameSource, /if \(glowSpriteCache\.size >= GLOW_CACHE_LIMIT\)/);
+  assert.match(gameSource, /for \(const star of stars\)/);
 });
 
 test('transient effect and pickup arrays are compacted in place', () => {
-  assert.match(gameSource, /function compactLifetimeArray\\(items\\)/);
-  assert.match(gameSource, /compactLifetimeArray\\(game\\.particles\\)/);
-  assert.match(gameSource, /compactLifetimeArray\\(game\\.pickups\\)/);
-  assert.match(gameSource, /compactLifetimeArray\\(game\\.rings\\)/);
-  assert.match(gameSource, /compactLifetimeArray\\(game\\.floaters\\)/);
+  assert.match(gameSource, /function compactLifetimeArray\(items\)/);
+  assert.match(gameSource, /compactLifetimeArray\(game\.particles\)/);
+  assert.match(gameSource, /compactLifetimeArray\(game\.pickups\)/);
+  assert.match(gameSource, /compactLifetimeArray\(game\.rings\)/);
+  assert.match(gameSource, /compactLifetimeArray\(game\.floaters\)/);
 });

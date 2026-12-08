@@ -1,11 +1,14 @@
-## Aegis Protocol Update 1.3.1
+## Starbreak Update 1.3.2
 
-- **Aegis Orbit:** a stackable upgrade with up to two rotating satellites that intercept hostile projectiles; each satellite has its own 1.05-second recharge.
-- **Precision Rift Bloom:** safe-arc collision is resolved at the actual swept-ring contact time, interpolating both target movement and opening rotation.
+- **Magnet Field:** up to five selections; each adds 5 percentage points of global XP attraction, with gentle distant pull
+- **Elite hostiles:** uncommon orange ranks with increased health, speed and contact damage
+- **Hero hostiles:** rare violet ranks with a regenerating personal shield and stronger combat stats
+- **Encounter pressure:** active enemy budget raised from 20 to 22; spawn interval modestly tightened while all entity caps remain bounded
+- **Graphics efficiency:** cached 128×128 glow sprites (48-entry LRU cap) replace repeated radial-gradient construction; transient pickup/effect arrays compact in place
 
 # NOVA//RELIC — STARBREAK
 
-**Aegis Protocol Update 1.3.1** — a standalone top-down cosmic arena survival roguelite built with HTML5 Canvas and vanilla JavaScript.
+**Starbreak Update 1.3.2** — a standalone top-down cosmic arena survival roguelite built with HTML5 Canvas and vanilla JavaScript.
 
 ## Play online
 

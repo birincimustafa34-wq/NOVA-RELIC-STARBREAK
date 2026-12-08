@@ -75,7 +75,7 @@
 
   function magnetPullStrength(stacks) {
     if (!Number.isFinite(stacks)) return 0;
-    return Math.min(5, Math.max(0, Math.floor(stacks))) * 0.05;
+    return Number((Math.min(5, Math.max(0, Math.floor(stacks))) * 0.05).toFixed(2));
   }
 
   function magnetPullAcceleration(stacks, baseAcceleration = 220) {
