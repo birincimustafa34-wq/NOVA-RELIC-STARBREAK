@@ -34,4 +34,11 @@ Fix the boss/level reward selection path so rapid input cannot apply stale or re
 - [x] Add a single-flight lock, stale option validation, keyboard repeat protection and safe empty-pool handling.
 - [x] Trigger Pyre when repair, overdrive or shield pickups are collected while the upgrade is owned.
 - [x] Extend standard shots to 2.45 s, set Pyre profile to 3.4 s / 2.6 rad/s / 0.045 s, and add a distinct flame rendering/trail treatment.
-- [ ] Update release notes, run all verification, open PR and merge only with green checks.
+- [x] Update release notes and run all verification; GitHub Actions run #64 passed syntax checks and all 80 regression tests. PR #9 is ready for merge after final status refresh.
+
+## Verification evidence
+
+- GitHub Actions run #64: `node --check game-rules.js` passed.
+- GitHub Actions run #64: `node --check game.js` passed.
+- GitHub Actions run #64: `node --test tests/game-rules.test.cjs` passed **80/80** (0 failed, 0 skipped).
+- Browser-based live playthrough and device GPU/FPS benchmark were not performed in this environment.
