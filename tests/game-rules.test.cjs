@@ -605,3 +605,62 @@ test('major boss starts only after its fifth assault stage is cleared, never on 
 test('one-second dash stun also interrupts an already active player dash', () => {
   assert.match(gameSource, /if \(p\.dashTimer > 0 && p\.stunTimer <= 0\)/);
 });
+
+
+test('boss and level upgrade selections are single-flight and reject stale or repeated input', () => {
+  const options = [{ key: 'overclock' }, { key: 'hull' }];
+  assert.equal(Rules.canChooseUpgrade('upgrade', false, 'overclock', options), true);
+  assert.equal(Rules.canChooseUpgrade('upgrade', true, 'overclock', options), false);
+  assert.equal(Rules.canChooseUpgrade('playing', false, 'overclock', options), false);
+  assert.equal(Rules.canChooseUpgrade('upgrade', false, 'missing', options), false);
+  assert.equal(Rules.canChooseUpgrade('upgrade', false, '', options), false);
+  assert.match(gameSource, /upgradeSelectionLocked/);
+  assert.match(gameSource, /Rules\\.canChooseUpgrade/);
+  assert.match(gameSource, /!event\\.repeat/);
+});
+
+test('empty normal upgrade pools close the overlay instead of leaving the run visually frozen', () => {
+  const openUpgrade = gameSource.slice(
+    gameSource.indexOf('function openUpgrade('),
+    gameSource.indexOf('function shuffle(')
+  );
+  assert.match(openUpgrade, /if \\(!game\\.upgradeOptions\\.length\\)/);
+  assert.match(openUpgrade, /hideOverlay\\(\\)/);
+  assert.match(openUpgrade, /upgradeSelectionLocked\\s*=\\s*false/);
+});
+
+test('Prismatic Pyre triggers on collected repair, overdrive and shield pickups only', () => {
+  assert.equal(Rules.isPyreTriggerPickup('repair'), true);
+  assert.equal(Rules.isPyreTriggerPickup('overdrive'), true);
+  assert.equal(Rules.isPyreTriggerPickup('shield'), true);
+  assert.equal(Rules.isPyreTriggerPickup('xp'), false);
+  assert.equal(Rules.isPyreTriggerPickup('pulse'), false);
+  assert.equal(Rules.isPyreTriggerPickup('ember'), false);
+  assert.match(gameSource, /Rules\\.isPyreTriggerPickup\\(pickup\\.type\\)/);
+  assert.match(gameSource, /p\\.upgrades\\.pyre\\s*>\\s*0/);
+});
+
+test('standard plasma projectiles stay alive longer and Longshot scales their extended range', () => {
+  assert.equal(Rules.standardProjectileLife(0), 2.45);
+  assert.equal(Rules.standardProjectileLife(1), 2.744);
+  assert.equal(Rules.standardProjectileLife(5), 3.92);
+  assert.equal(Rules.standardProjectileLife(99), 3.92);
+  assert.match(gameSource, /Rules\\.standardProjectileLife/);
+});
+
+test('Prismatic Pyre bolts have longer life and gentler homing than the old implementation', () => {
+  assert.deepEqual(Rules.pyreProjectileProfile(), {
+    life: 3.4,
+    homingTurnRate: 2.6,
+    trailInterval: 0.045
+  });
+  assert.match(gameSource, /Rules\\.pyreProjectileProfile/);
+  assert.match(gameSource, /bullet\\.firebolt/);
+});
+
+test('Prismatic Pyre renders as a flame bolt with a layered animated fire trail', () => {
+  assert.match(gameSource, /function addFireParticle\\(/);
+  assert.match(gameSource, /function drawPrismaticFirebolt\\(/);
+  assert.match(gameSource, /particle\\.fire/);
+  assert.match(gameSource, /firebolt:\\s*true/);
+});
