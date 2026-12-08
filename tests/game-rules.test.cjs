@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const gameSource = fs.readFileSync(path.join(__dirname, '..', 'game.js'), 'utf8');
+const indexSource = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const Rules = require('../game-rules.js');
 
 test('normalizes a movement vector without changing its direction', () => {
@@ -117,7 +118,10 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and mission brief describe Starbreak Update 1.3.2 content', () => {
-  assert.match(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
+  assert.match(gameSource, /STARBREAK UPDATE 1\.3\.2/);
+  assert.match(indexSource, /STARBREAK UPDATE 1\.3\.2/);
+  assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
+  assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
   assert.match(gameSource, /25%/);
   assert.match(gameSource, /ION STORM/);
@@ -323,8 +327,8 @@ test('Magnet strength adds five percentage points per stack and caps at five', (
   assert.equal(Rules.magnetPullStrength(3), 0.15);
   assert.equal(Rules.magnetPullStrength(5), 0.25);
   assert.equal(Rules.magnetPullStrength(9), 0.25);
-  assert.equal(Rules.magnetPullAcceleration(1), 11);
-  assert.equal(Rules.magnetPullAcceleration(5), 55);
+  assert.equal(Rules.magnetPullSpeed(Rules.magnetPullStrength(1)), 15);
+  assert.equal(Rules.magnetPullSpeed(Rules.magnetPullStrength(5)), 75);
 });
 
 test('Magnet upgrade adds exactly 5 percent strength and retains a five-stack limit', () => {
@@ -401,6 +405,7 @@ test('elite and hero ranks have distinct visual treatment', () => {
 
 test('glow rendering uses a bounded reusable sprite cache without dropping scene detail', () => {
   assert.match(gameSource, /glowSpriteCache/);
+  assert.match(gameSource, /GLOW_SPRITE_SIZE\s*=\s*256/);
   assert.match(gameSource, /GLOW_CACHE_LIMIT\s*=\s*48/);
   assert.match(gameSource, /ctx\.drawImage\(sprite, x - radius, y - radius, radius \* 2, radius \* 2\)/);
   assert.match(gameSource, /if \(glowSpriteCache\.size >= GLOW_CACHE_LIMIT\)/);
