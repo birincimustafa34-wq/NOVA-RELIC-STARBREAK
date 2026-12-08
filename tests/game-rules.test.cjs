@@ -321,20 +321,20 @@ test('particle budget is a strict hard cap', () => {
 });
 
 
-test('Magnet strength adds five percentage points per stack and caps at five', () => {
+test('Magnet strength adds eight percentage points per stack and caps at five', () => {
   assert.equal(Rules.magnetPullStrength(0), 0);
-  assert.equal(Rules.magnetPullStrength(1), 0.05);
-  assert.equal(Rules.magnetPullStrength(3), 0.15);
-  assert.equal(Rules.magnetPullStrength(5), 0.25);
-  assert.equal(Rules.magnetPullStrength(9), 0.25);
-  assert.equal(Rules.magnetPullSpeed(Rules.magnetPullStrength(1)), 15);
-  assert.equal(Rules.magnetPullSpeed(Rules.magnetPullStrength(5)), 75);
+  assert.equal(Rules.magnetPullStrength(1), 0.08);
+  assert.equal(Rules.magnetPullStrength(3), 0.24);
+  assert.equal(Rules.magnetPullStrength(5), 0.4);
+  assert.equal(Rules.magnetPullStrength(9), 0.4);
+  assert.equal(Rules.magnetPullSpeed(Rules.magnetPullStrength(1)), 24);
+  assert.equal(Rules.magnetPullSpeed(Rules.magnetPullStrength(5)), 120);
 });
 
 test('Magnet upgrade adds exactly 5 percent strength and retains a five-stack limit', () => {
   const magnet = Rules.upgrade('magnet');
   assert.equal(magnet.magnet, 1.05);
-  assert.equal(magnet.magnetStrength, 0.05);
+  assert.equal(magnet.magnetStrength, 0.08);
   assert.equal(magnet.maxStacks, 5);
   assert.match(gameSource, /magnetStrength:\s*0/);
   assert.match(gameSource, /p\.magnetStrength = Rules\.magnetPullStrength\(p\.upgrades\.magnet\)/);
@@ -426,12 +426,131 @@ test('transient effect and pickup arrays are compacted in place', () => {
 
 test('global Magnet percentage strength maps to a gentle bounded pull speed', () => {
   assert.equal(Rules.magnetPullSpeed(0), 0);
-  assert.equal(Rules.magnetPullSpeed(0.05), 15);
-  assert.equal(Rules.magnetPullSpeed(0.15), 45);
-  assert.equal(Rules.magnetPullSpeed(0.25), 75);
-  assert.equal(Rules.magnetPullSpeed(0.5), 75);
+  assert.equal(Rules.magnetPullSpeed(0.08), 24);
+  assert.equal(Rules.magnetPullSpeed(0.24), 72);
+  assert.equal(Rules.magnetPullSpeed(0.4), 120);
+  assert.equal(Rules.magnetPullSpeed(0.5), 120);
   assert.equal(Rules.magnetPullSpeed(-0.1), 0);
-  assert.equal(Rules.magnetPullSpeed(0.25, -10), 0);
+  assert.equal(Rules.magnetPullSpeed(0.4, -10), 0);
 });
 
 
+
+
+test('campaign progression reaches 25 stages with ratio-based stats and restrained sector speed steps', () => {
+  assert.deepEqual(Rules.campaignProgression(1), { hp: 1, damage: 1, speed: 1, xp: 1 });
+  assert.equal(Rules.campaignProgression(2).hp, 1.035);
+  assert.equal(Rules.campaignProgression(2).damage, 1.02);
+  assert.equal(Rules.campaignProgression(2).speed, 1);
+  assert.equal(Rules.campaignProgression(5).speed, 1.015);
+  assert.equal(Rules.campaignProgression(24).speed, 1.06);
+  assert.equal(Rules.campaignProgression(25).speed, 1.075);
+  assert.equal(Rules.campaignProgression(25).hp, 1.84);
+  assert.equal(Rules.campaignProgression(25).damage, 1.48);
+  assert.equal(Rules.campaignProgression(25).xp, 1.288);
+  assert.equal(Rules.campaignProgression(0).hp, 1);
+});
+
+test('25-stage campaign schedules five mid-bosses and five major bosses', () => {
+  assert.equal(Rules.bossEncounterForStage(3), 'midboss');
+  assert.equal(Rules.bossEncounterForStage(5), 'major');
+  assert.equal(Rules.bossEncounterForStage(8), 'midboss');
+  assert.equal(Rules.bossEncounterForStage(23), 'midboss');
+  assert.equal(Rules.bossEncounterForStage(25), 'major');
+  assert.equal(Rules.bossEncounterForStage(4), null);
+  assert.equal(Rules.bossEncounterForStage(26), null);
+  assert.equal(Rules.bossEncounterCount(), 10);
+  assert.match(gameSource, /MAX_CAMPAIGN_STAGES\s*=\s*25/);
+  assert.match(gameSource, /BOSS_REWARD_PICKS\s*=\s*2/);
+});
+
+test('stage spawn pacing increases encounter pressure without unbounded spawning', () => {
+  assert.equal(Rules.spawnInterval(1), 1.18);
+  assert.ok(Rules.spawnInterval(25) < Rules.spawnInterval(10));
+  assert.ok(Rules.spawnInterval(25) >= 0.48);
+  assert.equal(Rules.stageDuration(1), 38);
+  assert.ok(Rules.stageDuration(25) < Rules.stageDuration(1));
+  assert.match(gameSource, /MAX_ACTIVE_ENEMIES\s*=\s*22/);
+  assert.match(gameSource, /MAX_ENEMIES\s*=\s*28/);
+});
+
+test('new enemy archetypes have valid scaled stats and distinct runtime AI branches', () => {
+  for (const type of ['sniper', 'flanker', 'ricochet']) {
+    const early = Rules.enemyStats(type, 1, 'normal');
+    const late = Rules.enemyStats(type, 25, 'normal');
+    assert.ok(early.hp > 0 && early.speed > 0 && early.damage > 0);
+    assert.ok(late.hp > early.hp);
+    assert.ok(late.damage > early.damage);
+    assert.ok(late.speed > early.speed);
+  }
+  assert.match(gameSource, /enemy\.type === 'sniper'/);
+  assert.match(gameSource, /enemy\.type === 'flanker'/);
+  assert.match(gameSource, /enemy\.type === 'ricochet'/);
+  assert.match(gameSource, /predictedX|leadX/);
+});
+
+test('dash stun chance is bounded at ten percent and lasts one second in runtime', () => {
+  assert.equal(Rules.shouldStunDash(0), true);
+  assert.equal(Rules.shouldStunDash(0.099), true);
+  assert.equal(Rules.shouldStunDash(0.1), false);
+  assert.equal(Rules.shouldStunDash(1), false);
+  assert.match(gameSource, /stunTimer\s*=\s*1/);
+  assert.match(gameSource, /Rules\.shouldStunDash\(Math\.random\(\)\)/);
+});
+
+test('critical weapon upgrade follows the four requested ranks and stacks with second-shot damage', () => {
+  assert.equal(Rules.criticalShotDamage(34, 3, 0, 0), 34);
+  assert.equal(Rules.criticalShotDamage(34, 3, 1, 0.89), 51);
+  assert.equal(Rules.criticalShotDamage(34, 3, 1, 0.91), 34);
+  assert.equal(Rules.criticalShotDamage(34, 3, 2, 0.94), 51);
+  assert.equal(Rules.criticalShotDamage(34, 3, 3, 0.999), 51);
+  assert.equal(Rules.criticalShotDamage(34, 2, 4, 0.999), 40.8);
+  assert.equal(Rules.criticalShotDamage(34, 6, 4, 0.999), 61.2);
+  assert.match(gameSource, /key: 'critical'/);
+  assert.match(gameSource, /Rules\.criticalShotDamage/);
+});
+
+test('longshot upgrade increases the extended base firing range', () => {
+  assert.equal(Rules.upgrade('longshot').range, 0.12);
+  assert.equal(Rules.upgrade('longshot').maxStacks, 5);
+  assert.match(gameSource, /life:\s*1\.95\s*\*/);
+  assert.match(gameSource, /key: 'longshot'/);
+});
+
+test('Prismatic Pyre launches six homing colourful shots and upgrades its cycle', () => {
+  assert.equal(Rules.pyreCooldown(1), 5.2);
+  assert.equal(Rules.pyreCooldown(2), 4.2);
+  assert.equal(Rules.pyreCooldown(3), 3.2);
+  assert.equal(Rules.pyreVolleyDirections().length, 6);
+  assert.match(gameSource, /key: 'pyre'/);
+  assert.match(gameSource, /function launchPyreVolley/);
+  assert.match(gameSource, /homing:\s*true/);
+  assert.match(gameSource, /hsl\(/);
+  assert.match(gameSource, /pickup\.type === 'ember'/);
+});
+
+test('boss victories grant two separate non-level upgrade picks before continuing the campaign', () => {
+  assert.match(gameSource, /function completeBossReward/);
+  assert.match(gameSource, /game\.bossRewardRemaining/);
+  assert.match(gameSource, /openUpgrade\('boss'\)/);
+  assert.match(gameSource, /game\.bossRewardRemaining--/);
+  assert.match(gameSource, /bossRewardTarget === 'final'/);
+  assert.match(gameSource, /endRun\(true\)/);
+});
+
+test('five distinct mid-bosses and five distinct major bosses are selected by sector index', () => {
+  assert.match(gameSource, /MID_BOSS_ROSTER/);
+  assert.match(gameSource, /MAJOR_BOSS_ROSTER/);
+  assert.match(gameSource, /FRACTURE COLOSSUS/);
+  assert.match(gameSource, /RIFT LANCER PRIME/);
+  assert.match(gameSource, /GRAVITY SOVEREIGN/);
+  assert.match(gameSource, /VOID CARTOGRAPHER/);
+});
+
+test('Splitter Colossus divides into two bouncing fragments with a damaging trail', () => {
+  assert.match(gameSource, /splitTriggered/);
+  assert.match(gameSource, /herald\.fragments/);
+  assert.match(gameSource, /function updateHeraldFragments/);
+  assert.match(gameSource, /segmentCircleHit/);
+  assert.match(gameSource, /addParticle\(fragment\.x/);
+});
