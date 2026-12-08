@@ -2,6 +2,13 @@
 
 **A 25-stage cosmic campaign with ten boss encounters.** Five mid-bosses and five sector-ending bosses now guard the route to the final stage.
 
+## 2.0.1 — Reward stability and Prismatic Pyre
+
+- Boss and level reward selections now validate the active card, lock immediately after the first input, ignore repeated keyboard events and safely handle exhausted upgrade pools.
+- Prismatic Pyre fires an additional six-bolt volley when the pilot collects repair, overdrive or shield salvage while the upgrade is equipped. Its timed volleys and Ember pickup trigger remain.
+- Pyre projectiles now live for 3.4 seconds, turn more gently and render as animated multicolour firebolts with flame-shaped trails and embers.
+- Standard plasma projectiles now live for 2.45 seconds before Longshot scaling (up to 3.92 seconds at five stacks).
+
 ### 2.0.0 campaign systems
 - **25-stage progression:** five sectors; mid-bosses at stages 3, 8, 13, 18 and 23, with major bosses at stages 5, 10, 15, 20 and 25.
 - **Boss relic rewards:** every boss victory grants two separate upgrade picks without directly increasing the player level.
