@@ -565,7 +565,7 @@ test('Ascension release labels the 25-stage campaign in both runtime and static 
 
 test('fracture fragments are rendered, targetable and supported by dash and pulse damage', () => {
   assert.match(gameSource, /function drawHerald\(\)/);
-  assert.match(gameSource, /if \(herald\.splitTriggered\)/);
+  assert.match(gameSource, /if\s*\(herald\.splitTriggered\)/);
   assert.match(gameSource, /function updateHeraldFragments\(dt\)/);
   assert.match(gameSource, /damageHeraldFragment\(fragment, p\.dashDamage\)/);
   assert.match(gameSource, /damageHeraldFragment\(fragment, 120\)/);
