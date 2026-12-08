@@ -118,8 +118,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 2.0.0', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2\.0\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.1/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -557,8 +557,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2\.0\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.1/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
