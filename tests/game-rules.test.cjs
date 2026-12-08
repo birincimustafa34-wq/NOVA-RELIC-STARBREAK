@@ -301,3 +301,17 @@ test('new XP and reward drops are clamped to the visible arena', () => {
   assert.match(gameSource, /const minPickupX = pickup\.radius \+ 2/);
   assert.match(gameSource, /const minPickupY = pickup\.radius \+ 2/);
 });
+
+
+test('adaptive canvas resolution preserves normal detail and caps oversized backing buffers', () => {
+  assert.equal(Rules.renderPixelRatio(1920, 1080, 2, 1.75, 8294400), 1.75);
+  assert.equal(Rules.renderPixelRatio(1280, 720, 1.5, 1.75, 8294400), 1.5);
+  assert.equal(Rules.renderPixelRatio(3840, 2160, 2, 1.75, 8294400), 1);
+  assert.ok(Rules.renderPixelRatio(2560, 1440, 2, 1.75, 8294400) <= 1.5);
+  assert.equal(Rules.renderPixelRatio(0, 1080, 2, 1.75, 8294400), 1);
+  assert.match(gameSource, /Rules\.renderPixelRatio\(W, H, window\.devicePixelRatio \|\| 1, 1\.75, 8294400\)/);
+});
+
+test('particle budget is a strict hard cap', () => {
+  assert.match(gameSource, /if \(game\.particles\.length >= 450\) return/);
+});

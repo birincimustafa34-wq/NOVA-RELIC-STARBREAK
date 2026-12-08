@@ -62,6 +62,13 @@
     return [{ x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 0, y: -1 }];
   }
 
+  function renderPixelRatio(width, height, deviceDpr = 1, maxDpr = 1.75, maxPixels = 8294400) {
+    if (![width, height, deviceDpr, maxDpr, maxPixels].every(Number.isFinite) ||
+        width <= 0 || height <= 0 || deviceDpr <= 0 || maxDpr <= 0 || maxPixels <= 0) return 1;
+    const pixelBudgetDpr = Math.sqrt(maxPixels / (width * height));
+    return Math.min(deviceDpr, maxDpr, pixelBudgetDpr);
+  }
+
   function xpThreshold(level) {
     return 80 + Math.max(0, level - 1) * 35;
   }
@@ -245,6 +252,7 @@
     rayDistanceToBounds,
     fullScreenBeamRange,
     crossDirections,
+    renderPixelRatio,
     xpThreshold,
     spawnInterval,
     enemyStats,

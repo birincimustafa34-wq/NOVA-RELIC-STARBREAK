@@ -13,6 +13,14 @@
 
 The game is also playable locally: keep `index.html`, `game-rules.js`, and `game.js` in the same folder, then open `index.html` in a modern browser. No package installation, external library, CDN, account, or runtime network request is required.
 
+## Combat, navigation and rendering efficiency
+
+- **Rift Lancer:** four-times-longer charge dash (up to 694 px), with a matching telegraph and a four-way low-damage cross-bolt burst on arrival.
+- **Rift Siphon:** orbital beam warning and damage reach across the complete active viewport.
+- **Full-arena movement:** the pilot can reach every visible edge; XP and reward drops remain collectible inside the playfield.
+- **Adaptive canvas resolution:** keeps the existing 1.75 DPR quality ceiling while limiting the backing canvas to about 8.3 million pixels on unusually large/high-density viewports. Common 1080p and 720p layouts retain their existing render scale.
+- **Strict particle cap:** prevents the transient particle list from exceeding its 450-item budget.
+
 ## Rift Cascade Update 1.2
 
 - **Rift Siphon:** a Sector 4 energy hunter with a 0.9-second tether lock, timed drain window, punishable recovery, and capped spawn presence

@@ -120,7 +120,7 @@
     W = Math.max(320, rect.width);
     H = Math.max(320, rect.height);
     touchMode = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || W < 760;
-    DPR = Math.min(window.devicePixelRatio || 1, 1.75);
+    DPR = Rules.renderPixelRatio(W, H, window.devicePixelRatio || 1, 1.75, 8294400);
     canvas.width = Math.round(W * DPR);
     canvas.height = Math.round(H * DPR);
     canvas.style.width = `${W}px`;
@@ -653,7 +653,7 @@
   }
 
   function addParticle(x, y, color, speed = 140, life = 0.42, size = 2.5) {
-    if (game.particles.length > 450) return;
+    if (game.particles.length >= 450) return;
     const angle = Math.random() * Math.PI * 2;
     const velocity = rand(speed * 0.2, speed);
     game.particles.push({ x, y, vx: Math.cos(angle) * velocity, vy: Math.sin(angle) * velocity, color, life, maxLife: life, size: rand(size * 0.5, size * 1.4) });
