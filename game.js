@@ -932,7 +932,7 @@
     if (herald.hp <= 0) completeHeraldDefeat(herald);
   }
 
-  function hitPlayer(amount, sourceX, sourceY) {  function hitPlayer(amount, sourceX, sourceY) {
+  function hitPlayer(amount, sourceX, sourceY) {
     const p = game.player;
     if (!p || p.invuln > 0 || game.phase !== 'playing') return;
     let remaining = amount;
