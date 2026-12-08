@@ -116,8 +116,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and mission brief describe Aegis Protocol Update 1.3 content', () => {
-  assert.match(gameSource, /AEGIS PROTOCOL UPDATE 1\.3/);
+test('runtime title and mission brief describe Aegis Protocol Update 1.3.1 content', () => {
+  assert.match(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.1/);
   assert.match(gameSource, /RIFT HERALD/);
   assert.match(gameSource, /25%/);
   assert.match(gameSource, /ION STORM/);
