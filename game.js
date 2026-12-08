@@ -985,7 +985,9 @@
       damageEnemy(enemy, 100, true);
     }
     if (game.boss && Math.hypot(game.boss.x - p.x, game.boss.y - p.y) < radius + game.boss.radius) damageBoss(100);
-    if (game.herald && Math.hypot(game.herald.x - p.x, game.herald.y - p.y) < radius + game.herald.radius) damageHerald(120);
+    if (game.herald && game.herald.fragments?.length) {
+      for (const fragment of game.herald.fragments) if (!fragment.dead && Math.hypot(fragment.x - p.x, fragment.y - p.y) < radius + fragment.radius) damageHeraldFragment(fragment, 120);
+    } else if (game.herald && Math.hypot(game.herald.x - p.x, game.herald.y - p.y) < radius + game.herald.radius) damageHerald(120);
     for (let i = 0; i < 36; i++) addParticle(p.x, p.y, i % 2 ? '#9ffaff' : '#a88cff', 230, 0.6, 3);
     sound('pulse');
     screenShake = Math.max(screenShake, 6);
@@ -1014,9 +1016,10 @@
       const d = Math.hypot(game.boss.x - x, game.boss.y - y);
       if (d < bestD) { bestD = d; best = game.boss; }
     }
-    if (includeBoss && game.herald && !game.herald.fragments?.length) {
-      const d = Math.hypot(game.herald.x - x, game.herald.y - y);
-      if (d < bestD) best = game.herald;
+    if (includeBoss && game.herald) {
+      if (game.herald.fragments?.length) {
+        for (const fragment of game.herald.fragments) if (!fragment.dead) { const d = Math.hypot(fragment.x-x,fragment.y-y); if(d<bestD){bestD=d;best=fragment;} }
+      } else { const d = Math.hypot(game.herald.x-x,game.herald.y-y); if(d<bestD) best=game.herald; }
     }
     return best;
   }
@@ -1118,7 +1121,9 @@
         if (Rules.registerHit(p.dashHitTargets, enemy.id)) damageEnemy(enemy, p.dashDamage);
       }
       if (game.boss && Rules.segmentCircleHit(previousX, previousY, p.x, p.y, game.boss.x, game.boss.y, p.radius + game.boss.radius) && Rules.registerHit(p.dashHitTargets, 'boss')) damageBoss(p.dashDamage);
-      if (game.herald && Rules.segmentCircleHit(previousX, previousY, p.x, p.y, game.herald.x, game.herald.y, p.radius + game.herald.radius) && Rules.registerHit(p.dashHitTargets, 'herald')) damageHerald(p.dashDamage);
+      if (game.herald && game.herald.fragments?.length) {
+        for (const fragment of game.herald.fragments) if (!fragment.dead && Rules.segmentCircleHit(previousX, previousY, p.x, p.y, fragment.x, fragment.y, p.radius + fragment.radius) && Rules.registerHit(p.dashHitTargets, fragment.id)) damageHeraldFragment(fragment, p.dashDamage);
+      } else if (game.herald && Rules.segmentCircleHit(previousX, previousY, p.x, p.y, game.herald.x, game.herald.y, p.radius + game.herald.radius) && Rules.registerHit(p.dashHitTargets, 'herald')) damageHerald(p.dashDamage);
     }
 
     if (touchMode && input.touchFire) {
@@ -1491,6 +1496,21 @@
       else{for(let i=0;i<12;i++){const angle=i/12*Math.PI*2+worldClock*0.22;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*195,vy:Math.sin(angle)*195,damage:11,radius:5,life:3.8,color:'#9e8aff'});}}herald.attack=null;sound('boss');}}
     if(Math.hypot(p.x-herald.x,p.y-herald.y)<herald.radius+p.radius+2&&herald.kind!=='lancer')hitPlayer(14,herald.x,herald.y);
     $('bossHud').style.display='block';$('bossTitle').textContent=herald.name+' · PHASE '+herald.phase;$('bossFill').style.width=clamp(herald.hp/herald.maxHp*100,0,100)+'%';
+  }
+
+  function drawHerald() {
+    const herald=game.herald;if(!herald)return;
+    if(herald.splitTriggered){
+      for(const fragment of herald.fragments||[]){if(fragment.dead)continue;glowCircle(fragment.x,fragment.y,30,'rgba(255,170,108,ALPHA)',0.2);ctx.save();ctx.translate(fragment.x,fragment.y);ctx.rotate(worldClock*2.4+fragment.id.length*0.12);ctx.fillStyle=fragment.flash>0?'#fff2df':'#a85442';ctx.strokeStyle='#ffd5a0';ctx.lineWidth=2;polygon(ctx,0,0,fragment.radius,3,Math.PI/2);ctx.fill();ctx.stroke();ctx.restore();ctx.fillStyle='rgba(6,10,25,.78)';ctx.fillRect(fragment.x-17,fragment.y-fragment.radius-9,34,3);ctx.fillStyle='#ffbf7c';ctx.fillRect(fragment.x-17,fragment.y-fragment.radius-9,34*clamp(fragment.hp/fragment.maxHp,0,1),3);}
+      return;
+    }
+    const tint=herald.color||(herald.phase===1?'#a995ff':'#e1a4ff');glowCircle(herald.x,herald.y,herald.kind==='lancer'?104:92,hexToRgba(tint,0.34),0.22);
+    ctx.save();ctx.translate(herald.x,herald.y);ctx.rotate(herald.spin*(herald.kind==='stalker'?0.8:0.5));
+    ctx.strokeStyle='rgba(202,177,255,.62)';ctx.lineWidth=2;ctx.setLineDash([7,8]);ctx.beginPath();ctx.arc(0,0,54+Math.sin(worldClock*3)*3,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=herald.hurtFlash>0?'#ffffff':(herald.kind==='lancer'?'#315b84':(herald.kind==='prism'?'#315d75':'#55428e'));ctx.strokeStyle=tint;ctx.lineWidth=2.6;const sides=herald.kind==='prism'?9:(herald.kind==='splitter'?8:6);polygon(ctx,0,0,38,sides,Math.PI/6);ctx.fill();ctx.stroke();ctx.fillStyle=tint;polygon(ctx,0,0,23,4,Math.PI/4);ctx.fill();
+    ctx.fillStyle='#f4eaff';ctx.shadowColor=tint;ctx.shadowBlur=20;ctx.beginPath();ctx.arc(0,0,7+Math.sin(worldClock*4)*1.2,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+    const orbitCount=herald.kind==='prism'?6:3;for(let i=0;i<orbitCount;i++){const a=worldClock*0.8+i/orbitCount*Math.PI*2;ctx.fillStyle=tint;polygon(ctx,Math.cos(a)*54,Math.sin(a)*54,8,4,a);ctx.fill();}ctx.restore();
+    if(herald.attack?.state==='tell'){const a=herald.attack.angle;ctx.save();ctx.translate(herald.x,herald.y);ctx.rotate(a);ctx.strokeStyle='rgba(206,179,255,.68)';ctx.fillStyle='rgba(171,143,255,.08)';ctx.lineWidth=2;ctx.setLineDash([8,7]);ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(470,-95);ctx.lineTo(470,95);ctx.lineTo(0,18);ctx.closePath();ctx.fill();ctx.stroke();ctx.setLineDash([]);ctx.restore();ctx.fillStyle='#e4d7ff';ctx.font='800 9px ui-monospace,monospace';ctx.textAlign='center';const label=herald.attack.type==='charge'?'LANCER PRIME // CHARGE LOCK':(herald.attack.type==='prism'?'PRISM FAN ALIGNMENT':(herald.attack.type==='stalker'?'ECHO STALKER // TRACKING':(herald.attack.type==='shards'?'SHARD BURST CHARGING':'SHARD FAN LOCK')));ctx.fillText(label,herald.x,herald.y+76);}
   }
 
   function playerNearBeam(player, boss, angle, length, width) {
@@ -2022,7 +2042,7 @@
   }
 
   function enemyColor(type) {
-    return ({ skitter: '#ff829a', hunter: '#b88cff', artillery: '#ffbf79', sentinel: '#79d7ff', splitter: '#b2ee91', lancer: '#83efff', siphon: '#79f1d5', mini: '#c4f7a2' })[type] || '#a9c2ff';
+    return ({ skitter: '#ff829a', hunter: '#b88cff', artillery: '#ffbf79', sentinel: '#79d7ff', splitter: '#b2ee91', lancer: '#83efff', siphon: '#79f1d5', mini: '#c4f7a2', sniper: '#ffd27b', flanker: '#ec9dff', ricochet: '#ff9b61' })[type] || '#a9c2ff';
   }
 
   function drawBackground(dt) {
@@ -2171,7 +2191,13 @@
     ctx.translate(enemy.x, enemy.y);
     ctx.rotate(enemy.spin);
     glowCircle(0, 0, enemy.radius * (enemy.elite ? 2.5 : 2), hexToRgba(color, 0.24), 0.18);
-    if (enemy.type === 'skitter' || enemy.type === 'mini') {
+    if (enemy.type === 'sniper') {
+      ctx.fillStyle=color;ctx.strokeStyle='#fff0c7';ctx.lineWidth=1.3;polygon(ctx,0,0,enemy.radius*1.25,4,Math.PI/4);ctx.fill();ctx.stroke();ctx.strokeStyle='#fff1c4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-enemy.radius*0.6,0);ctx.lineTo(enemy.radius*1.6,0);ctx.stroke();ctx.fillStyle='#fff6db';ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill();
+    } else if (enemy.type === 'flanker') {
+      ctx.fillStyle=color;ctx.strokeStyle='#ffe2ff';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(enemy.radius*1.5,0);ctx.lineTo(-enemy.radius*0.7,-enemy.radius);ctx.lineTo(-enemy.radius*0.25,0);ctx.lineTo(-enemy.radius*0.7,enemy.radius);ctx.closePath();ctx.fill();ctx.stroke();ctx.strokeStyle='#fff1ff';ctx.beginPath();ctx.arc(0,0,enemy.radius*0.45,0,Math.PI*2);ctx.stroke();
+    } else if (enemy.type === 'ricochet') {
+      ctx.fillStyle=color;ctx.strokeStyle='#ffe2c9';ctx.lineWidth=1.5;polygon(ctx,0,0,enemy.radius*1.2,5,Math.PI/5);ctx.fill();ctx.stroke();ctx.strokeStyle='#fff2df';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-enemy.radius*0.7,-enemy.radius*0.4);ctx.lineTo(enemy.radius*0.7,enemy.radius*0.4);ctx.moveTo(-enemy.radius*0.7,enemy.radius*0.4);ctx.lineTo(enemy.radius*0.7,-enemy.radius*0.4);ctx.stroke();
+    } else if (enemy.type === 'skitter' || enemy.type === 'mini') {
       ctx.fillStyle = color; ctx.strokeStyle = '#ffe0e8'; ctx.lineWidth = enemy.elite ? 2 : 1;
       ctx.beginPath();
       for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const r = enemy.radius * (i % 2 ? 0.72 : 1.08); const x = Math.cos(a) * r; const y = Math.sin(a) * r; if (!i) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
@@ -2241,6 +2267,10 @@
       ctx.fillStyle = enemy.hero ? '#d4a4ff' : (enemy.elite ? '#ffb06b' : '#a2f7ff');
       ctx.fillRect(enemy.x - width / 2, enemy.y - enemy.radius - 10, width * clamp(enemy.hp / enemy.maxHp, 0, 1), 3);
     }
+    if (enemy.type === 'sniper' && enemy.tell > 0) {
+      ctx.save();ctx.strokeStyle='rgba(255,210,123,.78)';ctx.lineWidth=1.8;ctx.setLineDash([8,7]);ctx.beginPath();ctx.moveTo(enemy.x,enemy.y);ctx.lineTo(enemy.leadX??enemy.x,enemy.leadY??enemy.y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ffe7ac';ctx.font='800 8px ui-monospace,monospace';ctx.textAlign='center';ctx.fillText('PREDICTIVE LOCK',enemy.x,enemy.y-enemy.radius-14);ctx.restore();
+    }
+    if (enemy.type === 'ricochet') glowCircle(enemy.x,enemy.y,32,'rgba(255,147,92,ALPHA)',0.22);
     if (enemy.type === 'artillery' && enemy.tell > 0) {
       ctx.save(); ctx.strokeStyle = `rgba(255,192,122,${0.4 + Math.sin(worldClock * 24) * 0.35})`; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.moveTo(enemy.x, enemy.y); ctx.lineTo(enemy.x + Math.cos(enemy.attackAngle) * 360, enemy.y + Math.sin(enemy.attackAngle) * 360); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
     }
@@ -2298,6 +2328,13 @@
     const attack = boss.attack;
     if (attack?.type === 'radial' && attack.state === 'tell') {
       ctx.save(); ctx.strokeStyle = `rgba(255,133,190,${0.35 + Math.sin(worldClock * 28) * 0.24})`; ctx.lineWidth = 2; ctx.setLineDash([7, 8]); ctx.beginPath(); ctx.arc(boss.x, boss.y, 105 + Math.sin(worldClock * 8) * 7, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+    }
+    if (attack?.type === 'charge' && attack.state === 'tell') {
+      ctx.save(); ctx.translate(boss.x,boss.y); ctx.rotate(attack.angle); ctx.fillStyle='rgba(255,187,122,.1)'; ctx.strokeStyle='rgba(255,206,151,.84)'; ctx.lineWidth=2; ctx.setLineDash([12,8]); ctx.beginPath(); ctx.moveTo(0,-36); ctx.lineTo(900,-76); ctx.lineTo(900,76); ctx.lineTo(0,36); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+      ctx.fillStyle='#ffe0bd'; ctx.font='800 9px ui-monospace,monospace'; ctx.textAlign='center'; ctx.fillText('STARBREAKER // IMPACT LANE',boss.x,boss.y+105);
+    }
+    if (attack?.type === 'gravity') {
+      ctx.save(); ctx.strokeStyle=attack.state==='tell'?'rgba(190,166,255,.62)':'rgba(199,180,255,.9)'; ctx.lineWidth=attack.state==='tell'?2:4; ctx.setLineDash(attack.state==='tell'?[8,8]:[3,10]); ctx.beginPath(); ctx.arc(boss.x,boss.y,attack.state==='tell'?210:360,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
     }
     if (attack?.type === 'lattice') {
       const a = attack.state === 'tell' ? attack.angle : boss.beamAngle;
