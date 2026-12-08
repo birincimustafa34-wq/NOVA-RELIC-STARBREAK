@@ -30,8 +30,8 @@ Fix the boss/level reward selection path so rapid input cannot apply stale or re
 
 ## Tasks
 - [x] Add failing regression tests for locked reward selections, empty upgrade pools, Pyre pickup triggers, projectile lifetimes, homing and flame visuals.
-- [ ] Implement pure rule helpers and run the focused CI/test suite.
-- [ ] Add a single-flight lock, stale option validation, keyboard repeat protection and safe empty-pool handling.
-- [ ] Trigger Pyre when repair, overdrive or shield pickups are collected while the upgrade is owned.
-- [ ] Extend standard shots to 2.45 s, set Pyre profile to 3.4 s / 2.6 rad/s / 0.045 s, and add a distinct flame rendering/trail treatment.
+- [x] Implement pure rule helpers and add focused regression assertions.
+- [x] Add a single-flight lock, stale option validation, keyboard repeat protection and safe empty-pool handling.
+- [x] Trigger Pyre when repair, overdrive or shield pickups are collected while the upgrade is owned.
+- [x] Extend standard shots to 2.45 s, set Pyre profile to 3.4 s / 2.6 rad/s / 0.045 s, and add a distinct flame rendering/trail treatment.
 - [ ] Update release notes, run all verification, open PR and merge only with green checks.
