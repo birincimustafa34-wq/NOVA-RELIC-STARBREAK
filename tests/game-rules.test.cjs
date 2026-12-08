@@ -315,3 +315,102 @@ test('adaptive canvas resolution preserves normal detail and caps oversized back
 test('particle budget is a strict hard cap', () => {
   assert.match(gameSource, /if \(game\.particles\.length >= 450\) return/);
 });
+
+
+test('Magnet strength adds five percentage points per stack and caps at five', () => {
+  assert.equal(Rules.magnetPullStrength(0), 0);
+  assert.equal(Rules.magnetPullStrength(1), 0.05);
+  assert.equal(Rules.magnetPullStrength(3), 0.15);
+  assert.equal(Rules.magnetPullStrength(5), 0.25);
+  assert.equal(Rules.magnetPullStrength(9), 0.25);
+  assert.equal(Rules.magnetPullAcceleration(1), 11);
+  assert.equal(Rules.magnetPullAcceleration(5), 55);
+});
+
+test('Magnet upgrade adds exactly 5 percent strength and retains a five-stack limit', () => {
+  const magnet = Rules.upgrade('magnet');
+  assert.equal(magnet.magnet, 1.05);
+  assert.equal(magnet.magnetStrength, 0.05);
+  assert.equal(magnet.maxStacks, 5);
+  assert.match(gameSource, /magnetStrength:\\s*0/);
+  assert.match(gameSource, /magnetStrength\\s*=\\s*Math\\.min\\(0\\.25,\\s*p\\.magnetStrength\\s*\\+\\s*effect\\.magnetStrength\\)/);
+});
+
+test('global Magnet field attracts only XP from every distance at a gentle acceleration', () => {
+  assert.match(gameSource, /pickup\\.type === 'xp' && p\\.magnetStrength > 0/);
+  assert.match(gameSource, /Rules\\.magnetPullAcceleration\\(p\\.magnetStrength\\)/);
+});
+
+test('Elite enemies gain speed, health and damage without a hero shield', () => {
+  const normal = Rules.enemyStats('hunter', 3, 'normal');
+  const elite = Rules.enemyStats('hunter', 3, 'elite');
+  assert.equal(elite.elite, true);
+  assert.equal(elite.hero, false);
+  assert.ok(elite.hp > normal.hp);
+  assert.ok(elite.speed > normal.speed);
+  assert.ok(elite.damage > normal.damage);
+  assert.equal(elite.heroShieldMax, 0);
+});
+
+test('Hero enemies have a distinct rank and a rechargeable personal shield', () => {
+  const normal = Rules.enemyStats('sentinel', 4, 'normal');
+  const hero = Rules.enemyStats('sentinel', 4, 'hero');
+  assert.equal(hero.hero, true);
+  assert.equal(hero.elite, false);
+  assert.ok(hero.hp > normal.hp);
+  assert.ok(hero.damage > normal.damage);
+  assert.ok(hero.heroShieldMax > 0);
+  assert.match(gameSource, /heroShieldDelay/);
+  assert.match(gameSource, /heroShieldRegen/);
+});
+
+test('rare enemy rank selection respects wave gates and active-rank limits', () => {
+  assert.equal(Rules.enemyRankForSpawn(1, 8, 0, 0), 'normal');
+  assert.equal(Rules.enemyRankForSpawn(3, 5, 0, 0), 'elite');
+  assert.equal(Rules.enemyRankForSpawn(4, 8, 0, 0), 'hero');
+  assert.equal(Rules.enemyRankForSpawn(4, 8, 0, 1), 'normal');
+  assert.equal(Rules.enemyRankForSpawn(4, 5, 3, 0), 'normal');
+});
+
+test('Hero shield absorbs incoming damage before health and then regenerates after delay', () => {
+  assert.deepEqual(Rules.absorbHeroShield(20, 13), {
+    shield: 7, absorbed: 13, healthDamage: 0
+  });
+  assert.deepEqual(Rules.absorbHeroShield(5, 13), {
+    shield: 0, absorbed: 5, healthDamage: 8
+  });
+  assert.equal(Rules.regenerateHeroShield(5, 20, 1, 1, 8), 5);
+  assert.equal(Rules.regenerateHeroShield(5, 20, 1, 0, 8), 13);
+  assert.equal(Rules.regenerateHeroShield(19, 20, 1, 0, 8), 20);
+});
+
+test('enemy pressure increases modestly while retaining hard entity caps', () => {
+  assert.ok(Rules.spawnInterval(1) <= 1.15);
+  assert.ok(Rules.spawnInterval(4) < Rules.spawnInterval(1));
+  assert.match(gameSource, /MAX_ACTIVE_ENEMIES\\s*=\\s*22/);
+  assert.match(gameSource, /MAX_ENEMIES\\s*=\\s*28/);
+  assert.match(gameSource, /activeCount\\s*<\\s*MAX_ACTIVE_ENEMIES/);
+});
+
+test('elite and hero ranks have distinct visual treatment', () => {
+  assert.match(gameSource, /enemy\\.hero \\? '#d7a1ff'/);
+  assert.match(gameSource, /enemy\\.elite \\? '#ffb06b'/);
+  assert.match(gameSource, /HERO/);
+  assert.match(gameSource, /ELITE/);
+});
+
+test('glow rendering uses a bounded reusable sprite cache without dropping scene detail', () => {
+  assert.match(gameSource, /glowSpriteCache/);
+  assert.match(gameSource, /GLOW_CACHE_LIMIT\\s*=\\s*48/);
+  assert.match(gameSource, /ctx\\.drawImage\\(sprite, x - radius, y - radius, radius \\* 2, radius \\* 2\\)/);
+  assert.match(gameSource, /if \\(glowSpriteCache\\.size >= GLOW_CACHE_LIMIT\\)/);
+  assert.match(gameSource, /for \\(const star of stars\\)/);
+});
+
+test('transient effect and pickup arrays are compacted in place', () => {
+  assert.match(gameSource, /function compactLifetimeArray\\(items\\)/);
+  assert.match(gameSource, /compactLifetimeArray\\(game\\.particles\\)/);
+  assert.match(gameSource, /compactLifetimeArray\\(game\\.pickups\\)/);
+  assert.match(gameSource, /compactLifetimeArray\\(game\\.rings\\)/);
+  assert.match(gameSource, /compactLifetimeArray\\(game\\.floaters\\)/);
+});
