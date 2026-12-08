@@ -1420,158 +1420,77 @@
   }
 
   function updateBoss(dt) {
-    const boss = game.boss;
-    if (!boss) return;
+    const boss = game.boss; if (!boss) return;
     const p = game.player;
-    boss.previousX = boss.x;
-    boss.previousY = boss.y;
-    boss.spin += dt * 0.45;
+    boss.previousX = boss.x; boss.previousY = boss.y;
+    boss.spin += dt * (boss.kind === 'starbreaker' ? 0.95 : 0.45);
     boss.hurtFlash = Math.max(0, boss.hurtFlash - dt);
     boss.phase = Rules.bossPhase(boss.hp, boss.maxHp);
     const targetX = W * 0.5 + Math.sin(worldClock * (boss.phase === 1 ? 0.48 : 0.68)) * Math.min(W * 0.24, 250);
-    boss.x += (targetX - boss.x) * Math.min(1, dt * 1.7);
-    boss.y = Math.max(106, H * 0.22 + Math.sin(worldClock * 0.85) * 22);
-    boss.attackTimer -= dt;
-    boss.pulseTimer -= dt;
-
+    if (!(boss.kind === 'starbreaker' && boss.attack?.type === 'charge' && boss.attack.state === 'active')) { boss.x += (targetX - boss.x) * Math.min(1, dt * 1.7); boss.y = Math.max(106, H * 0.22 + Math.sin(worldClock * 0.85) * 22); }
+    boss.attackTimer -= dt; boss.pulseTimer -= dt;
+    if (boss.kind === 'gravity' && boss.phase >= 2) {
+      const dx = boss.x-p.x, dy = boss.y-p.y, d = Math.max(1,Math.hypot(dx,dy));
+      if (d < 370) { const pull=(1-d/370)*28*dt; p.x=clamp(p.x+dx/d*pull,p.radius,W-p.radius); p.y=clamp(p.y+dy/d*pull,p.radius,H-p.radius); if(d<125 && boss.pulseTimer<=0){hitPlayer(6,boss.x,boss.y);boss.pulseTimer=0.7;} }
+    }
     if (!boss.attack && boss.attackTimer <= 0) {
-      if (boss.phase === 1) {
-        boss.attack = { type: 'radial', state: 'tell', timer: 0.86, center: { x: boss.x, y: boss.y } };
-      } else if (boss.phase === 2) {
-        const angle = angleTo(boss, p);
-        boss.attack = { type: 'beam', state: 'tell', timer: 0.95, angle, center: { x: boss.x, y: boss.y } };
-      } else {
-        const angle = angleTo(boss, p) + Math.PI / 4;
-        boss.attack = { type: 'lattice', state: 'tell', timer: 0.9, angle, center: { x: boss.x, y: boss.y } };
-      }
-      boss.attackTimer = boss.phase === 1 ? 2.55 : (boss.phase === 2 ? 2.25 : 1.85);
+      if (boss.kind === 'starbreaker') { const tx=p.x+(p.vx||0)*0.42, ty=p.y+(p.vy||0)*0.42; boss.attack={type:'charge',state:'tell',timer:1.05,angle:angleTo(boss,{x:tx,y:ty})}; boss.attackTimer=4; }
+      else if (boss.kind === 'gravity' && boss.phase >= 2) { boss.attack={type:'gravity',state:'tell',timer:0.85}; boss.attackTimer=3.6; }
+      else if (boss.kind === 'hydra') { boss.attack={type:'hydra',state:'tell',timer:0.82,bursts:0}; boss.attackTimer=3.1; }
+      else if (boss.kind === 'cartographer') { const tx=p.x+(p.vx||0)*0.65,ty=p.y+(p.vy||0)*0.65; boss.attack={type:'cartograph',state:'tell',timer:0.96,angle:angleTo(boss,{x:tx,y:ty})}; boss.attackTimer=2.75; }
+      else if (boss.phase===1) { boss.attack={type:'radial',state:'tell',timer:0.86}; boss.attackTimer=2.55; }
+      else if (boss.phase===2) { boss.attack={type:'beam',state:'tell',timer:0.95,angle:angleTo(boss,p)}; boss.attackTimer=2.25; }
+      else { boss.attack={type:'lattice',state:'tell',timer:0.9,angle:angleTo(boss,p)+Math.PI/4}; boss.attackTimer=1.85; }
     }
-
     if (boss.attack) {
-      const attack = boss.attack;
-      attack.timer -= dt;
-      if (attack.type === 'radial' && attack.state === 'tell' && attack.timer <= 0) {
-        const count = boss.phase === 1 ? 13 : 17;
-        for (let i = 0; i < count; i++) {
-          const a = i / count * Math.PI * 2 + worldClock * 0.18;
-          addEnemyBullet({ x: boss.x, y: boss.y, vx: Math.cos(a) * (boss.phase === 1 ? 190 : 225), vy: Math.sin(a) * (boss.phase === 1 ? 190 : 225), damage: 15, radius: 6, life: 4, color: '#ff77ae' });
-        }
-        boss.attack = null;
-        sound('boss');
-      } else if ((attack.type === 'beam' || attack.type === 'lattice') && attack.state === 'tell' && attack.timer <= 0) {
-        attack.state = 'active'; attack.timer = attack.type === 'lattice' ? 1.3 : 1.05; boss.beamHitTimer = 0;
-        sound('boss');
-      } else if ((attack.type === 'beam' || attack.type === 'lattice') && attack.state === 'active') {
-        attack.angle += dt * (attack.type === 'lattice' ? 0.92 : 0.72);
-        boss.beamAngle = attack.angle;
-        boss.beamHitTimer -= dt;
-        const beamHit = playerNearBeam(p, boss, attack.angle, 820, attack.type === 'lattice' ? 30 : 43) ||
-          (attack.type === 'lattice' && playerNearBeam(p, boss, attack.angle + Math.PI / 2, 820, 30));
-        if (boss.beamHitTimer <= 0 && beamHit) {
-          hitPlayer(attack.type === 'lattice' ? 16 : 18, boss.x, boss.y);
-          boss.beamHitTimer = attack.type === 'lattice' ? 0.42 : 0.46;
-        }
-        if (attack.timer <= 0) boss.attack = null;
-      }
+      const a=boss.attack; a.timer-=dt;
+      if(a.type==='charge' && a.state==='tell' && a.timer<=0){a.state='active';a.timer=0.48;boss.chargeVX=Math.cos(a.angle)*780;boss.chargeVY=Math.sin(a.angle)*780;sound('boss');}
+      else if(a.type==='charge' && a.state==='active'){
+        boss.x=clamp(boss.x+boss.chargeVX*dt,boss.radius,W-boss.radius);boss.y=clamp(boss.y+boss.chargeVY*dt,boss.radius,H-boss.radius);
+        if(Math.hypot(p.x-boss.x,p.y-boss.y)<p.radius+boss.radius+12)hitPlayer(24,boss.x,boss.y);
+        if(a.timer<=0||boss.x===boss.radius||boss.x===W-boss.radius||boss.y===boss.radius||boss.y===H-boss.radius){addBurst(boss.x,boss.y,boss.color,26,230);boss.attack=null;}
+      } else if(a.type==='gravity' && a.state==='tell' && a.timer<=0){a.state='active';a.timer=2;boss.beamHitTimer=0;sound('gravity');}
+      else if(a.type==='gravity' && a.state==='active'){
+        const dx=boss.x-p.x,dy=boss.y-p.y,d=Math.max(1,Math.hypot(dx,dy)); if(d<435){const pull=Math.min(30,(1-d/435)*30)*dt;p.x=clamp(p.x+dx/d*pull,p.radius,W-p.radius);p.y=clamp(p.y+dy/d*pull,p.radius,H-p.radius);}
+        boss.beamHitTimer-=dt;if(d<100&&boss.beamHitTimer<=0){hitPlayer(9,boss.x,boss.y);boss.beamHitTimer=0.8;}if(a.timer<=0)boss.attack=null;
+      } else if(a.type==='hydra' && a.state==='tell' && a.timer<=0){a.state='active';a.timer=0.26;a.bursts=0;sound('boss');}
+      else if(a.type==='hydra' && a.state==='active'){if(a.timer<=0&&a.bursts<3){const base=angleTo(boss,p)+(a.bursts-1)*0.16;for(let i=-2;i<=2;i++){const angle=base+i*0.13;addEnemyBullet({x:boss.x,y:boss.y,vx:Math.cos(angle)*265,vy:Math.sin(angle)*265,damage:13,radius:5,life:3.2,color:['#8af8ff','#ba9bff','#ff9ed0'][a.bursts]});}a.bursts++;a.timer=0.34;}if(a.bursts>=3)boss.attack=null;}
+      else if(a.type==='cartograph' && a.state==='tell' && a.timer<=0){for(let i=-2;i<=2;i++){const angle=a.angle+i*0.115;addEnemyBullet({x:boss.x,y:boss.y,vx:Math.cos(angle)*305,vy:Math.sin(angle)*305,damage:15,radius:5,life:3.5,color:'#cb9bff',shape:'cross'});}for(let i=-1;i<=1;i++){const angle=a.angle+Math.PI/2+i*0.28;addEnemyBullet({x:boss.x,y:boss.y,vx:Math.cos(angle)*235,vy:Math.sin(angle)*235,damage:11,radius:4,life:3.6,color:'#8be9ff'});}boss.attack=null;sound('boss');}
+      else if(a.type==='radial' && a.state==='tell' && a.timer<=0){const count=boss.phase===1?13:17;for(let i=0;i<count;i++){const angle=i/count*Math.PI*2+worldClock*0.18;addEnemyBullet({x:boss.x,y:boss.y,vx:Math.cos(angle)*(boss.phase===1?190:225),vy:Math.sin(angle)*(boss.phase===1?190:225),damage:15,radius:6,life:4,color:boss.color||'#ff77ae'});}boss.attack=null;sound('boss');}
+      else if((a.type==='beam'||a.type==='lattice')&&a.state==='tell'&&a.timer<=0){a.state='active';a.timer=a.type==='lattice'?1.3:1.05;boss.beamHitTimer=0;sound('boss');}
+      else if((a.type==='beam'||a.type==='lattice')&&a.state==='active'){a.angle+=dt*(a.type==='lattice'?0.92:0.72);boss.beamAngle=a.angle;boss.beamHitTimer-=dt;const hit=playerNearBeam(p,boss,a.angle,820,a.type==='lattice'?30:43)||(a.type==='lattice'&&playerNearBeam(p,boss,a.angle+Math.PI/2,820,30));if(boss.beamHitTimer<=0&&hit){hitPlayer(a.type==='lattice'?16:18,boss.x,boss.y);boss.beamHitTimer=a.type==='lattice'?0.42:0.46;}if(a.timer<=0)boss.attack=null;}
     }
-    if (boss.pulseTimer <= 0 && boss.phase >= 2 && !boss.attack) {
-      boss.pulseTimer = boss.phase === 3 ? 2.55 : 3.2;
-      const a = angleTo(boss, p);
-      const spread = boss.phase === 3 ? 2 : 1;
-      for (let i = -spread; i <= spread; i++) {
-        const angle = a + i * (boss.phase === 3 ? 0.16 : 0.19);
-        addEnemyBullet({ x: boss.x, y: boss.y, vx: Math.cos(angle) * (boss.phase === 3 ? 305 : 275), vy: Math.sin(angle) * (boss.phase === 3 ? 305 : 275), damage: 16, radius: 5, life: 3.5, color: '#c18cff' });
-      }
+    if(boss.pulseTimer<=0&&boss.phase>=2&&!boss.attack&&boss.kind!=='gravity'){boss.pulseTimer=boss.phase===3?2.55:3.2;const angle=angleTo(boss,p),spread=boss.phase===3?2:1;for(let i=-spread;i<=spread;i++){const a=angle+i*(boss.phase===3?0.16:0.19);addEnemyBullet({x:boss.x,y:boss.y,vx:Math.cos(a)*(boss.phase===3?305:275),vy:Math.sin(a)*(boss.phase===3?305:275),damage:16,radius:5,life:3.5,color:boss.color||'#c18cff'});}}
+    $('bossHud').style.display='block'; $('bossTitle').textContent=(boss.name||'RIFT WARDEN')+' · PHASE '+boss.phase; $('bossFill').style.width=clamp(boss.hp/boss.maxHp*100,0,100)+'%';
+  }
+
+  function updateHeraldFragments(dt) {
+    const herald=game.herald;if(!herald||!herald.fragments?.length)return;
+    for(const fragment of herald.fragments){if(fragment.dead)continue;fragment.previousX=fragment.x;fragment.previousY=fragment.y;fragment.x+=fragment.vx*dt;fragment.y+=fragment.vy*dt;
+      if(fragment.x<fragment.radius||fragment.x>W-fragment.radius){fragment.x=clamp(fragment.x,fragment.radius,W-fragment.radius);fragment.vx*=-1;addBurst(fragment.x,fragment.y,'#ffb16b',7,90);}
+      if(fragment.y<fragment.radius||fragment.y>H-fragment.radius){fragment.y=clamp(fragment.y,fragment.radius,H-fragment.radius);fragment.vy*=-1;addBurst(fragment.x,fragment.y,'#ffcf82',7,90);}
+      fragment.trailTimer-=dt;if(fragment.trailTimer<=0){addHazardParticle(fragment.x,fragment.y,'#ff9a63',48,0.62,3.2,5);fragment.trailTimer=0.11;}
+      fragment.contactTimer=Math.max(0,fragment.contactTimer-dt);if(fragment.contactTimer<=0&&Math.hypot(game.player.x-fragment.x,game.player.y-fragment.y)<game.player.radius+fragment.radius+2){hitPlayer(7,fragment.x,fragment.y);fragment.contactTimer=0.58;}fragment.flash=Math.max(0,fragment.flash-dt);
     }
-    $('bossHud').style.display = 'block';
-    $('bossFill').style.width = `${clamp(boss.hp / boss.maxHp * 100, 0, 100)}%`;
+    if(herald.fragments.every(fragment=>fragment.dead))completeHeraldDefeat(herald);
   }
 
   function updateHerald(dt) {
-    const herald = game.herald;
-    if (!herald) return;
-    const p = game.player;
-    herald.previousX = herald.x;
-    herald.previousY = herald.y;
-    herald.spin += dt * 0.65;
-    herald.hurtFlash = Math.max(0, herald.hurtFlash - dt);
-    herald.phase = herald.hp > herald.maxHp * 0.55 ? 1 : 2;
-    const targetX = W * 0.5 + Math.sin(worldClock * (herald.phase === 1 ? 0.7 : 1.05)) * Math.min(W * 0.25, 265);
-    herald.x += (targetX - herald.x) * Math.min(1, dt * 1.8);
-    herald.y = Math.max(104, H * 0.21 + Math.sin(worldClock * 1.15) * 24);
-    herald.attackTimer -= dt;
-    if (!herald.attack && herald.attackTimer <= 0) {
-      const useShard = herald.phase === 2 && herald.attackCycle % 2 === 1;
-      herald.attack = {
-        type: useShard ? 'shards' : 'fan', state: 'tell', timer: useShard ? 0.92 : 0.72,
-        angle: angleTo(herald, p)
-      };
-      herald.attackCycle++;
-      herald.attackTimer = herald.phase === 1 ? 2.3 : 1.9;
-    }
-    if (herald.attack) {
-      const attack = herald.attack;
-      attack.timer -= dt;
-      if (attack.state === 'tell' && attack.timer <= 0) {
-        if (attack.type === 'fan') {
-          const count = herald.phase === 1 ? 3 : 5;
-          for (let i = 0; i < count; i++) {
-            const angle = attack.angle + (i - (count - 1) / 2) * 0.18;
-            const speed = herald.phase === 1 ? 220 : 260;
-            addEnemyBullet({ x: herald.x, y: herald.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, damage: 12, radius: 5, life: 3.4, color: '#c5a4ff' });
-          }
-        } else {
-          const count = 12;
-          for (let i = 0; i < count; i++) {
-            const angle = i / count * Math.PI * 2 + worldClock * 0.22;
-            addEnemyBullet({ x: herald.x, y: herald.y, vx: Math.cos(angle) * 195, vy: Math.sin(angle) * 195, damage: 11, radius: 5, life: 3.8, color: '#9e8aff' });
-          }
-        }
-        herald.attack = null;
-        sound('boss');
-      }
-    }
-    if (Math.hypot(p.x - herald.x, p.y - herald.y) < herald.radius + p.radius + 2) {
-      hitPlayer(14, herald.x, herald.y);
-    }
-    $('bossHud').style.display = 'block';
-    $('bossTitle').textContent = `RIFT HERALD · PHASE ${herald.phase}`;
-    $('bossFill').style.width = `${clamp(herald.hp / herald.maxHp * 100, 0, 100)}%`;
-  }
-
-  function drawHerald() {
-    const herald = game.herald;
-    if (!herald) return;
-    const tint = herald.phase === 1 ? '#a995ff' : '#e1a4ff';
-    glowCircle(herald.x, herald.y, 92, hexToRgba(tint, 0.34), 0.22);
-    ctx.save();
-    ctx.translate(herald.x, herald.y);
-    ctx.rotate(herald.spin * 0.5);
-    ctx.strokeStyle = 'rgba(202,177,255,.62)'; ctx.lineWidth = 2; ctx.setLineDash([7, 8]);
-    ctx.beginPath(); ctx.arc(0, 0, 54 + Math.sin(worldClock * 3) * 3, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = herald.hurtFlash > 0 ? '#ffffff' : '#55428e';
-    ctx.strokeStyle = tint; ctx.lineWidth = 2.6;
-    polygon(ctx, 0, 0, 38, 6, Math.PI / 6); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#c2a8ff'; polygon(ctx, 0, 0, 23, 4, Math.PI / 4); ctx.fill();
-    ctx.fillStyle = '#f4eaff'; ctx.shadowColor = tint; ctx.shadowBlur = 20;
-    ctx.beginPath(); ctx.arc(0, 0, 7 + Math.sin(worldClock * 4) * 1.2, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur = 0;
-    for (let i = 0; i < 3; i++) {
-      const a = worldClock * 0.8 + i / 3 * Math.PI * 2;
-      ctx.fillStyle = '#dbcaff';
-      polygon(ctx, Math.cos(a) * 54, Math.sin(a) * 54, 8, 4, a); ctx.fill();
-    }
-    ctx.restore();
-    if (herald.attack?.state === 'tell') {
-      const a = herald.attack.angle;
-      ctx.save(); ctx.translate(herald.x, herald.y); ctx.rotate(a);
-      ctx.strokeStyle = `rgba(206,179,255,${0.5 + Math.sin(worldClock * 23) * 0.2})`;
-      ctx.fillStyle = 'rgba(171,143,255,.08)'; ctx.lineWidth = 2; ctx.setLineDash([8, 7]);
-      ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(470, -95); ctx.lineTo(470, 95); ctx.lineTo(0, 18); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
-      ctx.restore();
-      ctx.fillStyle = '#e4d7ff'; ctx.font = '800 9px ui-monospace,monospace'; ctx.textAlign = 'center';
-      ctx.fillText(herald.attack.type === 'shards' ? 'SHARD BURST CHARGING' : 'SHARD FAN LOCK', herald.x, herald.y + 76);
-    }
+    const herald=game.herald;if(!herald)return;const p=game.player;
+    if(herald.splitTriggered){updateHeraldFragments(dt);if(game.herald){$('bossHud').style.display='block';$('bossTitle').textContent=herald.name+' · FRACTURE SHARDS';const remaining=herald.fragments.reduce((sum,item)=>sum+(item.dead?0:item.hp),0),maximum=herald.fragments.reduce((sum,item)=>sum+item.maxHp,0)||1;$('bossFill').style.width=clamp(remaining/maximum*100,0,100)+'%';}return;}
+    herald.previousX=herald.x;herald.previousY=herald.y;herald.spin+=dt*(herald.kind==='stalker'?1.25:0.65);herald.hurtFlash=Math.max(0,herald.hurtFlash-dt);herald.phase=herald.hp>herald.maxHp*0.55?1:2;
+    if(herald.kind==='stalker'){const radius=herald.phase===1?270:205,angle=worldClock*(herald.phase===1?0.85:1.2),tx=p.x+Math.cos(angle)*radius,ty=p.y+Math.sin(angle)*radius*0.72;herald.x+=(tx-herald.x)*Math.min(1,dt*1.35);herald.y+=(ty-herald.y)*Math.min(1,dt*1.35);}
+    else if(herald.kind==='splitter'){const tx=W*0.5+Math.sin(worldClock*0.9)*Math.min(W*0.25,250);herald.x+=(tx-herald.x)*Math.min(1,dt*1.6);herald.y=Math.max(104,H*0.2+Math.sin(worldClock*1.15)*24);}
+    else if(herald.kind==='lancer'){herald.chargeTimer=Math.max(0,(herald.chargeTimer||0)-dt);if(!herald.attack&&herald.chargeTimer<=0){const tx=p.x+(p.vx||0)*0.4,ty=p.y+(p.vy||0)*0.4;herald.attack={type:'charge',state:'tell',timer:0.9,angle:angleTo(herald,{x:tx,y:ty})};herald.chargeTimer=3.4;}if(herald.attack?.type==='charge'){const a=herald.attack;a.timer-=dt;if(a.state==='tell'&&a.timer<=0){a.state='active';a.timer=0.34;herald.dashVX=Math.cos(a.angle)*700;herald.dashVY=Math.sin(a.angle)*700;sound('boss');}else if(a.state==='active'){herald.x=clamp(herald.x+herald.dashVX*dt,herald.radius,W-herald.radius);herald.y=clamp(herald.y+herald.dashVY*dt,herald.radius,H-herald.radius);if(Math.hypot(p.x-herald.x,p.y-herald.y)<herald.radius+p.radius+4)hitPlayer(18,herald.x,herald.y);if(a.timer<=0){fireLancerCrossBurst({x:herald.x,y:herald.y});herald.attack=null;}}}else{const dx=p.x-herald.x,dy=p.y-herald.y,d=Math.max(1,Math.hypot(dx,dy));if(d>245){herald.x+=dx/d*54*dt;herald.y+=dy/d*54*dt;}}}
+    else{const tx=W*0.5+Math.sin(worldClock*(herald.phase===1?0.7:1.05))*Math.min(W*0.25,265);herald.x+=(tx-herald.x)*Math.min(1,dt*1.8);herald.y=Math.max(104,H*0.21+Math.sin(worldClock*1.15)*24);}
+    herald.attackTimer-=dt;if(herald.kind!=='lancer'&&!herald.attack&&herald.attackTimer<=0){const shard=herald.phase===2&&herald.attackCycle%2===1;herald.attack={type:herald.kind==='prism'?'prism':(herald.kind==='stalker'?'stalker':(shard?'shards':'fan')),state:'tell',timer:herald.kind==='stalker'?0.58:(herald.kind==='prism'?0.86:(shard?0.92:0.72)),angle:angleTo(herald,p)};herald.attackCycle++;herald.attackTimer=herald.kind==='stalker'?1.65:(herald.phase===1?2.3:1.9);}
+    if(herald.attack&&herald.kind!=='lancer'){const a=herald.attack;a.timer-=dt;if(a.state==='tell'&&a.timer<=0){
+      if(a.type==='fan'){const count=herald.phase===1?3:5;for(let i=0;i<count;i++){const angle=a.angle+(i-(count-1)/2)*0.18,speed=herald.phase===1?220:260;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,damage:12,radius:5,life:3.4,color:'#c5a4ff'});}}
+      else if(a.type==='stalker'){for(let i=-1;i<=1;i++){const angle=a.angle+i*0.11;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*300,vy:Math.sin(angle)*300,damage:13,radius:4.5,life:3,color:'#df92ff'});}}
+      else if(a.type==='prism'){for(let i=0;i<9;i++){const angle=i*Math.PI*2/9+worldClock*0.18;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*220,vy:Math.sin(angle)*220,damage:12,radius:5,life:3.3,color:'#81eaff'});}}
+      else{for(let i=0;i<12;i++){const angle=i/12*Math.PI*2+worldClock*0.22;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*195,vy:Math.sin(angle)*195,damage:11,radius:5,life:3.8,color:'#9e8aff'});}}herald.attack=null;sound('boss');}}
+    if(Math.hypot(p.x-herald.x,p.y-herald.y)<herald.radius+p.radius+2&&herald.kind!=='lancer')hitPlayer(14,herald.x,herald.y);
+    $('bossHud').style.display='block';$('bossTitle').textContent=herald.name+' · PHASE '+herald.phase;$('bossFill').style.width=clamp(herald.hp/herald.maxHp*100,0,100)+'%';
   }
 
   function playerNearBeam(player, boss, angle, length, width) {
