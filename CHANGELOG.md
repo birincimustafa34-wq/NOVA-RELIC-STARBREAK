@@ -15,8 +15,6 @@
 
 ## 1.3.2 — Magnet, ranked hostiles and rendering efficiency
 
-## 1.3.2 — Magnet, ranked hostiles and rendering efficiency
-
 - Added a five-stack Magnet Field; each stack adds 5% magnetic strength and gently draws every salvage pickup across the arena, extending distant drops' lifetime while they travel.
 - Added orange Elite enemies with improved health, speed and contact damage.
 - Added rare violet Hero enemies with a shield that absorbs damage and regenerates after 2.25 seconds without taking hits.

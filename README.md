@@ -12,7 +12,7 @@
 
 ## 1.3.2 — Magnet, Elite/Hero and rendering refinements
 
-- Magnet Field draws salvage across the arena; five stacks provide up to 40% pull strength in the 2.0.0 progression.
+- The original 1.3.2 Magnet Field added 5% per stack; Ascension 2.0.0 raises that to 8% per stack, up to 40%.
 - Elite enemies have stronger health, speed and contact damage.
 - Hero enemies have a regenerating personal shield and stronger combat stats.
 - Rendering reuses bounded 256×256 glow sprites and compacts transient arrays in place.
