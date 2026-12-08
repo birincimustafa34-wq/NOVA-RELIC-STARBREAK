@@ -116,8 +116,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and mission brief describe Aegis Protocol Update 1.3 content', () => {
-  assert.match(gameSource, /AEGIS PROTOCOL UPDATE 1\.3/);
+test('runtime title and mission brief describe Aegis Protocol Update 1.3.1 content', () => {
+  assert.match(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.1/);
   assert.match(gameSource, /RIFT HERALD/);
   assert.match(gameSource, /25%/);
   assert.match(gameSource, /ION STORM/);
@@ -260,4 +260,58 @@ test('Aegis Orbit limits satellites and applies one 1.05-second cooldown per int
   assert.match(gameSource, /Math\.min\(2, pilot\.guardOrbs\)/);
   assert.match(gameSource, /pilot\.guardTimers\[guardIndex\] = 1\.05/);
   assert.match(gameSource, /Rules\.findReadyGuardIntercept/);
+});
+
+
+test('player arena bounds include the full visible canvas while preserving ship radius', () => {
+  assert.deepEqual(Rules.arenaBounds(1280, 720, 15), {
+    minX: 15, maxX: 1265, minY: 15, maxY: 705
+  });
+  assert.match(gameSource, /return Rules\.arenaBounds\(W, H, game\.player\?\.radius \|\| 15\)/);
+});
+
+test('Rift Lancer dash distance is four times the former travel distance and stops at arena edges', () => {
+  assert.ok(Math.abs(620 * 0.28 * 4 - 694.4) < 1e-9);
+  assert.equal(Rules.rayDistanceToBounds(300, 200, 1, 0, 1280, 720, 14, 694.4), 694.4);
+  assert.equal(Rules.rayDistanceToBounds(1200, 200, 1, 0, 1280, 720, 14, 694.4), 66);
+  assert.match(gameSource, /LANCER_DASH_MULTIPLIER = 4/);
+  assert.match(gameSource, /enemy\.dashTimer = enemy\.dashDistance \/ LANCER_DASH_SPEED/);
+});
+
+test('Rift Lancer emits four low-damage cross projectiles once at dash completion', () => {
+  assert.deepEqual(Rules.crossDirections(), [
+    { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 0, y: -1 }
+  ]);
+  assert.match(gameSource, /LANCER_BURST_DAMAGE = 6/);
+  assert.match(gameSource, /LANCER_BURST_RADIUS = 2\.8/);
+  assert.match(gameSource, /fireLancerCrossBurst\(enemy\)/);
+  assert.match(gameSource, /shape: 'cross'/);
+});
+
+test('orbital Rift Siphon beam reaches beyond every edge of the active screen', () => {
+  assert.equal(Rules.fullScreenBeamRange(1280, 720, 1280, 64) > Math.hypot(1280, 720), true);
+  assert.equal(Rules.fullScreenBeamRange(390, 844, 1280, 64), 1280);
+  assert.match(gameSource, /playerNearBeam\(p, enemy, enemy\.siphonAngle, orbitalBeamLength\(\), 24\)/);
+  assert.match(gameSource, /Rules\.fullScreenBeamRange\(W, H, 1280, 64\)/);
+});
+
+test('new XP and reward drops are clamped to the visible arena', () => {
+  assert.match(gameSource, /const safeX = clamp\(x, radius \+ 2, W - radius - 2\)/);
+  assert.match(gameSource, /const safeY = clamp\(y, radius \+ 2, H - radius - 2\)/);
+  assert.match(gameSource, /const minPickupX = pickup\.radius \+ 2/);
+  assert.match(gameSource, /const minPickupY = pickup\.radius \+ 2/);
+});
+
+
+test('adaptive canvas resolution preserves normal detail and caps oversized backing buffers', () => {
+  assert.equal(Rules.renderPixelRatio(1920, 1080, 2, 1.75, 8294400), 1.75);
+  assert.equal(Rules.renderPixelRatio(1280, 720, 1.5, 1.75, 8294400), 1.5);
+  assert.equal(Rules.renderPixelRatio(3840, 2160, 2, 1.75, 8294400), 1);
+  assert.ok(Rules.renderPixelRatio(2560, 1440, 2, 1.75, 8294400) <= 1.5);
+  assert.equal(Rules.renderPixelRatio(0, 1080, 2, 1.75, 8294400), 1);
+  assert.match(gameSource, /Rules\.renderPixelRatio\(W, H, window\.devicePixelRatio \|\| 1, 1\.75, 8294400\)/);
+});
+
+test('particle budget is a strict hard cap', () => {
+  assert.match(gameSource, /if \(game\.particles\.length >= 450\) return/);
 });

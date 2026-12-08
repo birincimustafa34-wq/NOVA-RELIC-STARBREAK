@@ -26,6 +26,13 @@
   let frameAccumulator = 0;
   const FIXED_STEP = 1 / 60;
   const MAX_CATCH_UP_STEPS = 3;
+  const LANCER_DASH_SPEED = 620;
+  const LANCER_DASH_BASE_TIME = 0.28;
+  const LANCER_DASH_MULTIPLIER = 4;
+  const LANCER_DASH_MAX_DISTANCE = LANCER_DASH_SPEED * LANCER_DASH_BASE_TIME * LANCER_DASH_MULTIPLIER;
+  const LANCER_BURST_DAMAGE = 6;
+  const LANCER_BURST_SPEED = 185;
+  const LANCER_BURST_RADIUS = 2.8;
   let screenShake = 0;
   let audioContext = null;
   let touchMode = false;
@@ -105,12 +112,7 @@
   }
 
   function playerBounds() {
-    const compact = touchMode || W < 760;
-    const hudTop = compact ? Math.min(270, H * 0.33) : Math.min(178, H * 0.235);
-    const hudBottom = compact ? Math.min(150, H * 0.18) : Math.min(122, H * 0.16);
-    const minY = Math.min(H - 76, Math.max(54, hudTop + 18));
-    const maxY = Math.max(minY + 36, H - hudBottom - 24);
-    return { minX: 30, maxX: W - 30, minY, maxY };
+    return Rules.arenaBounds(W, H, game.player?.radius || 15);
   }
 
   function resize() {
@@ -118,7 +120,7 @@
     W = Math.max(320, rect.width);
     H = Math.max(320, rect.height);
     touchMode = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || W < 760;
-    DPR = Math.min(window.devicePixelRatio || 1, 1.75);
+    DPR = Rules.renderPixelRatio(W, H, window.devicePixelRatio || 1, 1.75, 8294400);
     canvas.width = Math.round(W * DPR);
     canvas.height = Math.round(H * DPR);
     canvas.style.width = `${W}px`;
@@ -126,7 +128,7 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (game.player) {
       const bounds = playerBounds();
-      game.player.x = clamp(game.player.x, bounds.minX + 4, bounds.maxX - 4);
+      game.player.x = clamp(game.player.x, bounds.minX, bounds.maxX);
       game.player.y = clamp(game.player.y, bounds.minY, bounds.maxY);
     }
     if (!input.mouse.inside) {
@@ -255,7 +257,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Pilot the last salvage frame through a collapsing starway, harvest relic energy, and silence the thing waiting at the rift's heart.</p>
-      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">5 RIFT WAVES</span><span class="tag">OFFLINE READY</span><span class="tag">AEGIS PROTOCOL UPDATE 1.3</span></div>
+      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">5 RIFT WAVES</span><span class="tag">OFFLINE READY</span><span class="tag">AEGIS PROTOCOL UPDATE 1.3.1</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -618,7 +620,10 @@
   }
 
   function spawnPickup(x, y, type = 'xp', amount = 1) {
-    game.pickups.push({ x, y, vx: rand(-28, 28), vy: rand(-28, 28), type, amount, radius: type === 'xp' ? 5 : 9, life: 16, spin: Math.random() * 6.28 });
+    const radius = type === 'xp' ? 5 : 9;
+    const safeX = clamp(x, radius + 2, W - radius - 2);
+    const safeY = clamp(y, radius + 2, H - radius - 2);
+    game.pickups.push({ x: safeX, y: safeY, vx: rand(-28, 28), vy: rand(-28, 28), type, amount, radius, life: 16, spin: Math.random() * 6.28 });
     if (game.pickups.length > 100) game.pickups.shift();
   }
 
@@ -628,8 +633,27 @@
     game.enemyBullets.push(bullet);
   }
 
+  function fireLancerCrossBurst(enemy) {
+    const life = Math.hypot(W, H) / LANCER_BURST_SPEED + 0.2;
+    for (const direction of Rules.crossDirections()) {
+      addEnemyBullet({
+        x: enemy.x, y: enemy.y,
+        vx: direction.x * LANCER_BURST_SPEED,
+        vy: direction.y * LANCER_BURST_SPEED,
+        damage: LANCER_BURST_DAMAGE,
+        radius: LANCER_BURST_RADIUS,
+        life, color: '#9cefff', shape: 'cross'
+      });
+    }
+    addBurst(enemy.x, enemy.y, '#9cefff', 8, 105);
+  }
+
+  function orbitalBeamLength() {
+    return Rules.fullScreenBeamRange(W, H, 1280, 64);
+  }
+
   function addParticle(x, y, color, speed = 140, life = 0.42, size = 2.5) {
-    if (game.particles.length > 450) return;
+    if (game.particles.length >= 450) return;
     const angle = Math.random() * Math.PI * 2;
     const velocity = rand(speed * 0.2, speed);
     game.particles.push({ x, y, vx: Math.cos(angle) * velocity, vy: Math.sin(angle) * velocity, color, life, maxLife: life, size: rand(size * 0.5, size * 1.4) });
@@ -741,8 +765,9 @@
     addBurst(p.x, p.y, '#ff8ca9', 15, 145);
     if (sourceX !== undefined) {
       const v = Rules.normalizeVector(p.x - sourceX, p.y - sourceY);
-      p.x = clamp(p.x + v.x * 12, 24, W - 24);
-      p.y = clamp(p.y + v.y * 12, 24, H - 24);
+      const bounds = playerBounds();
+      p.x = clamp(p.x + v.x * 12, bounds.minX, bounds.maxX);
+      p.y = clamp(p.y + v.y * 12, bounds.minY, bounds.maxY);
     }
     if (p.hp <= 0) endRun(false);
   }
@@ -966,19 +991,41 @@
           else if (dist < 155) { enemy.x -= dir.x * speed * 0.62 * dt; enemy.y -= dir.y * speed * 0.62 * dt; }
           else { enemy.x += -dir.y * speed * 0.28 * dt; enemy.y += dir.x * speed * 0.28 * dt; }
           enemy.lancerTimer -= dt;
-          if (enemy.lancerTimer <= 0) { enemy.lancerState = 'tell'; enemy.tell = 0.82; enemy.lancerTimer = 0.82; enemy.attackAngle = angleTo(enemy, p); }
+          if (enemy.lancerTimer <= 0) {
+            enemy.lancerState = 'tell';
+            enemy.tell = 0.82;
+            enemy.lancerTimer = 0.82;
+            enemy.attackAngle = angleTo(enemy, p);
+            enemy.dashDistance = Rules.rayDistanceToBounds(
+              enemy.x, enemy.y, Math.cos(enemy.attackAngle), Math.sin(enemy.attackAngle),
+              W, H, enemy.radius, LANCER_DASH_MAX_DISTANCE
+            );
+          }
         } else if (enemy.lancerState === 'tell') {
           enemy.tell = Math.max(0, enemy.tell - dt);
           enemy.lancerTimer -= dt;
           if (enemy.lancerTimer <= 0) {
-            enemy.lancerState = 'dash'; enemy.dashTimer = 0.28;
-            enemy.dashVX = Math.cos(enemy.attackAngle) * 620; enemy.dashVY = Math.sin(enemy.attackAngle) * 620;
+            enemy.lancerState = 'dash';
+            enemy.dashTravelled = 0;
+            enemy.dashTimer = enemy.dashDistance / LANCER_DASH_SPEED;
+            enemy.lancerBurstFired = false;
+            enemy.dashVX = Math.cos(enemy.attackAngle) * LANCER_DASH_SPEED;
+            enemy.dashVY = Math.sin(enemy.attackAngle) * LANCER_DASH_SPEED;
           }
         } else if (enemy.lancerState === 'dash') {
-          enemy.x += enemy.dashVX * dt; enemy.y += enemy.dashVY * dt;
-          enemy.dashTimer -= dt;
-          if (enemy.dashTimer <= 0 || enemy.x < -100 || enemy.x > W + 100 || enemy.y < -100 || enemy.y > H + 100) {
-            enemy.lancerState = 'recover'; enemy.lancerTimer = 1.12; enemy.x = clamp(enemy.x, -70, W + 70); enemy.y = clamp(enemy.y, -70, H + 70);
+          const remaining = Math.max(0, enemy.dashDistance - enemy.dashTravelled);
+          const step = Math.min(LANCER_DASH_SPEED * dt, remaining);
+          enemy.x += (enemy.dashVX / LANCER_DASH_SPEED) * step;
+          enemy.y += (enemy.dashVY / LANCER_DASH_SPEED) * step;
+          enemy.dashTravelled += step;
+          enemy.dashTimer = Math.max(0, (enemy.dashDistance - enemy.dashTravelled) / LANCER_DASH_SPEED);
+          if (enemy.dashTimer <= 1e-4) {
+            if (!enemy.lancerBurstFired) {
+              fireLancerCrossBurst(enemy);
+              enemy.lancerBurstFired = true;
+            }
+            enemy.lancerState = 'recover';
+            enemy.lancerTimer = 1.12;
           }
         } else if (enemy.lancerState === 'recover') {
           enemy.lancerTimer -= dt;
@@ -1006,7 +1053,7 @@
           enemy.siphonTimer -= dt;
           enemy.siphonHitTimer -= dt;
           if (enemy.siphonHitTimer <= 0) {
-            if (playerNearBeam(p, enemy, enemy.siphonAngle, 640, 24)) hitPlayer(9, enemy.x, enemy.y);
+            if (playerNearBeam(p, enemy, enemy.siphonAngle, orbitalBeamLength(), 24)) hitPlayer(9, enemy.x, enemy.y);
             enemy.siphonHitTimer = 0.68;
           }
           if (enemy.siphonTimer <= 0) {
@@ -1560,6 +1607,12 @@
       pickup.vy *= Math.pow(0.88, dt * 60);
       pickup.x += pickup.vx * dt;
       pickup.y += pickup.vy * dt;
+      const minPickupX = pickup.radius + 2, maxPickupX = W - pickup.radius - 2;
+      const minPickupY = pickup.radius + 2, maxPickupY = H - pickup.radius - 2;
+      if (pickup.x < minPickupX) { pickup.x = minPickupX; pickup.vx = Math.max(0, pickup.vx); }
+      else if (pickup.x > maxPickupX) { pickup.x = maxPickupX; pickup.vx = Math.min(0, pickup.vx); }
+      if (pickup.y < minPickupY) { pickup.y = minPickupY; pickup.vy = Math.max(0, pickup.vy); }
+      else if (pickup.y > maxPickupY) { pickup.y = maxPickupY; pickup.vy = Math.min(0, pickup.vy); }
       if (d < p.radius + pickup.radius + 4) {
         if (pickup.type === 'xp') {
           gainXP(pickup.amount);
@@ -1860,8 +1913,9 @@
       ctx.save(); ctx.strokeStyle = `rgba(255,192,122,${0.4 + Math.sin(worldClock * 24) * 0.35})`; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.moveTo(enemy.x, enemy.y); ctx.lineTo(enemy.x + Math.cos(enemy.attackAngle) * 360, enemy.y + Math.sin(enemy.attackAngle) * 360); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
     }
     if (enemy.type === 'lancer' && enemy.lancerState === 'tell') {
+      const dashDistance = enemy.dashDistance ?? LANCER_DASH_MAX_DISTANCE;
       ctx.save(); ctx.strokeStyle = `rgba(133,247,255,${0.55 + Math.sin(worldClock * 30) * 0.28})`; ctx.lineWidth = 2.5; ctx.setLineDash([10, 7]);
-      ctx.beginPath(); ctx.moveTo(enemy.x, enemy.y); ctx.lineTo(enemy.x + Math.cos(enemy.attackAngle) * 560, enemy.y + Math.sin(enemy.attackAngle) * 560); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(enemy.x, enemy.y); ctx.lineTo(enemy.x + Math.cos(enemy.attackAngle) * dashDistance, enemy.y + Math.sin(enemy.attackAngle) * dashDistance); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = '#b8fbff'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('CHARGE LOCK', enemy.x, enemy.y - enemy.radius - 13); ctx.restore();
     }
     if (enemy.type === 'lancer' && enemy.lancerState === 'dash') {
@@ -1875,7 +1929,7 @@
       ctx.shadowColor = '#65ffd4'; ctx.shadowBlur = enemy.siphonState === 'tell' ? 8 : 20;
       if (enemy.siphonState === 'tell') ctx.setLineDash([9, 8]);
       ctx.beginPath(); ctx.moveTo(enemy.x, enemy.y);
-      ctx.lineTo(enemy.x + Math.cos(enemy.siphonAngle) * 640, enemy.y + Math.sin(enemy.siphonAngle) * 640);
+      ctx.lineTo(enemy.x + Math.cos(enemy.siphonAngle) * orbitalBeamLength(), enemy.y + Math.sin(enemy.siphonAngle) * orbitalBeamLength());
       ctx.stroke(); ctx.setLineDash([]); ctx.shadowBlur = 0;
       ctx.fillStyle = '#caffef'; ctx.font = '800 9px ui-monospace,monospace'; ctx.textAlign = 'center';
       ctx.fillText(enemy.siphonState === 'tell' ? 'SIPHON LOCK' : 'ENERGY DRAIN // BREAK LINE', enemy.x + Math.cos(enemy.siphonAngle) * 170, enemy.y + Math.sin(enemy.siphonAngle) * 170 - 12);
@@ -1944,9 +1998,28 @@
       ctx.beginPath(); ctx.moveTo(bullet.x - bullet.vx * 0.025, bullet.y - bullet.vy * 0.025); ctx.lineTo(bullet.x, bullet.y); ctx.stroke(); ctx.restore();
     }
     for (const bullet of game.enemyBullets) {
-      glowCircle(bullet.x, bullet.y, bullet.radius * 3.5, hexToRgba(bullet.color || '#ff7eb5', 0.45), 0.18);
-      ctx.fillStyle = bullet.color || '#ff89b7'; ctx.beginPath(); ctx.arc(bullet.x, bullet.y, bullet.radius, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,235,245,.8)'; ctx.lineWidth = 1; ctx.stroke();
+      const color = bullet.color || '#ff89b7';
+      glowCircle(bullet.x, bullet.y, bullet.radius * 3.5, hexToRgba(color, 0.45), 0.18);
+      if (bullet.shape === 'cross') {
+        ctx.save();
+        ctx.translate(bullet.x, bullet.y);
+        ctx.rotate(Math.atan2(bullet.vy, bullet.vx) * 0.35);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.8;
+        ctx.lineCap = 'round';
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 7;
+        const arm = bullet.radius * 1.9;
+        ctx.beginPath();
+        ctx.moveTo(-arm, 0); ctx.lineTo(arm, 0);
+        ctx.moveTo(0, -arm); ctx.lineTo(0, arm);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(bullet.x, bullet.y, bullet.radius, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,235,245,.8)'; ctx.lineWidth = 1; ctx.stroke();
+      }
     }
   }
 

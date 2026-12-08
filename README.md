@@ -1,17 +1,25 @@
-## Aegis Protocol Update 1.3
+## Aegis Protocol Update 1.3.1
 
 - **Aegis Orbit:** a stackable upgrade with up to two rotating satellites that intercept hostile projectiles; each satellite has its own 1.05-second recharge.
 - **Precision Rift Bloom:** safe-arc collision is resolved at the actual swept-ring contact time, interpolating both target movement and opening rotation.
 
 # NOVA//RELIC — STARBREAK
 
-**Aegis Protocol Update 1.3** — a standalone top-down cosmic arena survival roguelite built with HTML5 Canvas and vanilla JavaScript.
+**Aegis Protocol Update 1.3.1** — a standalone top-down cosmic arena survival roguelite built with HTML5 Canvas and vanilla JavaScript.
 
 ## Play online
 
 [Launch NOVA//RELIC — STARBREAK](https://birincimustafa34-wq.github.io/NOVA-RELIC-STARBREAK/)
 
 The game is also playable locally: keep `index.html`, `game-rules.js`, and `game.js` in the same folder, then open `index.html` in a modern browser. No package installation, external library, CDN, account, or runtime network request is required.
+
+## Combat, navigation and rendering efficiency
+
+- **Rift Lancer:** four-times-longer charge dash (up to 694 px), with a matching telegraph and a four-way low-damage cross-bolt burst on arrival.
+- **Rift Siphon:** orbital beam warning and damage reach across the complete active viewport.
+- **Full-arena movement:** the pilot can reach every visible edge; XP and reward drops remain collectible inside the playfield.
+- **Adaptive canvas resolution:** keeps the existing 1.75 DPR quality ceiling while limiting the backing canvas to about 8.3 million pixels on unusually large/high-density viewports. Common 1080p and 720p layouts retain their existing render scale.
+- **Strict particle cap:** prevents the transient particle list from exceeding its 450-item budget.
 
 ## Rift Cascade Update 1.2
 

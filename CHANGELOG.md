@@ -1,5 +1,19 @@
 # Changelog
 
+## Combat and navigation refinements
+
+- **Rift Lancer:** charge telegraph matches a four-times-longer dash (up to 694 px), clipped to the arena edge; the dash ends with a four-way cross-bolt burst (6 damage per bolt).
+- **Rift Siphon:** orbital beam range covers the full active viewport, including its warning and damage check.
+- **Pilot movement and loot:** the ship can reach all visible edges; reward drops remain inside the arena for collection.
+
+## 1.3.1 — Performance and combat refinement
+
+- Extended Rift Lancer's telegraphed dash to up to four times its previous travel distance and added a four-way low-damage burst.
+- Extended Rift Siphon's warning and active beam to full-viewport range.
+- Opened the pilot's movement bounds to the full visible arena and kept loot inside the screen.
+- Added a pixel-budgeted device-pixel ratio for very large canvases without changing common 720p/1080p render scales.
+- Enforced the 450-particle hard cap exactly.
+
 ## 1.3 — Aegis Protocol Update
 
 - Hardened Rift Bloom with exact swept contact-time evaluation, a single per-event target registry and consistent large-target handling.
