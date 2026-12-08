@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.0 — Ascension Campaign
+
+- Expanded the run to 25 stages, split into five sectors, with ten boss fights: mid-bosses at 3/8/13/18/23 and major bosses at 5/10/15/20/25.
+- Every boss victory grants two distinct upgrade selections without advancing the player level; the Stage 25 reward sequence completes the campaign.
+- Added five mid-boss identities: Rift Herald, Fracture Colossus, Rift Lancer Prime, Echo Stalker and Prism Reaver.
+- Added major boss identities and combat patterns: Rift Warden, Gravity Sovereign, Ion Hydra, Void Cartographer and Starbreaker Prime.
+- Added the splitting Fracture Colossus phase: two faster bouncing fragments, each with its own health and damaging particle trails.
+- Added predictive Snipers, evasive Flankers and edge-ricocheting enemies with short-lived damage trails. Lancer dash contact has a 10% chance to stun for one second.
+- Added stage-relative growth for all enemy archetypes: +3.5% health and +2% damage per stage, +1.5% speed at each sector boundary, and +1.2% XP reward per stage.
+- Increased Magnet Field to +8 percentage points per stack (maximum five stacks).
+- Added Critical Sequence (90% / 95% / 100% chance on every third shot across ranks 1–3; rank 4 adds 1.2× damage to every second shot), Longshot Coils and the six-bolt homing Prismatic Pyre.
+- Extended standard projectile travel range and retained the existing Canvas rendering style and bounded entity/effect budgets.
+
 ## 1.3.2 — Magnet, ranked hostiles and rendering efficiency
 
 - Added a five-stack Magnet Field; each stack adds 5% magnetic strength and gently draws every salvage pickup across the arena, extending distant drops' lifetime while they travel.

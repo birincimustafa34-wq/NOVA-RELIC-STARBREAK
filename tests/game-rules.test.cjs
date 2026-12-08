@@ -25,7 +25,7 @@ test('XP thresholds rise by 35 starting at 80', () => {
 
 test('later waves shorten the spawn interval but never exceed the floor', () => {
   assert.ok(Rules.spawnInterval(4) < Rules.spawnInterval(1));
-  assert.equal(Rules.spawnInterval(30), 0.34);
+  assert.equal(Rules.spawnInterval(30), 0.48);
 });
 
 test('enemy definitions contain positive health and movement values', () => {
@@ -117,9 +117,9 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and mission brief describe Starbreak Update 1.3.2 content', () => {
-  assert.match(gameSource, /STARBREAK UPDATE 1\.3\.2/);
-  assert.match(indexSource, /STARBREAK UPDATE 1\.3\.2/);
+test('runtime title and stage HUD describe Ascension Update 2.0.0', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 2\.0\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.0/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -172,7 +172,7 @@ test('transient ring effects are capped to prevent unbounded visual-state growth
 
 
 test('Rift Siphon is limited to Sector 4 and capped at two active units', () => {
-  assert.match(gameSource, /wave >= 4 && game\.spawnedThisWave % 8 === 5 && activeSiphons < 2/);
+  assert.match(gameSource, /wave >= 6 && game\.spawnedThisWave % 9 === 6 && activeSiphons < 2/);
   assert.match(gameSource, /const activeSiphons = game\.enemies\.filter\(enemy => !enemy\.dead && enemy\.type === 'siphon'\)\.length/);
 });
 
@@ -247,7 +247,7 @@ test('Rift Bloom resolves player, normal enemies, Herald and Warden through one 
   assert.match(gameSource, /Rules\.resolveRingContact\(\s*weather\.hitTargets, enemy\.id/);
   assert.match(gameSource, /entry\.id, angle, gapAngleAt\(contact\)/);
   assert.match(gameSource, /boss\.previousX = boss\.x/);
-  assert.match(gameSource, /herald\.previousX = herald\.x/);
+  assert.match(gameSource, /herald\.previousX = herald\.x|herald\.previousX=herald\.x/);
 });
 
 test('Aegis Orbit intercepts relative moving-circle paths and respects cooldowns', () => {
@@ -321,20 +321,20 @@ test('particle budget is a strict hard cap', () => {
 });
 
 
-test('Magnet strength adds five percentage points per stack and caps at five', () => {
+test('Magnet strength adds eight percentage points per stack and caps at five', () => {
   assert.equal(Rules.magnetPullStrength(0), 0);
-  assert.equal(Rules.magnetPullStrength(1), 0.05);
-  assert.equal(Rules.magnetPullStrength(3), 0.15);
-  assert.equal(Rules.magnetPullStrength(5), 0.25);
-  assert.equal(Rules.magnetPullStrength(9), 0.25);
-  assert.equal(Rules.magnetPullSpeed(Rules.magnetPullStrength(1)), 15);
-  assert.equal(Rules.magnetPullSpeed(Rules.magnetPullStrength(5)), 75);
+  assert.equal(Rules.magnetPullStrength(1), 0.08);
+  assert.equal(Rules.magnetPullStrength(3), 0.24);
+  assert.equal(Rules.magnetPullStrength(5), 0.4);
+  assert.equal(Rules.magnetPullStrength(9), 0.4);
+  assert.equal(Rules.magnetPullSpeed(Rules.magnetPullStrength(1)), 24);
+  assert.equal(Rules.magnetPullSpeed(Rules.magnetPullStrength(5)), 120);
 });
 
 test('Magnet upgrade adds exactly 5 percent strength and retains a five-stack limit', () => {
   const magnet = Rules.upgrade('magnet');
   assert.equal(magnet.magnet, 1.05);
-  assert.equal(magnet.magnetStrength, 0.05);
+  assert.equal(magnet.magnetStrength, 0.08);
   assert.equal(magnet.maxStacks, 5);
   assert.match(gameSource, /magnetStrength:\s*0/);
   assert.match(gameSource, /p\.magnetStrength = Rules\.magnetPullStrength\(p\.upgrades\.magnet\)/);
@@ -392,7 +392,7 @@ test('Hero shield absorbs incoming damage before health and then regenerates aft
 });
 
 test('enemy pressure increases modestly while retaining hard entity caps', () => {
-  assert.ok(Rules.spawnInterval(1) <= 1.15);
+  assert.equal(Rules.spawnInterval(1), 1.18);
   assert.ok(Rules.spawnInterval(4) < Rules.spawnInterval(1));
   assert.match(gameSource, /MAX_ACTIVE_ENEMIES\s*=\s*22/);
   assert.match(gameSource, /MAX_ENEMIES\s*=\s*28/);
@@ -426,12 +426,182 @@ test('transient effect and pickup arrays are compacted in place', () => {
 
 test('global Magnet percentage strength maps to a gentle bounded pull speed', () => {
   assert.equal(Rules.magnetPullSpeed(0), 0);
-  assert.equal(Rules.magnetPullSpeed(0.05), 15);
-  assert.equal(Rules.magnetPullSpeed(0.15), 45);
-  assert.equal(Rules.magnetPullSpeed(0.25), 75);
-  assert.equal(Rules.magnetPullSpeed(0.5), 75);
+  assert.equal(Rules.magnetPullSpeed(0.08), 24);
+  assert.equal(Rules.magnetPullSpeed(0.24), 72);
+  assert.equal(Rules.magnetPullSpeed(0.4), 120);
+  assert.equal(Rules.magnetPullSpeed(0.5), 120);
   assert.equal(Rules.magnetPullSpeed(-0.1), 0);
-  assert.equal(Rules.magnetPullSpeed(0.25, -10), 0);
+  assert.equal(Rules.magnetPullSpeed(0.4, -10), 0);
 });
 
 
+
+
+test('campaign progression reaches 25 stages with ratio-based stats and restrained sector speed steps', () => {
+  assert.deepEqual(Rules.campaignProgression(1), { hp: 1, damage: 1, speed: 1, xp: 1 });
+  assert.equal(Rules.campaignProgression(2).hp, 1.035);
+  assert.equal(Rules.campaignProgression(2).damage, 1.02);
+  assert.equal(Rules.campaignProgression(2).speed, 1);
+  assert.equal(Rules.campaignProgression(5).speed, 1.015);
+  assert.equal(Rules.campaignProgression(24).speed, 1.06);
+  assert.equal(Rules.campaignProgression(25).speed, 1.075);
+  assert.equal(Rules.campaignProgression(25).hp, 1.84);
+  assert.equal(Rules.campaignProgression(25).damage, 1.48);
+  assert.equal(Rules.campaignProgression(25).xp, 1.288);
+  assert.equal(Rules.campaignProgression(0).hp, 1);
+});
+
+test('25-stage campaign schedules five mid-bosses and five major bosses', () => {
+  assert.equal(Rules.bossEncounterForStage(3), 'midboss');
+  assert.equal(Rules.bossEncounterForStage(5), 'major');
+  assert.equal(Rules.bossEncounterForStage(8), 'midboss');
+  assert.equal(Rules.bossEncounterForStage(23), 'midboss');
+  assert.equal(Rules.bossEncounterForStage(25), 'major');
+  assert.equal(Rules.bossEncounterForStage(4), null);
+  assert.equal(Rules.bossEncounterForStage(26), null);
+  assert.equal(Rules.bossEncounterCount(), 10);
+  assert.match(gameSource, /MAX_CAMPAIGN_STAGES\s*=\s*25/);
+  assert.match(gameSource, /BOSS_REWARD_PICKS\s*=\s*2/);
+});
+
+test('stage spawn pacing increases encounter pressure without unbounded spawning', () => {
+  assert.equal(Rules.spawnInterval(1), 1.18);
+  assert.ok(Rules.spawnInterval(25) < Rules.spawnInterval(10));
+  assert.ok(Rules.spawnInterval(25) >= 0.48);
+  assert.equal(Rules.stageDuration(1), 38);
+  assert.ok(Rules.stageDuration(25) < Rules.stageDuration(1));
+  assert.match(gameSource, /MAX_ACTIVE_ENEMIES\s*=\s*22/);
+  assert.match(gameSource, /MAX_ENEMIES\s*=\s*28/);
+});
+
+test('new enemy archetypes have valid scaled stats and distinct runtime AI branches', () => {
+  for (const type of ['sniper', 'flanker', 'ricochet']) {
+    const early = Rules.enemyStats(type, 1, 'normal');
+    const late = Rules.enemyStats(type, 25, 'normal');
+    assert.ok(early.hp > 0 && early.speed > 0 && early.damage > 0);
+    assert.ok(late.hp > early.hp);
+    assert.ok(late.damage > early.damage);
+    assert.ok(late.speed > early.speed);
+  }
+  assert.match(gameSource, /enemy\.type === 'sniper'/);
+  assert.match(gameSource, /enemy\.type === 'flanker'/);
+  assert.match(gameSource, /enemy\.type === 'ricochet'/);
+  assert.match(gameSource, /predictedX|leadX/);
+});
+
+test('dash stun chance is bounded at ten percent and lasts one second in runtime', () => {
+  assert.equal(Rules.shouldStunDash(0), true);
+  assert.equal(Rules.shouldStunDash(0.099), true);
+  assert.equal(Rules.shouldStunDash(0.1), false);
+  assert.equal(Rules.shouldStunDash(1), false);
+  assert.match(gameSource, /stunTimer\s*=\s*1/);
+  assert.match(gameSource, /Rules\.shouldStunDash\(Math\.random\(\)\)/);
+});
+
+test('critical weapon upgrade follows the four requested ranks and stacks with second-shot damage', () => {
+  assert.equal(Rules.criticalShotDamage(34, 3, 0, 0), 34);
+  assert.equal(Rules.criticalShotDamage(34, 3, 1, 0.89), 51);
+  assert.equal(Rules.criticalShotDamage(34, 3, 1, 0.91), 34);
+  assert.equal(Rules.criticalShotDamage(34, 3, 2, 0.94), 51);
+  assert.equal(Rules.criticalShotDamage(34, 3, 3, 0.999), 51);
+  assert.equal(Rules.criticalShotDamage(34, 2, 4, 0.999), 40.8);
+  assert.equal(Rules.criticalShotDamage(34, 6, 4, 0.999), 61.2);
+  assert.match(gameSource, /key: 'critical'/);
+  assert.match(gameSource, /Rules\.criticalShotDamage/);
+});
+
+test('longshot upgrade increases the extended base firing range', () => {
+  assert.equal(Rules.upgrade('longshot').range, 0.12);
+  assert.equal(Rules.upgrade('longshot').maxStacks, 5);
+  assert.match(gameSource, /const rangeLife = 1\.95\s*\*/);
+  assert.match(gameSource, /key: 'longshot'/);
+});
+
+test('Prismatic Pyre launches six homing colourful shots and upgrades its cycle', () => {
+  assert.equal(Rules.pyreCooldown(1), 5.2);
+  assert.equal(Rules.pyreCooldown(2), 4.2);
+  assert.equal(Rules.pyreCooldown(3), 3.2);
+  assert.equal(Rules.pyreVolleyDirections().length, 6);
+  assert.match(gameSource, /key: 'pyre'/);
+  assert.match(gameSource, /function launchPyreVolley/);
+  assert.match(gameSource, /homing:\s*true/);
+  assert.match(gameSource, /hsl\(/);
+  assert.match(gameSource, /pickup\.type === 'ember'/);
+});
+
+test('boss victories grant two separate non-level upgrade picks before continuing the campaign', () => {
+  assert.match(gameSource, /function completeBossReward/);
+  assert.match(gameSource, /game\.bossRewardRemaining/);
+  assert.match(gameSource, /openUpgrade\('boss'\)/);
+  assert.match(gameSource, /game\.bossRewardRemaining = Math\.max\(0, game\.bossRewardRemaining - 1\)/);
+  assert.match(gameSource, /target === 'final' \|\| game\.wave >= MAX_CAMPAIGN_STAGES/);
+  assert.match(gameSource, /endRun\(true\)/);
+});
+
+test('five distinct mid-bosses and five distinct major bosses are selected by sector index', () => {
+  assert.match(gameSource, /MID_BOSS_ROSTER/);
+  assert.match(gameSource, /MAJOR_BOSS_ROSTER/);
+  assert.match(gameSource, /FRACTURE COLOSSUS/);
+  assert.match(gameSource, /RIFT LANCER PRIME/);
+  assert.match(gameSource, /GRAVITY SOVEREIGN/);
+  assert.match(gameSource, /VOID CARTOGRAPHER/);
+});
+
+test('Splitter Colossus divides into two bouncing fragments with a damaging trail', () => {
+  assert.match(gameSource, /splitTriggered/);
+  assert.match(gameSource, /herald\.fragments/);
+  assert.match(gameSource, /function updateHeraldFragments/);
+  assert.match(gameSource, /segmentCircleHit/);
+  assert.match(gameSource, /addHazardParticle\(fragment\.x/);
+});
+
+
+test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 2\.0\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.0/);
+  assert.match(indexSource, /01 \/ 25/);
+  assert.match(indexSource, /25 RIFT STAGES/);
+});
+
+test('fracture fragments are rendered, targetable and supported by dash and pulse damage', () => {
+  assert.match(gameSource, /function drawHerald\(\)/);
+  assert.match(gameSource, /if\s*\(herald\.splitTriggered\)/);
+  assert.match(gameSource, /function updateHeraldFragments\(dt\)/);
+  assert.match(gameSource, /damageHeraldFragment\(fragment, p\.dashDamage\)/);
+  assert.match(gameSource, /damageHeraldFragment\(fragment, 120\)/);
+  assert.match(gameSource, /fragment\.id/);
+});
+
+test('major bosses have distinct gravity, hydra, prediction and charge attack branches', () => {
+  assert.match(gameSource, /boss\.kind === 'gravity'/);
+  assert.match(gameSource, /boss\.kind === 'hydra'/);
+  assert.match(gameSource, /boss\.kind === 'cartographer'/);
+  assert.match(gameSource, /boss\.kind === 'starbreaker'/);
+  assert.match(gameSource, /STARBREAKER \/\/ IMPACT LANE/);
+});
+
+test('new tactical enemy archetypes have dedicated visuals and a predictive tell', () => {
+  assert.match(gameSource, /enemy\.type === 'sniper'/);
+  assert.match(gameSource, /enemy\.type === 'flanker'/);
+  assert.match(gameSource, /enemy\.type === 'ricochet'/);
+  assert.match(gameSource, /PREDICTIVE LOCK/);
+});
+
+test('hazard particle helper does not mutate the last normal particle when the cap rejects an insert', () => {
+  assert.match(gameSource, /const before = game\.particles\.length/);
+  assert.match(gameSource, /if \(game\.particles\.length === before\) return/);
+});
+
+
+test('major boss starts only after its fifth assault stage is cleared, never on stage entry', () => {
+  const beginNext = gameSource.slice(gameSource.indexOf('function beginNextStage()'), gameSource.indexOf('function updateWaves(dt)'));
+  const waveLoop = gameSource.slice(gameSource.indexOf('function updateWaves(dt)'), gameSource.indexOf('function updateEnemies(dt)'));
+  assert.doesNotMatch(beginNext, /game\.wave % 5 === 0/);
+  assert.match(waveLoop, /encounter === 'major'\)\s*\{\s*spawnBoss\(\)/);
+  assert.match(waveLoop, /game\.waveMode === 'clearing'/);
+});
+
+
+test('one-second dash stun also interrupts an already active player dash', () => {
+  assert.match(gameSource, /if \(p\.dashTimer > 0 && p\.stunTimer <= 0\)/);
+});

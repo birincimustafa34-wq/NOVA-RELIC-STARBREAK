@@ -1,14 +1,25 @@
-## Starbreak Update 1.3.2
+## NOVA//RELIC — STARBREAK 2.0.0: ASCENSION CAMPAIGN
 
-- **Magnet Field:** up to five selections; each adds 5 percentage points of global salvage attraction, gently drawing every pickup type across the arena
-- **Elite hostiles:** uncommon orange ranks with increased health, speed and contact damage
-- **Hero hostiles:** rare violet ranks with a regenerating personal shield and stronger combat stats
-- **Encounter pressure:** active enemy budget raised from 20 to 22; spawn interval modestly tightened while all entity caps remain bounded
-- **Graphics efficiency:** cached 256×256 glow sprites (48-entry LRU cap) replace repeated radial-gradient construction; transient pickup/effect arrays compact in place
+**A 25-stage cosmic campaign with ten boss encounters.** Five mid-bosses and five sector-ending bosses now guard the route to the final stage.
+
+### 2.0.0 campaign systems
+- **25-stage progression:** five sectors; mid-bosses at stages 3, 8, 13, 18 and 23, with major bosses at stages 5, 10, 15, 20 and 25.
+- **Boss relic rewards:** every boss victory grants two separate upgrade picks without directly increasing the player level.
+- **Adaptive enemy growth:** each archetype's base health grows 3.5% per stage, damage 2% per stage, speed 1.5% at each five-stage boundary, and XP reward 1.2% per stage. Elite and Hero ranks inherit the same stage scaling.
+- **Tactical hostiles:** predictive Snipers, orbiting Flankers and fast Ricochet units with short-lived damaging trails. Lancer dash hits have a 10% chance to stun for one second.
+- **Weapon upgrades:** Magnet Field adds 8 percentage points per stack (up to 40%); Critical Sequence improves every third shot across four ranks; Longshot extends projectile travel; Prismatic Pyre fires six colourful homing bolts.
+- **Visual continuity:** the existing Canvas starfield, background nebulae and glow effects are retained; enemy counts, bullets and particles remain bounded.
+
+## 1.3.2 — Magnet, Elite/Hero and rendering refinements
+
+- The original 1.3.2 Magnet Field added 5% per stack; Ascension 2.0.0 raises that to 8% per stack, up to 40%.
+- Elite enemies have stronger health, speed and contact damage.
+- Hero enemies have a regenerating personal shield and stronger combat stats.
+- Rendering reuses bounded 256×256 glow sprites and compacts transient arrays in place.
 
 # NOVA//RELIC — STARBREAK
 
-**Starbreak Update 1.3.2** — a standalone top-down cosmic arena survival roguelite built with HTML5 Canvas and vanilla JavaScript.
+**Ascension Campaign 2.0.0** — a standalone top-down cosmic arena survival roguelite built with HTML5 Canvas and vanilla JavaScript.
 
 ## Play online
 
