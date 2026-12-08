@@ -600,3 +600,8 @@ test('major boss starts only after its fifth assault stage is cleared, never on 
   assert.match(waveLoop, /encounter === 'major'\)\s*\{\s*spawnBoss\(\)/);
   assert.match(waveLoop, /game\.waveMode === 'clearing'/);
 });
+
+
+test('one-second dash stun also interrupts an already active player dash', () => {
+  assert.match(gameSource, /if \(p\.dashTimer > 0 && p\.stunTimer <= 0\)/);
+});

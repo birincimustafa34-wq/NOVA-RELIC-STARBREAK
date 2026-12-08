@@ -1084,7 +1084,7 @@
     p.previousY = previousY;
     const move = p.stunTimer > 0 ? { x: 0, y: 0 } : getMoveVector();
     if (move.x || move.y) p.lastMove = move;
-    if (p.dashTimer > 0) {
+    if (p.dashTimer > 0 && p.stunTimer <= 0) {
       p.x += p.dashVector.x * 780 * dt;
       p.y += p.dashVector.y * 780 * dt;
       for (let i = 0; i < 2; i++) addParticle(p.x - p.dashVector.x * 12, p.y - p.dashVector.y * 12, '#7cecff', 55, 0.18, 2);
