@@ -147,6 +147,28 @@
     }));
   }
 
+  function canChooseUpgrade(phase, selectionLocked, key, options) {
+    return phase === 'upgrade' &&
+      selectionLocked !== true &&
+      typeof key === 'string' &&
+      key.length > 0 &&
+      Array.isArray(options) &&
+      options.some(option => option && option.key === key);
+  }
+
+  function isPyreTriggerPickup(type) {
+    return type === 'repair' || type === 'overdrive' || type === 'shield';
+  }
+
+  function standardProjectileLife(longshotStacks = 0) {
+    const stacks = Math.min(5, Math.max(0, Math.floor(Number.isFinite(longshotStacks) ? longshotStacks : 0)));
+    return Number((2.45 * (1 + stacks * 0.12)).toFixed(3));
+  }
+
+  function pyreProjectileProfile() {
+    return { life: 3.4, homingTurnRate: 2.6, trailInterval: 0.045 };
+  }
+
   function enemyRankForSpawn(wave, spawnIndex, activeEliteCount = 0, activeHeroCount = 0) {
     if (![wave, spawnIndex, activeEliteCount, activeHeroCount].every(Number.isFinite)) return 'normal';
     if (wave >= 4 && spawnIndex >= 0 && Math.floor(spawnIndex) % 11 === 8 && activeHeroCount < 1) return 'hero';
@@ -363,6 +385,10 @@
     criticalShotDamage,
     pyreCooldown,
     pyreVolleyDirections,
+    canChooseUpgrade,
+    isPyreTriggerPickup,
+    standardProjectileLife,
+    pyreProjectileProfile,
     enemyRankForSpawn,
     absorbHeroShield,
     regenerateHeroShield,
