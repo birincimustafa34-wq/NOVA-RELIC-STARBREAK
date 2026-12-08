@@ -591,3 +591,12 @@ test('hazard particle helper does not mutate the last normal particle when the c
   assert.match(gameSource, /const before = game\.particles\.length/);
   assert.match(gameSource, /if \(game\.particles\.length === before\) return/);
 });
+
+
+test('major boss starts only after its fifth assault stage is cleared, never on stage entry', () => {
+  const beginNext = gameSource.slice(gameSource.indexOf('function beginNextStage()'), gameSource.indexOf('function updateWaves(dt)'));
+  const waveLoop = gameSource.slice(gameSource.indexOf('function updateWaves(dt)'), gameSource.indexOf('function updateEnemies(dt)'));
+  assert.doesNotMatch(beginNext, /game\.wave % 5 === 0/);
+  assert.match(waveLoop, /encounter === 'major'\)\s*\{\s*spawnBoss\(\)/);
+  assert.match(waveLoop, /game\.waveMode === 'clearing'/);
+});

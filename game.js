@@ -1153,12 +1153,8 @@
     game.spawnedThisWave = 0;
     game.spawnTimer = 0.9;
     game.waveTimer = Rules.stageDuration(game.wave);
-    if (game.wave % 5 === 0) {
-      spawnBoss();
-    } else {
-      game.waveMode = 'assault';
-      showToast(`RIFT STAGE ${String(game.wave).padStart(2, '0')} / ${MAX_CAMPAIGN_STAGES} · PRESSURE RISING`);
-    }
+    game.waveMode = 'assault';
+    showToast(`RIFT STAGE ${String(game.wave).padStart(2, '0')} / ${MAX_CAMPAIGN_STAGES} · PRESSURE RISING`);
     updateHUD(true);
   }
 
@@ -1182,6 +1178,8 @@
         const encounter = Rules.bossEncounterForStage(game.wave);
         if (encounter === 'midboss') {
           spawnHerald();
+        } else if (encounter === 'major') {
+          spawnBoss();
         } else {
           game.waveMode = 'breather';
           game.breather = 3.5;
