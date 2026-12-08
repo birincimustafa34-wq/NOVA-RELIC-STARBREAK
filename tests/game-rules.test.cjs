@@ -333,7 +333,7 @@ test('Magnet upgrade adds exactly 5 percent strength and retains a five-stack li
   assert.equal(magnet.magnetStrength, 0.05);
   assert.equal(magnet.maxStacks, 5);
   assert.match(gameSource, /magnetStrength:\s*0/);
-  assert.match(gameSource, /magnetStrength\s*=\s*Math\.min\(0\.25,\s*p\.magnetStrength\s*\+\s*effect\.magnetStrength\)/);
+  assert.match(gameSource, /p\.magnetStrength = Rules\.magnetPullStrength\(p\.upgrades\.magnet\)/);
 });
 
 test('global Magnet field attracts only XP from every distance at a gentle acceleration', () => {
