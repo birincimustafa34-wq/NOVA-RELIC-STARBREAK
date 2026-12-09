@@ -604,6 +604,10 @@ test('Pyre rendering uses cached high-resolution firebolt and ember sprites inst
 });
 
 test('fire particles are recycled through a bounded pool rather than continuously allocating objects', () => {
+  const effectsDraw = gameSource.slice(
+    gameSource.indexOf('function drawEffects('),
+    gameSource.indexOf('function draw(frameDt)')
+  );
   assert.ok(gameSource.includes('fireParticlePool: []'));
   assert.ok(gameSource.includes('fireParticlePool.pop()'));
   assert.ok(gameSource.includes('fireParticlePool.push(particle)'));
