@@ -2534,7 +2534,8 @@
     ctx.globalCompositeOperation = 'lighter';
     ctx.translate(bullet.x, bullet.y);
     ctx.rotate(Math.atan2(bullet.vy, bullet.vx));
-    ctx.drawImage(sprite, -48 * pulse, -24 * pulse, 96 * pulse, 48 * pulse);
+    const scale = 0.45 * pulse;
+    ctx.drawImage(sprite, -83 * scale, -32 * scale, FIRE_SPRITE_WIDTH * scale, FIRE_SPRITE_HEIGHT * scale);
     ctx.restore();
   }
 
