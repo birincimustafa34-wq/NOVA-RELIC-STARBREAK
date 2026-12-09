@@ -548,6 +548,7 @@ test('Prismatic Pyre adds 8% damage per rank only after reaching the 15 second c
   assert.equal(Rules.pyreDamageMultiplier(7), 1.24);
   assert.equal(Rules.pyreDamageMultiplier(8), 1.32);
   assert.equal(Rules.pyreDamageMultiplier(99), 1.32);
+  assert.ok(gameSource.includes('damage: p.bulletDamage * Rules.pyreDamageMultiplier(p.upgrades.pyre || 0)'));
 });
 
 test('Pyre upgrade descriptions show the current cooldown or exact damage bonus and next step', () => {
@@ -607,6 +608,11 @@ test('fire particles are recycled through a bounded pool rather than continuousl
   assert.ok(gameSource.includes('fireParticlePool.pop()'));
   assert.ok(gameSource.includes('fireParticlePool.push(particle)'));
   assert.ok(gameSource.includes('MAX_FIRE_PARTICLE_POOL'));
+  const fireBranchStart = effectsDraw.indexOf('if (particle.fire)');
+  const fireBranchEnd = effectsDraw.indexOf('} else {', fireBranchStart);
+  const fireParticleDraw = effectsDraw.slice(fireBranchStart, fireBranchEnd);
+  assert.doesNotMatch(fireParticleDraw, /createLinearGradient|createRadialGradient|shadowBlur/);
+  assert.ok(gameSource.includes('Rules.pyreUpgradeDescription(game.player.upgrades.pyre || 0)'));
 });
 
 test('boss victories grant two separate non-level upgrade picks before continuing the campaign', () => {
