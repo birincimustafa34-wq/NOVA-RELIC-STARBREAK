@@ -135,9 +135,37 @@
     return Number((baseDamage * (heavyShot ? 1.5 : 1) * (everySecond ? 1.2 : 1)).toFixed(2));
   }
 
+  const PYRE_MAX_STACKS = 8;
+
+  function pyreRank(stacks) {
+    return Math.min(PYRE_MAX_STACKS, Math.max(0, Math.floor(Number.isFinite(stacks) ? stacks : 0)));
+  }
+
+  function pyreMaxStacks() {
+    return PYRE_MAX_STACKS;
+  }
+
   function pyreCooldown(stacks) {
-    const rank = Math.min(3, Math.max(0, Math.floor(Number.isFinite(stacks) ? stacks : 0)));
-    return [6.2, 5.2, 4.2, 3.2][rank];
+    const rank = pyreRank(stacks);
+    if (rank <= 1) return 40;
+    if (rank === 2) return 30;
+    if (rank === 3) return 20;
+    return 15;
+  }
+
+  function pyreDamageMultiplier(stacks) {
+    const bonusRanks = Math.max(0, Math.min(4, pyreRank(stacks) - 4));
+    return Number((1 + bonusRanks * 0.08).toFixed(2));
+  }
+
+  function pyreUpgradeDescription(stacks) {
+    const rank = pyreRank(stacks);
+    if (rank === 0) return 'First salvo after 40s. Next rank: 30s cooldown.';
+    if (rank < 4) return `Current cooldown: ${pyreCooldown(rank)}s. Next rank: ${pyreCooldown(rank + 1)}s cooldown.`;
+    const currentBonus = Math.round((pyreDamageMultiplier(rank) - 1) * 100);
+    if (rank >= PYRE_MAX_STACKS) return `MAX RANK · 15s cooldown · +${currentBonus}% damage.`;
+    const nextBonus = Math.round((pyreDamageMultiplier(rank + 1) - 1) * 100);
+    return `Current cooldown: 15s · Current damage bonus: +${currentBonus}% damage · Next rank: +${nextBonus}% damage.`;
   }
 
   function pyreVolleyDirections() {
@@ -384,6 +412,9 @@
     shouldStunDash,
     criticalShotDamage,
     pyreCooldown,
+    pyreMaxStacks,
+    pyreDamageMultiplier,
+    pyreUpgradeDescription,
     pyreVolleyDirections,
     canChooseUpgrade,
     isPyreTriggerPickup,

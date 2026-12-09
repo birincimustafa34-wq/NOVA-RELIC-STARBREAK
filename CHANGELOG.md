@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0.2 — Prismatic Pyre Cooldown & Performance
+
+- Rebalanced Pyre ranks: 40s, 30s, 20s and 15s automatic volley intervals across the first four ranks.
+- After the 15s cap, each additional rank adds +8% firebolt damage, up to +32% at rank 8.
+- Upgrade cards and integration toasts expose the live cooldown/damage progression and the next rank.
+- Pickup-triggered volleys are independent extras and do not reset the periodic cooldown.
+- Cached 128×64 firebolt sprites and 40×40 ember sprites in 24 hue steps; removed per-projectile/per-ember gradient and shadow generation from the frame draw loop.
+- Recycled fire particle objects through a bounded pool of 180 entries to reduce CPU allocation and garbage collection.
+- Preserved the existing flame shape, layered tongues, glow, hue animation, 45ms trail emission and projectile size.
+
+
 ## 2.0.1 — Reward Stability & Prismatic Pyre
 
 - Hardened level and boss reward selection against rapid double input, stale card events and repeated keyboard shortcuts; added a short guard between the two boss reward picks.

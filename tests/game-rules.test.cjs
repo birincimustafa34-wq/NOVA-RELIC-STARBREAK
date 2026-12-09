@@ -118,8 +118,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 2.0.0', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.1/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.1/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.2/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.2/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -415,14 +415,16 @@ test('glow rendering uses a bounded reusable sprite cache without dropping scene
   assert.match(gameSource, /for \(const star of stars\)/);
 });
 
-test('transient effect and pickup arrays are compacted in place', () => {
-  assert.match(gameSource, /function compactLifetimeArray\(items\)/);
-  assert.match(gameSource, /compactLifetimeArray\(game\.particles\)/);
-  assert.match(gameSource, /compactLifetimeArray\(game\.pickups\)/);
-  assert.match(gameSource, /compactLifetimeArray\(game\.rings\)/);
-  assert.match(gameSource, /compactLifetimeArray\(game\.floaters\)/);
+test('transient arrays are compacted in place and expired fire particles return to a bounded pool', () => {
+  assert.ok(gameSource.includes('function compactLifetimeArray(items)'));
+  assert.ok(gameSource.includes('let particleWrite = 0;'));
+  assert.ok(gameSource.includes('game.particles[particleWrite++] = particle;'));
+  assert.ok(gameSource.includes('game.particles.length = particleWrite;'));
+  assert.ok(gameSource.includes('game.fireParticlePool.push(particle)'));
+  assert.ok(gameSource.includes('compactLifetimeArray(game.pickups)'));
+  assert.ok(gameSource.includes('compactLifetimeArray(game.rings)'));
+  assert.ok(gameSource.includes('compactLifetimeArray(game.floaters)'));
 });
-
 
 test('global Magnet percentage strength maps to a gentle bounded pull speed', () => {
   assert.equal(Rules.magnetPullSpeed(0), 0);
@@ -517,16 +519,104 @@ test('longshot upgrade increases the extended base firing range', () => {
   assert.match(gameSource, /key: 'longshot'/);
 });
 
-test('Prismatic Pyre launches six homing colourful shots and upgrades its cycle', () => {
-  assert.equal(Rules.pyreCooldown(1), 5.2);
-  assert.equal(Rules.pyreCooldown(2), 4.2);
-  assert.equal(Rules.pyreCooldown(3), 3.2);
+
+test('Prismatic Pyre has a 40 / 30 / 20 / 15 second cooldown progression and then caps at 15 seconds', () => {
+  assert.equal(Rules.pyreMaxStacks(), 8);
+  assert.equal(Rules.pyreCooldown(0), 40);
+  assert.equal(Rules.pyreCooldown(1), 40);
+  assert.equal(Rules.pyreCooldown(2), 30);
+  assert.equal(Rules.pyreCooldown(3), 20);
+  assert.equal(Rules.pyreCooldown(4), 15);
+  assert.equal(Rules.pyreCooldown(5), 15);
+  assert.equal(Rules.pyreCooldown(8), 15);
+  assert.equal(Rules.pyreCooldown(99), 15);
   assert.equal(Rules.pyreVolleyDirections().length, 6);
-  assert.match(gameSource, /key: 'pyre'/);
-  assert.match(gameSource, /function launchPyreVolley/);
-  assert.match(gameSource, /homing:\s*true/);
-  assert.match(gameSource, /hsl\(/);
-  assert.match(gameSource, /pickup\.type === 'ember'/);
+  assert.ok(gameSource.includes("key: 'pyre'"));
+  assert.ok(gameSource.includes("function launchPyreVolley"));
+  assert.ok(gameSource.includes("homing: true"));
+  assert.ok(gameSource.includes("pickup.type === 'ember'"));
+});
+
+test('Prismatic Pyre adds 8% damage per rank only after reaching the 15 second cooldown cap', () => {
+  assert.equal(Rules.pyreDamageMultiplier(0), 1);
+  assert.equal(Rules.pyreDamageMultiplier(1), 1);
+  assert.equal(Rules.pyreDamageMultiplier(2), 1);
+  assert.equal(Rules.pyreDamageMultiplier(3), 1);
+  assert.equal(Rules.pyreDamageMultiplier(4), 1);
+  assert.equal(Rules.pyreDamageMultiplier(5), 1.08);
+  assert.equal(Rules.pyreDamageMultiplier(6), 1.16);
+  assert.equal(Rules.pyreDamageMultiplier(7), 1.24);
+  assert.equal(Rules.pyreDamageMultiplier(8), 1.32);
+  assert.equal(Rules.pyreDamageMultiplier(99), 1.32);
+  assert.ok(gameSource.includes('damage: p.bulletDamage * Rules.pyreDamageMultiplier(p.upgrades.pyre || 0)'));
+});
+
+test('Pyre upgrade descriptions show the current cooldown or exact damage bonus and next step', () => {
+  assert.match(Rules.pyreUpgradeDescription(0), /40s/);
+  assert.match(Rules.pyreUpgradeDescription(1), /40s.*30s/);
+  assert.match(Rules.pyreUpgradeDescription(2), /30s.*20s/);
+  assert.match(Rules.pyreUpgradeDescription(3), /20s.*15s/);
+  assert.match(Rules.pyreUpgradeDescription(4), /15s.*\+8% damage/);
+  assert.match(Rules.pyreUpgradeDescription(7), /\+24% damage.*\+32% damage/);
+  assert.match(Rules.pyreUpgradeDescription(8), /MAX RANK.*\+32% damage/);
+});
+
+test('collecting a power-up triggers Pyre without resetting its separate periodic cooldown', () => {
+  const launch = gameSource.slice(
+    gameSource.indexOf('function launchPyreVolley('),
+    gameSource.indexOf('function updatePlayer(')
+  );
+  const pickups = gameSource.slice(
+    gameSource.indexOf('function updatePickups('),
+    gameSource.indexOf('function updateEffects(')
+  );
+  assert.doesNotMatch(launch, /pyreTimer\s*=/);
+  assert.ok(pickups.includes('Rules.isPyreTriggerPickup(pickup.type)'));
+  assert.ok(gameSource.includes('if (launchPyreVolley()) p.pyreTimer = Rules.pyreCooldown'));
+});
+
+test('the first Pyre pick starts a full 40 second timer and later ranks shorten only the remaining wait', () => {
+  assert.ok(gameSource.includes('previousPyreRank === 0'));
+  assert.ok(gameSource.includes('p.pyreTimer = Rules.pyreCooldown(p.upgrades.pyre)'));
+  assert.ok(gameSource.includes('const nextCooldown = Rules.pyreCooldown(p.upgrades.pyre)'));
+  assert.ok(gameSource.includes('if (previousPyreRank === 0) p.pyreTimer = nextCooldown'));
+  assert.ok(gameSource.includes('else p.pyreTimer = Math.min(p.pyreTimer, nextCooldown)'));
+  assert.ok(gameSource.includes('count < Rules.pyreMaxStacks()'));
+});
+
+test('Pyre rendering uses cached high-resolution firebolt and ember sprites instead of per-frame gradients and shadows', () => {
+  const fireboltDraw = gameSource.slice(
+    gameSource.indexOf('function drawPrismaticFirebolt('),
+    gameSource.indexOf('function drawBullets(')
+  );
+  const effectsDraw = gameSource.slice(
+    gameSource.indexOf('function drawEffects('),
+    gameSource.indexOf('function draw(frameDt)')
+  );
+  assert.ok(gameSource.includes('fireboltSpriteCache'));
+  assert.ok(gameSource.includes('fireParticleSpriteCache'));
+  assert.ok(gameSource.includes('function getPrismaticFireboltSprite('));
+  assert.ok(gameSource.includes('function getFireParticleSprite('));
+  assert.doesNotMatch(fireboltDraw, /createLinearGradient|shadowBlur/);
+  assert.ok(effectsDraw.includes('getFireParticleSprite'));
+  assert.ok(gameSource.includes('FIRE_SPRITE_WIDTH = 128'));
+  assert.ok(gameSource.includes('FIRE_SPRITE_HEIGHT = 64'));
+});
+
+test('fire particles are recycled through a bounded pool rather than continuously allocating objects', () => {
+  const effectsDraw = gameSource.slice(
+    gameSource.indexOf('function drawEffects('),
+    gameSource.indexOf('function draw(frameDt)')
+  );
+  assert.ok(gameSource.includes('fireParticlePool: []'));
+  assert.ok(gameSource.includes('fireParticlePool.pop()'));
+  assert.ok(gameSource.includes('fireParticlePool.push(particle)'));
+  assert.ok(gameSource.includes('MAX_FIRE_PARTICLE_POOL'));
+  const fireBranchStart = effectsDraw.indexOf('if (particle.fire)');
+  const fireBranchEnd = effectsDraw.indexOf('} else {', fireBranchStart);
+  const fireParticleDraw = effectsDraw.slice(fireBranchStart, fireBranchEnd);
+  assert.doesNotMatch(fireParticleDraw, /createLinearGradient|createRadialGradient|shadowBlur/);
+  assert.ok(gameSource.includes('Rules.pyreUpgradeDescription(game.player.upgrades.pyre || 0)'));
 });
 
 test('boss victories grant two separate non-level upgrade picks before continuing the campaign', () => {
@@ -557,8 +647,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.1/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.1/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.2/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.2/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });

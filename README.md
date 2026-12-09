@@ -1,6 +1,15 @@
-## NOVA//RELIC — STARBREAK 2.0.0: ASCENSION CAMPAIGN
+## NOVA//RELIC — STARBREAK 2.0.2: ASCENSION CAMPAIGN
 
 **A 25-stage cosmic campaign with ten boss encounters.** Five mid-bosses and five sector-ending bosses now guard the route to the final stage.
+
+## 2.0.2 — Prismatic Pyre cooldown tiers and rendering optimization
+
+- First Prismatic Pyre acquisition now schedules its first automatic volley after 40 seconds; repeated picks advance the interval through 30, 20 and 15 seconds.
+- Further Pyre picks keep the interval at 15 seconds and add +8% firebolt damage per rank, capped at +32% (eight total ranks).
+- The upgrade card and integration toast show the current interval/damage bonus and the next progression step.
+- Repair, Overdrive, Shield and Ember pickup volleys remain extra triggers and no longer reset the separate periodic Pyre timer.
+- High-resolution flame and ember sprites are cached in 24 hue steps, moving gradients and glow blur out of the per-frame draw path without reducing sprite dimensions or particle emission.
+- Fire ember particle objects are recycled through a bounded pool to reduce allocation and garbage-collection pressure.
 
 ## 2.0.1 — Reward stability and Prismatic Pyre
 

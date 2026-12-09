@@ -37,9 +37,16 @@
   const MAX_ENEMIES = 28;
   const GLOW_CACHE_LIMIT = 48;
   const GLOW_SPRITE_SIZE = 256;
+  const FIRE_HUE_STEPS = 24;
+  const FIRE_SPRITE_WIDTH = 128;
+  const FIRE_SPRITE_HEIGHT = 64;
+  const FIRE_PARTICLE_SPRITE_SIZE = 40;
+  const MAX_FIRE_PARTICLE_POOL = 180;
   const MAX_CAMPAIGN_STAGES = 25;
   const BOSS_REWARD_PICKS = 2;
   const glowSpriteCache = new Map();
+  const fireboltSpriteCache = new Array(FIRE_HUE_STEPS);
+  const fireParticleSpriteCache = new Array(FIRE_HUE_STEPS);
 
   const MID_BOSS_ROSTER = [
     { kind: 'herald', name: 'RIFT HERALD · SHARD COMMANDER', color: '#b69aff', hp: 1120 },
@@ -111,6 +118,7 @@
     enemyBullets: [],
     pickups: [],
     particles: [],
+    fireParticlePool: [],
     meteors: [],
     rings: [],
     floaters: [],
@@ -296,7 +304,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Pilot the last salvage frame through a collapsing starway, harvest relic energy, and silence the thing waiting at the rift's heart.</p>
-      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">25 RIFT STAGES</span><span class="tag">OFFLINE READY</span><span class="tag">ASCENSION UPDATE 2.0.1</span></div>
+      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">25 RIFT STAGES</span><span class="tag">OFFLINE READY</span><span class="tag">ASCENSION UPDATE 2.0.2</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -513,7 +521,7 @@
       if (card.key === 'magnet') return count < 5;
       if (card.key === 'critical') return count < 4;
       if (card.key === 'longshot') return count < 5;
-      if (card.key === 'pyre') return count < 3;
+      if (card.key === 'pyre') return count < Rules.pyreMaxStacks();
       if (card.key === 'hull') return count < 6;
       if (card.key === 'aegis') return count < 4;
       if (card.key === 'phaseEcho') return count < 3;
@@ -541,12 +549,17 @@
       <div class="eyebrow">${bossReward ? `BOSS RELIC // PICK ${pickNumber} OF ${BOSS_REWARD_PICKS}` : `RELIC SYNCHRONIZATION // LEVEL ${String(game.player.level).padStart(2, '0')}`}</div>
       <h2 class="modalTitle">${bossReward ? 'Claim your boss relic.' : 'Choose your evolution.'}</h2>
       <p class="modalSub">${bossReward ? 'A boss reward does not consume XP or increase your level. Choose one upgrade; two picks are awarded for every boss.' : 'One system can be integrated now. The simulation is paused while the relic core recalibrates.'}</p>
-      <div class="upgradeGrid" id="upgradeGrid">${game.upgradeOptions.map((card, i) => `
+      <div class="upgradeGrid" id="upgradeGrid">${game.upgradeOptions.map((card, i) => {
+        const description = card.key === 'pyre'
+          ? Rules.pyreUpgradeDescription(game.player.upgrades.pyre || 0)
+          : card.desc;
+        return `
         <button class="upgradeCard" data-upgrade="${card.key}" type="button">
           <span class="upgradeIcon">${card.icon}</span>
-          <span><strong>${card.name}</strong><p>${card.desc}</p></span>
+          <span><strong>${card.name}</strong><p>${description}</p></span>
           <small>${i + 1} · ${card.rarity}</small>
-        </button>`).join('')}</div>
+        </button>`;
+      }).join('')}</div>
       <p style="font-size:8px;color:#7288b5;letter-spacing:.17em;margin:18px 0 0">PRESS 1 / 2 / 3 OR SELECT A CARD</p>`);
     const buttons = Array.from(modalContent.querySelectorAll('[data-upgrade]'));
     buttons.forEach(button => {
@@ -577,6 +590,7 @@
     modalContent.querySelectorAll('[data-upgrade]').forEach(button => { button.disabled = true; });
     const p = game.player;
     const effect = Rules.upgrade(key);
+    const previousPyreRank = p.upgrades.pyre || 0;
     p.upgrades[key] = (p.upgrades[key] || 0) + 1;
     if (key === 'overclock') p.fireInterval = Math.max(0.065, p.fireInterval * effect.fireRate);
     if (key === 'prism') p.pierce = Math.min(4, p.pierce + effect.pierce);
@@ -592,10 +606,17 @@
     if (key === 'aegis') { p.maxShield += effect.shieldMax; p.shield = Math.min(p.maxShield, p.shield + effect.shieldRestore); p.shieldRegen += effect.shieldRegen; }
     if (key === 'phaseEcho') p.dashDamage = Math.min(132, p.dashDamage + effect.dashDamage);
     if (key === 'aegisOrbit') p.guardOrbs = Math.min(2, p.guardOrbs + effect.guardOrbs);
-    if (key === 'pyre') p.pyreTimer = Math.min(p.pyreTimer, Rules.pyreCooldown(p.upgrades.pyre));
+    if (key === 'pyre') {
+      const nextCooldown = Rules.pyreCooldown(p.upgrades.pyre);
+      if (previousPyreRank === 0) p.pyreTimer = nextCooldown;
+      else p.pyreTimer = Math.min(p.pyreTimer, nextCooldown);
+    }
     sound('level');
     addBurst(p.x, p.y, key === 'pyre' ? '#ff9bd4' : '#8af5ff', 22, 170);
-    showToast(`${effect.label.toUpperCase()} INTEGRATED`);
+    const integratedMessage = key === 'pyre'
+      ? `PRISMATIC PYRE ${p.upgrades.pyre}/${Rules.pyreMaxStacks()} · ${Rules.pyreUpgradeDescription(p.upgrades.pyre)}`
+      : `${effect.label.toUpperCase()} INTEGRATED`;
+    showToast(integratedMessage, key === 'pyre' ? 2.8 : 1.6);
 
     if (game.upgradeContext === 'boss') {
       game.bossRewardRemaining = Math.max(0, game.bossRewardRemaining - 1);
@@ -803,18 +824,19 @@
     const angle = direction + Math.PI + rand(-0.62, 0.62);
     const speed = rand(24, 76);
     const life = rand(0.2, 0.36);
-    game.particles.push({
-      x: x - Math.cos(direction) * rand(2, 8),
-      y: y - Math.sin(direction) * rand(2, 8),
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
-      color: '#ffffff',
-      life,
-      maxLife: life,
-      size: rand(2.2, 4.6),
-      fire: true,
-      hue: (hue + rand(-28, 28) + 360) % 360
-    });
+    const particle = game.fireParticlePool.pop() || {};
+    particle.x = x - Math.cos(direction) * rand(2, 8);
+    particle.y = y - Math.sin(direction) * rand(2, 8);
+    particle.vx = Math.cos(angle) * speed;
+    particle.vy = Math.sin(angle) * speed;
+    particle.color = '#ffffff';
+    particle.life = life;
+    particle.maxLife = life;
+    particle.size = rand(2.2, 4.6);
+    particle.fire = true;
+    particle.hazard = false;
+    particle.hue = (hue + rand(-28, 28) + 360) % 360;
+    game.particles.push(particle);
   }
 
   function addHazardParticle(x, y, color, speed = 100, life = 0.55, size = 3, damage = 5) {
@@ -1099,12 +1121,11 @@
       game.bullets.push({
         x: p.x + Math.cos(angle) * 22, y: p.y + Math.sin(angle) * 22,
         vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-        damage: p.bulletDamage, life: profile.life, radius: 6, pierce: 0, chain: false,
+        damage: p.bulletDamage * Rules.pyreDamageMultiplier(p.upgrades.pyre || 0), life: profile.life, radius: 6, pierce: 0, chain: false,
         hitTargets: [], hitBoss: false, hitHerald: false, homing: true, firebolt: true,
         homingTurnRate: profile.homingTurnRate, trailTimer: 0, trailInterval: profile.trailInterval, hue: index * 60
       });
     });
-    if (p.upgrades.pyre > 0) p.pyreTimer = Rules.pyreCooldown(p.upgrades.pyre);
     showToast('PRISMATIC PYRE // SIX SEEKING EMBERS');
     sound('level');
     return true;
@@ -1999,7 +2020,18 @@
         }
       }
     }
-    compactLifetimeArray(game.particles);
+    let particleWrite = 0;
+    for (let particleRead = 0; particleRead < game.particles.length; particleRead++) {
+      const particle = game.particles[particleRead];
+      if (particle.life > 0) {
+        game.particles[particleWrite++] = particle;
+      } else if (particle.fire && game.fireParticlePool.length < MAX_FIRE_PARTICLE_POOL) {
+        particle.fire = false;
+        particle.hazard = false;
+        game.fireParticlePool.push(particle);
+      }
+    }
+    game.particles.length = particleWrite;
     for (const ring of game.rings) {
       ring.life -= dt;
       const progress = 1 - Math.max(0, ring.life) / ring.maxLife;
@@ -2404,47 +2436,106 @@
     }
   }
 
+  function getFireHueBucket(hue) {
+    const normalized = ((hue % 360) + 360) % 360;
+    return Math.floor(normalized / (360 / FIRE_HUE_STEPS)) % FIRE_HUE_STEPS;
+  }
+
+  function getPrismaticFireboltSprite(hue) {
+    const bucket = getFireHueBucket(hue);
+    if (fireboltSpriteCache[bucket]) return fireboltSpriteCache[bucket];
+    const sprite = document.createElement('canvas');
+    sprite.width = FIRE_SPRITE_WIDTH;
+    sprite.height = FIRE_SPRITE_HEIGHT;
+    const spriteContext = sprite.getContext('2d');
+    const colorHue = bucket * (360 / FIRE_HUE_STEPS);
+
+    spriteContext.globalCompositeOperation = 'lighter';
+    const glow = spriteContext.createRadialGradient(84, 32, 2, 84, 32, 48);
+    glow.addColorStop(0, `hsla(${colorHue},100%,68%,0.42)`);
+    glow.addColorStop(0.55, `hsla(${(colorHue + 22) % 360},100%,56%,0.2)`);
+    glow.addColorStop(1, `hsla(${colorHue},100%,50%,0)`);
+    spriteContext.fillStyle = glow;
+    spriteContext.fillRect(30, 0, 98, FIRE_SPRITE_HEIGHT);
+
+    const flame = spriteContext.createLinearGradient(12, 32, 88, 32);
+    flame.addColorStop(0, `hsla(${(colorHue + 42) % 360},100%,55%,0)`);
+    flame.addColorStop(0.28, `hsla(${(colorHue + 30) % 360},100%,58%,0.62)`);
+    flame.addColorStop(0.72, `hsla(${(colorHue + 12) % 360},100%,67%,0.92)`);
+    flame.addColorStop(1, `hsla(${colorHue},100%,82%,1)`);
+    spriteContext.fillStyle = flame;
+    spriteContext.shadowColor = `hsl(${colorHue},100%,65%)`;
+    spriteContext.shadowBlur = 18;
+    spriteContext.beginPath();
+    spriteContext.moveTo(7, 32);
+    spriteContext.quadraticCurveTo(28, 12, 49, 20);
+    spriteContext.quadraticCurveTo(67, 26, 83, 32);
+    spriteContext.quadraticCurveTo(65, 38, 48, 45);
+    spriteContext.quadraticCurveTo(25, 52, 7, 32);
+    spriteContext.closePath();
+    spriteContext.fill();
+
+    spriteContext.shadowBlur = 0;
+    spriteContext.strokeStyle = `hsla(${(colorHue + 72) % 360},100%,74%,0.95)`;
+    spriteContext.lineWidth = 3;
+    spriteContext.beginPath();
+    spriteContext.moveTo(19, 27);
+    spriteContext.quadraticCurveTo(35, 8, 60, 24);
+    spriteContext.moveTo(17, 37);
+    spriteContext.quadraticCurveTo(37, 56, 63, 40);
+    spriteContext.stroke();
+
+    spriteContext.fillStyle = `hsl(${colorHue},100%,66%)`;
+    spriteContext.beginPath();
+    spriteContext.arc(83, 32, 10, 0, Math.PI * 2);
+    spriteContext.fill();
+    spriteContext.fillStyle = '#fff8e8';
+    spriteContext.beginPath();
+    spriteContext.arc(86, 29.5, 4, 0, Math.PI * 2);
+    spriteContext.fill();
+
+    fireboltSpriteCache[bucket] = sprite;
+    return sprite;
+  }
+
+  function getFireParticleSprite(hue) {
+    const bucket = getFireHueBucket(hue);
+    if (fireParticleSpriteCache[bucket]) return fireParticleSpriteCache[bucket];
+    const sprite = document.createElement('canvas');
+    sprite.width = sprite.height = FIRE_PARTICLE_SPRITE_SIZE;
+    const spriteContext = sprite.getContext('2d');
+    const colorHue = bucket * (360 / FIRE_HUE_STEPS);
+    const glow = spriteContext.createRadialGradient(20, 20, 1, 20, 20, 20);
+    glow.addColorStop(0, `hsla(${colorHue},100%,76%,0.92)`);
+    glow.addColorStop(0.38, `hsla(${(colorHue + 24) % 360},100%,62%,0.58)`);
+    glow.addColorStop(1, `hsla(${(colorHue + 40) % 360},100%,48%,0)`);
+    spriteContext.fillStyle = glow;
+    spriteContext.fillRect(0, 0, sprite.width, sprite.height);
+    const core = spriteContext.createLinearGradient(6, 28, 34, 12);
+    core.addColorStop(0, `hsla(${(colorHue + 38) % 360},100%,56%,0)`);
+    core.addColorStop(0.6, `hsla(${colorHue},100%,64%,0.95)`);
+    core.addColorStop(1, '#fff8e8');
+    spriteContext.fillStyle = core;
+    spriteContext.beginPath();
+    spriteContext.moveTo(3, 28);
+    spriteContext.quadraticCurveTo(9, 8, 29, 9);
+    spriteContext.quadraticCurveTo(38, 18, 25, 31);
+    spriteContext.quadraticCurveTo(10, 36, 3, 28);
+    spriteContext.fill();
+    fireParticleSpriteCache[bucket] = sprite;
+    return sprite;
+  }
+
   function drawPrismaticFirebolt(bullet) {
     const hue = (worldClock * 235 + (bullet.hue || 0)) % 360;
     const pulse = 1 + Math.sin(worldClock * 17 + (bullet.hue || 0)) * 0.12;
+    const sprite = getPrismaticFireboltSprite(hue);
     ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
     ctx.translate(bullet.x, bullet.y);
     ctx.rotate(Math.atan2(bullet.vy, bullet.vx));
-    ctx.globalCompositeOperation = 'lighter';
-
-    const flame = ctx.createLinearGradient(-31, 0, 7, 0);
-    flame.addColorStop(0, `hsla(${(hue + 42) % 360},100%,55%,0)`);
-    flame.addColorStop(0.38, `hsla(${(hue + 24) % 360},100%,58%,0.52)`);
-    flame.addColorStop(1, `hsla(${hue},100%,78%,0.95)`);
-    ctx.fillStyle = flame;
-    ctx.shadowColor = `hsl(${hue},100%,65%)`;
-    ctx.shadowBlur = 20;
-    ctx.beginPath();
-    ctx.moveTo(-31, 0);
-    ctx.quadraticCurveTo(-19, -10 * pulse, -8, -4.5);
-    ctx.quadraticCurveTo(-3, -1, 3, 0);
-    ctx.quadraticCurveTo(-8, 4.5, -19, 10 * pulse);
-    ctx.quadraticCurveTo(-14, 1, -31, 0);
-    ctx.fill();
-
-    ctx.strokeStyle = `hsla(${(hue + 72) % 360},100%,72%,0.9)`;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-18, -2);
-    ctx.quadraticCurveTo(-9, -11 * pulse, -1, -5);
-    ctx.moveTo(-17, 3);
-    ctx.quadraticCurveTo(-8, 10 * pulse, 1, 4);
-    ctx.stroke();
-
-    ctx.fillStyle = `hsl(${hue},100%,64%)`;
-    ctx.beginPath();
-    ctx.arc(0, 0, 6.2 * pulse, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#fff8e8';
-    ctx.shadowBlur = 8;
-    ctx.beginPath();
-    ctx.arc(1.4, -1.2, 2.5 * pulse, 0, Math.PI * 2);
-    ctx.fill();
+    const scale = 0.45 * pulse;
+    ctx.drawImage(sprite, -83 * scale, -32 * scale, FIRE_SPRITE_WIDTH * scale, FIRE_SPRITE_HEIGHT * scale);
     ctx.restore();
   }
 
@@ -2536,22 +2627,13 @@
       if (particle.fire) {
         const hue = (particle.hue + worldClock * 185) % 360;
         const size = particle.size * (0.45 + alpha * 0.7);
+        const sprite = getFireParticleSprite(hue);
         ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
         ctx.globalAlpha = alpha;
         ctx.translate(particle.x, particle.y);
         ctx.rotate(Math.atan2(particle.vy, particle.vx));
-        ctx.shadowColor = `hsl(${hue},100%,60%)`;
-        ctx.shadowBlur = 9;
-        ctx.fillStyle = `hsla(${hue},100%,62%,${alpha})`;
-        ctx.beginPath();
-        ctx.moveTo(-size, 0);
-        ctx.quadraticCurveTo(-size * 0.1, -size * 1.3, size * 1.05, -size * 0.12);
-        ctx.quadraticCurveTo(size * 0.45, size * 0.8, -size, 0);
-        ctx.fill();
-        ctx.fillStyle = `hsla(${(hue + 48) % 360},100%,76%,${alpha * 0.9})`;
-        ctx.beginPath();
-        ctx.ellipse(size * 0.2, 0, size * 0.43, size * 0.2, 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.drawImage(sprite, -size * 2.5, -size * 1.25, size * 5, size * 2.5);
         ctx.restore();
       } else {
         ctx.globalAlpha = alpha; ctx.fillStyle = particle.color;
