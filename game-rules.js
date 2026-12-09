@@ -165,7 +165,7 @@
     const currentBonus = Math.round((pyreDamageMultiplier(rank) - 1) * 100);
     if (rank >= PYRE_MAX_STACKS) return `MAX RANK · 15s cooldown · +${currentBonus}% damage.`;
     const nextBonus = Math.round((pyreDamageMultiplier(rank + 1) - 1) * 100);
-    return `Current cooldown: 15s · Current damage bonus: +${currentBonus}% · Next rank: +${nextBonus}% damage.`;
+    return `Current cooldown: 15s · Current damage bonus: +${currentBonus}% damage · Next rank: +${nextBonus}% damage.`;
   }
 
   function pyreVolleyDirections() {
