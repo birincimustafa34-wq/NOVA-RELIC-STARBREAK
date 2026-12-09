@@ -416,14 +416,14 @@ test('glow rendering uses a bounded reusable sprite cache without dropping scene
 });
 
 test('transient arrays are compacted in place and expired fire particles return to a bounded pool', () => {
-  assert.match(gameSource, /function compactLifetimeArray\\(items\\)/);
+  assert.ok(gameSource.includes('function compactLifetimeArray(items)'));
   assert.ok(gameSource.includes('let particleWrite = 0;'));
   assert.ok(gameSource.includes('game.particles[particleWrite++] = particle;'));
   assert.ok(gameSource.includes('game.particles.length = particleWrite;'));
   assert.ok(gameSource.includes('game.fireParticlePool.push(particle)'));
-  assert.match(gameSource, /compactLifetimeArray\\(game\\.pickups\\)/);
-  assert.match(gameSource, /compactLifetimeArray\\(game\\.rings\\)/);
-  assert.match(gameSource, /compactLifetimeArray\\(game\\.floaters\\)/);
+  assert.ok(gameSource.includes('compactLifetimeArray(game.pickups)'));
+  assert.ok(gameSource.includes('compactLifetimeArray(game.rings)'));
+  assert.ok(gameSource.includes('compactLifetimeArray(game.floaters)'));
 });
 
 test('global Magnet percentage strength maps to a gentle bounded pull speed', () => {
