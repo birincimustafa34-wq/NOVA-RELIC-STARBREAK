@@ -415,14 +415,16 @@ test('glow rendering uses a bounded reusable sprite cache without dropping scene
   assert.match(gameSource, /for \(const star of stars\)/);
 });
 
-test('transient effect and pickup arrays are compacted in place', () => {
-  assert.match(gameSource, /function compactLifetimeArray\(items\)/);
-  assert.match(gameSource, /compactLifetimeArray\(game\.particles\)/);
-  assert.match(gameSource, /compactLifetimeArray\(game\.pickups\)/);
-  assert.match(gameSource, /compactLifetimeArray\(game\.rings\)/);
-  assert.match(gameSource, /compactLifetimeArray\(game\.floaters\)/);
+test('transient arrays are compacted in place and expired fire particles return to a bounded pool', () => {
+  assert.match(gameSource, /function compactLifetimeArray\\(items\\)/);
+  assert.ok(gameSource.includes('let particleWrite = 0;'));
+  assert.ok(gameSource.includes('game.particles[particleWrite++] = particle;'));
+  assert.ok(gameSource.includes('game.particles.length = particleWrite;'));
+  assert.ok(gameSource.includes('game.fireParticlePool.push(particle)'));
+  assert.match(gameSource, /compactLifetimeArray\\(game\\.pickups\\)/);
+  assert.match(gameSource, /compactLifetimeArray\\(game\\.rings\\)/);
+  assert.match(gameSource, /compactLifetimeArray\\(game\\.floaters\\)/);
 });
-
 
 test('global Magnet percentage strength maps to a gentle bounded pull speed', () => {
   assert.equal(Rules.magnetPullSpeed(0), 0);
@@ -575,7 +577,9 @@ test('collecting a power-up triggers Pyre without resetting its separate periodi
 test('the first Pyre pick starts a full 40 second timer and later ranks shorten only the remaining wait', () => {
   assert.ok(gameSource.includes('previousPyreRank === 0'));
   assert.ok(gameSource.includes('p.pyreTimer = Rules.pyreCooldown(p.upgrades.pyre)'));
-  assert.ok(gameSource.includes('p.pyreTimer = Math.min(p.pyreTimer, Rules.pyreCooldown'));
+  assert.ok(gameSource.includes('const nextCooldown = Rules.pyreCooldown(p.upgrades.pyre)'));
+  assert.ok(gameSource.includes('if (previousPyreRank === 0) p.pyreTimer = nextCooldown'));
+  assert.ok(gameSource.includes('else p.pyreTimer = Math.min(p.pyreTimer, nextCooldown)'));
   assert.ok(gameSource.includes('count < Rules.pyreMaxStacks()'));
 });
 
