@@ -1648,8 +1648,9 @@
         } else if (!game.herald.splitTriggered &&
           Rules.segmentCircleHit(previousX, previousY, bullet.x, bullet.y, game.herald.x, game.herald.y, game.herald.radius + bullet.radius)) {
           bullet.hitHerald = true;
+          const heraldColor = game.herald.color || '#c7b2ff';
           damageHerald(bullet.damage);
-          addParticle(bullet.x, bullet.y, game.herald.color || '#c7b2ff', 80, 0.18, 2.4);
+          addParticle(bullet.x, bullet.y, heraldColor, 80, 0.18, 2.4);
           if (bullet.pierce > 0) bullet.pierce--;
           else bullet.life = 0;
         }

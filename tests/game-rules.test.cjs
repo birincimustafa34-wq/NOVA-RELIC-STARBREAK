@@ -797,3 +797,21 @@ test('the animation loop surfaces runtime faults and keeps its callback schedule
   assert.ok(gameSource.includes("window.addEventListener('error'"), 'event-handler errors must also be captured');
   assert.ok(gameSource.includes("const details = $('runtimeFaultDetails');") && gameSource.includes('details.textContent ='), 'error details must be inserted as text, not HTML');
 });
+
+test('final Herald projectile hit keeps its color after the defeat handler clears the live Herald reference', () => {
+  const updateBullets = gameSource.slice(
+    gameSource.indexOf('function updateBullets(dt) {'),
+    gameSource.indexOf('function startWeatherEvent()')
+  );
+  const collisionStart = updateBullets.indexOf('} else if (!game.herald.splitTriggered');
+  assert.notEqual(collisionStart, -1, 'missing direct Herald projectile collision branch');
+  const collisionEnd = updateBullets.indexOf('\n        }', collisionStart);
+  const collision = updateBullets.slice(collisionStart, collisionEnd === -1 ? updateBullets.length : collisionEnd);
+  const colorCapture = collision.indexOf("const heraldColor = game.herald.color || '#c7b2ff';");
+  const damageCall = collision.indexOf('damageHerald(bullet.damage);');
+  const particleCall = collision.indexOf('addParticle(bullet.x, bullet.y, heraldColor,');
+  assert.ok(colorCapture >= 0 && colorCapture < damageCall, 'capture the color before damage can clear game.herald');
+  assert.ok(damageCall >= 0 && particleCall > damageCall, 'use the captured color after the defeat handler');
+  assert.equal(collision.includes('addParticle(bullet.x, bullet.y, game.herald.color'), false,
+    'never dereference the cleared global Herald after damage');
+});
