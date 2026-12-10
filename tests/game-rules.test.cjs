@@ -783,3 +783,17 @@ test('the current simulation tick stops immediately when a system opens or close
     cursor = nextCall;
   }
 });
+
+test('the animation loop surfaces runtime faults and keeps its callback scheduled', () => {
+  const frame = gameSource.slice(
+    gameSource.indexOf('function frame(now) {'),
+    gameSource.indexOf('function canvasPoint(event) {')
+  );
+  assert.ok(frame.includes('try {'), 'frame should guard update and draw');
+  assert.ok(frame.includes('catch (error)'), 'frame should report runtime errors');
+  assert.match(frame, /finally\\s*\\{\\s*requestAnimationFrame\\(frame\\);\\s*\\}/,
+    'the next frame must be scheduled even after a runtime error');
+  assert.ok(gameSource.includes('function showRuntimeFault(error)'), 'runtime faults need a visible diagnostic');
+  assert.ok(gameSource.includes("window.addEventListener('error'"), 'event-handler errors must also be captured');
+  assert.ok(gameSource.includes("runtimeFaultDetails').textContent"), 'error details must be inserted as text, not HTML');
+});
