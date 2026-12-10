@@ -791,7 +791,7 @@ test('the animation loop surfaces runtime faults and keeps its callback schedule
   );
   assert.ok(frame.includes('try {'), 'frame should guard update and draw');
   assert.ok(frame.includes('catch (error)'), 'frame should report runtime errors');
-  assert.match(frame, /finally\\s*\\{\\s*requestAnimationFrame\\(frame\\);\\s*\\}/,
+  assert.match(frame, /finally\s*\{\s*requestAnimationFrame\(frame\);\s*\}/,
     'the next frame must be scheduled even after a runtime error');
   assert.ok(gameSource.includes('function showRuntimeFault(error)'), 'runtime faults need a visible diagnostic');
   assert.ok(gameSource.includes("window.addEventListener('error'"), 'event-handler errors must also be captured');
