@@ -805,9 +805,13 @@ test('final Herald projectile hit keeps its color after the defeat handler clear
   );
   const collisionStart = updateBullets.indexOf('} else if (!game.herald.splitTriggered');
   assert.notEqual(collisionStart, -1, 'missing direct Herald projectile collision branch');
-  const collisionEnd = updateBullets.indexOf('\\n        }', collisionStart);
+  const collisionEnd = updateBullets.indexOf('\n        }', collisionStart);
   const collision = updateBullets.slice(collisionStart, collisionEnd === -1 ? updateBullets.length : collisionEnd);
-  assert.match(collision, /const heraldColor = game\\.herald\\.color \\|\\| '#c7b2ff';/, 'capture the color before damage can clear game.herald');
-  assert.match(collision, /damageHerald\\(bullet\\.damage\\);\\s*addParticle\\(bullet\\.x, bullet\\.y, heraldColor,/, 'use the captured color after the defeat handler');
-  assert.doesNotMatch(collision, /addParticle\\([^;]*game\\.herald\\.color/, 'never dereference the cleared global Herald after damage');
+  const colorCapture = collision.indexOf("const heraldColor = game.herald.color || '#c7b2ff';");
+  const damageCall = collision.indexOf('damageHerald(bullet.damage);');
+  const particleCall = collision.indexOf('addParticle(bullet.x, bullet.y, heraldColor,');
+  assert.ok(colorCapture >= 0 && colorCapture < damageCall, 'capture the color before damage can clear game.herald');
+  assert.ok(damageCall >= 0 && particleCall > damageCall, 'use the captured color after the defeat handler');
+  assert.equal(collision.includes('addParticle(bullet.x, bullet.y, game.herald.color'), false,
+    'never dereference the cleared global Herald after damage');
 });
