@@ -529,7 +529,7 @@
       if (card.key === 'aegis') return count < 4;
       if (card.key === 'phaseEcho') return count < 3;
       if (card.key === 'fireDamage') return count < 5;
-      if (card.key === 'aegisOrbit' return game.player.guardOrbs < 2;
+      if (card.key === 'aegisOrbit') return game.player.guardOrbs < 2;
       return count < 5;
     });
     game.upgradeOptions = shuffle(pool).slice(0, Math.min(3, pool.length));
