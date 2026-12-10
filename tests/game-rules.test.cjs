@@ -754,3 +754,46 @@ test('Prismatic Pyre renders as a flame bolt with a layered animated fire trail'
   assert.ok(gameSource.includes('particle.fire'));
   assert.ok(gameSource.includes('firebolt: true'));
 });
+
+
+test('the current simulation tick stops immediately when a system opens or closes a modal', () => {
+  const update = gameSource.slice(
+    gameSource.indexOf('function update(dt) {'),
+    gameSource.indexOf('function updateHUD(force) {')
+  );
+  const systems = [
+    'updatePlayer(dt);',
+    'updateWaves(dt);',
+    'updateEnemies(dt);',
+    'updateHerald(dt);',
+    'updateBoss(dt);',
+    'updateBullets(dt);',
+    'updateWeather(dt);',
+    'updateMeteors(dt);',
+    'updatePickups(dt);',
+    'updateEffects(dt);'
+  ];
+  let cursor = 0;
+  for (let i = 0; i < systems.length; i++) {
+    const call = update.indexOf(systems[i], cursor);
+    assert.notEqual(call, -1, `missing update system: ${systems[i]}`);
+    const nextCall = i + 1 < systems.length ? update.indexOf(systems[i + 1], call + systems[i].length) : update.length;
+    const phaseGuard = update.indexOf("if (game.phase !== 'playing') return;", call + systems[i].length);
+    assert.ok(phaseGuard > call && phaseGuard < nextCall, `missing phase guard after ${systems[i]}`);
+    cursor = nextCall;
+  }
+});
+
+test('the animation loop surfaces runtime faults and keeps its callback scheduled', () => {
+  const frame = gameSource.slice(
+    gameSource.indexOf('function frame(now) {'),
+    gameSource.indexOf('function canvasPoint(event) {')
+  );
+  assert.ok(frame.includes('try {'), 'frame should guard update and draw');
+  assert.ok(frame.includes('catch (error)'), 'frame should report runtime errors');
+  assert.match(frame, /finally\s*\{\s*requestAnimationFrame\(frame\);\s*\}/,
+    'the next frame must be scheduled even after a runtime error');
+  assert.ok(gameSource.includes('function showRuntimeFault(error)'), 'runtime faults need a visible diagnostic');
+  assert.ok(gameSource.includes("window.addEventListener('error'"), 'event-handler errors must also be captured');
+  assert.ok(gameSource.includes("const details = $('runtimeFaultDetails');") && gameSource.includes('details.textContent ='), 'error details must be inserted as text, not HTML');
+});
