@@ -795,5 +795,5 @@ test('the animation loop surfaces runtime faults and keeps its callback schedule
     'the next frame must be scheduled even after a runtime error');
   assert.ok(gameSource.includes('function showRuntimeFault(error)'), 'runtime faults need a visible diagnostic');
   assert.ok(gameSource.includes("window.addEventListener('error'"), 'event-handler errors must also be captured');
-  assert.ok(gameSource.includes("runtimeFaultDetails').textContent"), 'error details must be inserted as text, not HTML');
+  assert.ok(gameSource.includes("const details = $('runtimeFaultDetails');") && gameSource.includes('details.textContent ='), 'error details must be inserted as text, not HTML');
 });
