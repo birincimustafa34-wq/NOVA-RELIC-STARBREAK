@@ -27,6 +27,7 @@
     pyre: { label: 'Prismatic Pyre', maxStacks: 3 },
     chain: { chain: 1, label: 'Chain Arc' },
     pulse: { pulseCharge: 20, label: 'Pulse Capacitor' },
+    fireDamage: { label: 'Thermal Infusion', maxStacks: 5 },
     aegis: { shieldMax: 25, shieldRestore: 25, shieldRegen: 1.5, label: 'Aegis Matrix' },
     phaseEcho: { dashDamage: 44, label: 'Phase Echo' },
     aegisOrbit: { guardOrbs: 1, label: 'Aegis Orbit' }
@@ -118,7 +119,7 @@
 
   function spawnInterval(stage) {
     const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
-    return Math.max(0.48, Number((1.18 - (resolvedStage - 1) * 0.028).toFixed(3)));
+    return Math.max(0.45, Number((1.1 - (resolvedStage - 1) * 0.026).toFixed(3)));
   }
 
   function shouldStunDash(roll, chance = 0.1) {
@@ -199,8 +200,8 @@
 
   function enemyRankForSpawn(wave, spawnIndex, activeEliteCount = 0, activeHeroCount = 0) {
     if (![wave, spawnIndex, activeEliteCount, activeHeroCount].every(Number.isFinite)) return 'normal';
-    if (wave >= 4 && spawnIndex >= 0 && Math.floor(spawnIndex) % 11 === 8 && activeHeroCount < 1) return 'hero';
-    if (wave >= 2 && spawnIndex > 0 && Math.floor(spawnIndex) % 7 === 5 && activeEliteCount < 3) return 'elite';
+    if (wave >= 4 && spawnIndex >= 0 && Math.floor(spawnIndex) % 9 === 7 && activeHeroCount < 1) return 'hero';
+    if (wave >= 2 && spawnIndex > 0 && Math.floor(spawnIndex) % 6 === 4 && activeEliteCount < 3) return 'elite';
     return 'normal';
   }
 
@@ -227,6 +228,16 @@
       elite: resolvedRank === 'elite',
       hero: resolvedRank === 'hero',
       heroShieldMax: resolvedRank === 'hero' ? Math.round(hp * 0.3) : 0
+    };
+  }
+
+  function fireDamageProfile(stacks) {
+    const rank = Math.min(5, Math.max(0, Math.floor(Number.isFinite(stacks) ? stacks : 0)));
+    return {
+      rank,
+      damagePerTick: rank > 0 ? 5 + rank * 2 : 0,
+      duration: 2.5,
+      tickInterval: 0.6
     };
   }
 
@@ -421,6 +432,7 @@
     standardProjectileLife,
     pyreProjectileProfile,
     enemyRankForSpawn,
+    fireDamageProfile,
     absorbHeroShield,
     regenerateHeroShield,
     arenaBounds,
