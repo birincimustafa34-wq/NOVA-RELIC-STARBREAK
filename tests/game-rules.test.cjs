@@ -23,9 +23,10 @@ test('XP thresholds rise by 35 starting at 80', () => {
   assert.equal(Rules.xpThreshold(5), 220);
 });
 
-test('later waves shorten the spawn interval but never exceed the floor', () => {
+test('slightly faster spawn pacing stays bounded at the revised floor', () => {
   assert.ok(Rules.spawnInterval(4) < Rules.spawnInterval(1));
-  assert.equal(Rules.spawnInterval(30), 0.48);
+  assert.equal(Rules.spawnInterval(1), 1.1);
+  assert.equal(Rules.spawnInterval(30), 0.45);
 });
 
 test('enemy definitions contain positive health and movement values', () => {
@@ -35,6 +36,13 @@ test('enemy definitions contain positive health and movement values', () => {
     assert.ok(enemy.speed > 0, `${type} speed`);
     assert.ok(enemy.radius > 0, `${type} radius`);
   }
+});
+
+test('hero and elite ranks appear slightly more often while retaining active caps', () => {
+  assert.equal(Rules.enemyRankForSpawn(4, 7, 0, 0), 'hero');
+  assert.equal(Rules.enemyRankForSpawn(4, 7, 0, 1), 'normal');
+  assert.equal(Rules.enemyRankForSpawn(2, 4, 0, 0), 'elite');
+  assert.equal(Rules.enemyRankForSpawn(2, 4, 3, 0), 'normal');
 });
 
 test('elite scaling increases both health and score reward', () => {
@@ -814,4 +822,36 @@ test('final Herald projectile hit keeps its color after the defeat handler clear
   assert.ok(damageCall >= 0 && particleCall > damageCall, 'use the captured color after the defeat handler');
   assert.equal(collision.includes('addParticle(bullet.x, bullet.y, game.herald.color'), false,
     'never dereference the cleared global Herald after damage');
+});
+
+
+test('Thermal Infusion scales burn damage across five bounded ranks', () => {
+  assert.deepEqual(Rules.fireDamageProfile(0), { rank: 0, damagePerTick: 0, duration: 2.5, tickInterval: 0.6 });
+  assert.equal(Rules.fireDamageProfile(1).damagePerTick, 7);
+  assert.equal(Rules.fireDamageProfile(5).damagePerTick, 15);
+  assert.equal(Rules.fireDamageProfile(99).rank, 5);
+  assert.equal(Rules.upgrade('fireDamage').label, 'Thermal Infusion');
+});
+
+test('bosses move across both axes and all major bosses take swept body-contact damage', () => {
+  assert.match(gameSource, /const targetY = Math\.max\(108, H \* 0\.23/);
+  assert.match(gameSource, /boss\.moveOffset/);
+  assert.match(gameSource, /Rules\.segmentCircleHit\([\s\S]*p\.radius \+ boss\.radius \+ 2\)/);
+  assert.match(gameSource, /Rules\.contactDamage\(boss\.contactDamage \|\| 30\)/);
+});
+
+test('every Herald archetype uses timed swept body contact, including the Lancer', () => {
+  assert.match(gameSource, /herald\.contactTimer=Math\.max\(0,/);
+  assert.match(gameSource, /Rules\.segmentCircleHit\(p\.previousX-herald\.previousX/);
+  assert.match(gameSource, /Rules\.contactDamage\(herald\.contactDamage\|\|24\)/);
+  assert.doesNotMatch(gameSource, /herald\.kind!=='lancer'\)hitPlayer\(14/);
+});
+
+test('Thermal Infusion is offered as a card and ignites Pulse and dash targets', () => {
+  assert.match(gameSource, /key: 'fireDamage'.*name: 'THERMAL INFUSION'/);
+  assert.match(gameSource, /function igniteTarget\(target\)/);
+  assert.match(gameSource, /function updateBurningTargets\(dt\)/);
+  assert.match(gameSource, /damageEnemy\(enemy, 100, true\);\s*if \(!enemy\.dead\) igniteTarget\(enemy\)/);
+  assert.match(gameSource, /p\.upgrades\.fireDamage > 0 && !enemy\.dead\) igniteTarget\(enemy\)/);
+  assert.match(gameSource, /updateBurningTargets\(dt\)/);
 });
