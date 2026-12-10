@@ -24,6 +24,7 @@
   let nebulae = [];
   let backgroundLayer = null;
   let frameAccumulator = 0;
+  let runtimeFault = null;
   const FIXED_STEP = 1 / 60;
   const MAX_CATCH_UP_STEPS = 3;
   const LANCER_DASH_SPEED = 620;
@@ -380,6 +381,7 @@
   }
 
   function startRun() {
+    runtimeFault = null;
     sound('level');
     game.phase = 'playing';
     game.wave = 1;
@@ -2691,23 +2693,52 @@
     return `rgba(${r},${g},${b},${alpha})`;
   }
 
+  function showRuntimeFault(error) {
+    if (runtimeFault) return;
+    runtimeFault = error instanceof Error ? error : new Error(String(error));
+    console.error('[NOVA//RELIC] Runtime fault:', runtimeFault);
+    clearHeldInput();
+    game.phase = 'paused';
+    setOverlay(`
+      <div class="eyebrow">PILOT LINK // SAFETY HOLD</div>
+      <h2 class="modalTitle">Simulation paused.</h2>
+      <p class="modalSub">A runtime error interrupted the game loop. Your current run cannot safely continue. The error details below can be copied for diagnosis.</p>
+      <pre id="runtimeFaultDetails" style="max-height:170px;overflow:auto;white-space:pre-wrap;text-align:left;font-size:10px;line-height:1.45;color:#ffc2d1;background:rgba(4,8,22,.72);padding:12px;border:1px solid rgba(255,145,177,.28);border-radius:10px"></pre>
+      <div class="buttonRow"><button class="primaryBtn" id="runtimeRestart" type="button">RESTART RUN</button><button class="secondaryBtn" id="runtimeReload" type="button">RELOAD PAGE</button></div>`);
+    const details = $('runtimeFaultDetails');
+    if (details) details.textContent = String(runtimeFault.stack || runtimeFault.message || runtimeFault).slice(0, 5000);
+    const restart = $('runtimeRestart');
+    if (restart) restart.addEventListener('click', startRun);
+    const reload = $('runtimeReload');
+    if (reload) reload.addEventListener('click', () => window.location.reload());
+  }
+
   function frame(now) {
-    const frameDt = lastFrame ? Math.min(0.1, Math.max(0, (now - lastFrame) / 1000)) : 0;
-    lastFrame = now;
-    if (game.phase === 'playing') {
-      frameAccumulator = Math.min(frameAccumulator + frameDt, FIXED_STEP * MAX_CATCH_UP_STEPS);
-      let steps = 0;
-      while (frameAccumulator >= FIXED_STEP && steps < MAX_CATCH_UP_STEPS && game.phase === 'playing') {
-        update(FIXED_STEP);
-        frameAccumulator -= FIXED_STEP;
-        steps++;
-      }
-    } else {
-      frameAccumulator = 0;
-      if (game.phase !== 'upgrade') worldClock += frameDt * 0.35;
+    if (runtimeFault) {
+      requestAnimationFrame(frame);
+      return;
     }
-    draw(frameDt);
-    requestAnimationFrame(frame);
+    try {
+      const frameDt = lastFrame ? Math.min(0.1, Math.max(0, (now - lastFrame) / 1000)) : 0;
+      lastFrame = now;
+      if (game.phase === 'playing') {
+        frameAccumulator = Math.min(frameAccumulator + frameDt, FIXED_STEP * MAX_CATCH_UP_STEPS);
+        let steps = 0;
+        while (frameAccumulator >= FIXED_STEP && steps < MAX_CATCH_UP_STEPS && game.phase === 'playing') {
+          update(FIXED_STEP);
+          frameAccumulator -= FIXED_STEP;
+          steps++;
+        }
+      } else {
+        frameAccumulator = 0;
+        if (game.phase !== 'upgrade') worldClock += frameDt * 0.35;
+      }
+      draw(frameDt);
+    } catch (error) {
+      showRuntimeFault(error);
+    } finally {
+      requestAnimationFrame(frame);
+    }
   }
 
   function canvasPoint(event) {
@@ -2791,6 +2822,9 @@
   function init() {
     resize();
     bindInput();
+    window.addEventListener('error', event => {
+      showRuntimeFault(event.error || event.message || 'Unknown browser runtime error');
+    });
     showTitle();
     requestAnimationFrame(frame);
   }
