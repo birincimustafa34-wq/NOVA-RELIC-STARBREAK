@@ -381,10 +381,10 @@ test('Hero enemies have a distinct rank and a rechargeable personal shield', () 
 
 test('rare enemy rank selection respects wave gates and active-rank limits', () => {
   assert.equal(Rules.enemyRankForSpawn(1, 8, 0, 0), 'normal');
-  assert.equal(Rules.enemyRankForSpawn(3, 5, 0, 0), 'elite');
-  assert.equal(Rules.enemyRankForSpawn(4, 8, 0, 0), 'hero');
-  assert.equal(Rules.enemyRankForSpawn(4, 8, 0, 1), 'normal');
-  assert.equal(Rules.enemyRankForSpawn(4, 5, 3, 0), 'normal');
+  assert.equal(Rules.enemyRankForSpawn(3, 4, 0, 0), 'elite');
+  assert.equal(Rules.enemyRankForSpawn(4, 7, 0, 0), 'hero');
+  assert.equal(Rules.enemyRankForSpawn(4, 7, 0, 1), 'normal');
+  assert.equal(Rules.enemyRankForSpawn(4, 4, 3, 0), 'normal');
 });
 
 test('Hero shield absorbs incoming damage before health and then regenerates after delay', () => {
@@ -400,10 +400,10 @@ test('Hero shield absorbs incoming damage before health and then regenerates aft
 });
 
 test('enemy pressure increases modestly while retaining hard entity caps', () => {
-  assert.equal(Rules.spawnInterval(1), 1.18);
+  assert.equal(Rules.spawnInterval(1), 1.1);
   assert.ok(Rules.spawnInterval(4) < Rules.spawnInterval(1));
-  assert.match(gameSource, /MAX_ACTIVE_ENEMIES\s*=\s*22/);
-  assert.match(gameSource, /MAX_ENEMIES\s*=\s*28/);
+  assert.match(gameSource, /MAX_ACTIVE_ENEMIES\s*=\s*24/);
+  assert.match(gameSource, /MAX_ENEMIES\s*=\s*30/);
   assert.match(gameSource, /activeCount\s*<\s*MAX_ACTIVE_ENEMIES/);
 });
 
@@ -475,13 +475,13 @@ test('25-stage campaign schedules five mid-bosses and five major bosses', () => 
 });
 
 test('stage spawn pacing increases encounter pressure without unbounded spawning', () => {
-  assert.equal(Rules.spawnInterval(1), 1.18);
+  assert.equal(Rules.spawnInterval(1), 1.1);
   assert.ok(Rules.spawnInterval(25) < Rules.spawnInterval(10));
-  assert.ok(Rules.spawnInterval(25) >= 0.48);
+  assert.ok(Rules.spawnInterval(25) >= 0.45);
   assert.equal(Rules.stageDuration(1), 38);
   assert.ok(Rules.stageDuration(25) < Rules.stageDuration(1));
-  assert.match(gameSource, /MAX_ACTIVE_ENEMIES\s*=\s*22/);
-  assert.match(gameSource, /MAX_ENEMIES\s*=\s*28/);
+  assert.match(gameSource, /MAX_ACTIVE_ENEMIES\s*=\s*24/);
+  assert.match(gameSource, /MAX_ENEMIES\s*=\s*30/);
 });
 
 test('new enemy archetypes have valid scaled stats and distinct runtime AI branches', () => {
@@ -836,7 +836,7 @@ test('Thermal Infusion scales burn damage across five bounded ranks', () => {
 test('bosses move across both axes and all major bosses take swept body-contact damage', () => {
   assert.match(gameSource, /const targetY = Math\.max\(108, H \* 0\.23/);
   assert.match(gameSource, /boss\.moveOffset/);
-  assert.match(gameSource, /Rules\.segmentCircleHit\([\s\S]*p\.radius \+ boss\.radius \+ 2\)/);
+  assert.match(gameSource, /Rules\.segmentCircleHit\([\s\S]*p\.radius \+ boss\.radius \+ 2\s*\)/);
   assert.match(gameSource, /Rules\.contactDamage\(boss\.contactDamage \|\| 30\)/);
 });
 
