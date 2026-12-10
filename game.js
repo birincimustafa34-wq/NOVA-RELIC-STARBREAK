@@ -2065,15 +2065,25 @@
     if (game.comboTimer > 0) game.comboTimer -= dt;
     else { game.combo = 1; game.comboCount = 0; }
     updatePlayer(dt);
+    if (game.phase !== 'playing') return;
     updateWaves(dt);
+    if (game.phase !== 'playing') return;
     updateEnemies(dt);
+    if (game.phase !== 'playing') return;
     updateHerald(dt);
+    if (game.phase !== 'playing') return;
     updateBoss(dt);
+    if (game.phase !== 'playing') return;
     updateBullets(dt);
+    if (game.phase !== 'playing') return;
     updateWeather(dt);
+    if (game.phase !== 'playing') return;
     updateMeteors(dt);
+    if (game.phase !== 'playing') return;
     updatePickups(dt);
+    if (game.phase !== 'playing') return;
     updateEffects(dt);
+    if (game.phase !== 'playing') return;
     hudTimer -= dt;
     if (hudTimer <= 0) { hudTimer = 0.09; updateHUD(false); }
   }
