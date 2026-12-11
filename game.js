@@ -137,6 +137,7 @@
     enemyBullets: [],
     pickups: [],
     particles: [],
+    enemyHazards: [],
     fireParticlePool: [],
     meteors: [],
     rings: [],
@@ -293,6 +294,19 @@
   }
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function pointSegmentDistance(x, y, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const lengthSquared = dx * dx + dy * dy;
+    const t = lengthSquared > 0 ? clamp(((x - x1) * dx + (y - y1) * dy) / lengthSquared, 0, 1) : 0;
+    return Math.hypot(x - (x1 + dx * t), y - (y1 + dy * t));
+  }
+
+  function addEnemyHazardSegment(x1, y1, x2, y2, damage = 6, life = 1.75) {
+    if (Math.hypot(x2 - x1, y2 - y1) < 1.5) return;
+    if (game.enemyHazards.length >= 110) game.enemyHazards.shift();
+    game.enemyHazards.push({ x1, y1, x2, y2, radius: 8, damage, life, maxLife: life });
+  }
 
   function compactLifetimeArray(items) {
     let write = 0;
@@ -494,7 +508,12 @@
       upgrades: Object.create(null),
       lastMove: { x: 0, y: -1 },
       hitFlash: 0,
-      timeSinceHit: 0
+      timeSinceHit: 0,
+      chillTimer: 0,
+      burnTimer: 0,
+      burnTickTimer: 0,
+      burnDamage: 0,
+      fireHazardCooldown: 0
     };
   }
 
@@ -525,6 +544,7 @@
     game.enemyBullets = [];
     game.pickups = [];
     game.particles = [];
+    game.enemyHazards = [];
     game.meteors = [];
     game.rings = [];
     game.floaters = [];
@@ -805,7 +825,12 @@
     const wave = game.wave;
     let types = Rules.planetEnemyTypes(game.planetId, wave);
     if (!types.length) types = ['skitter', 'hunter'];
-    if (wave === 1 && game.spawnedThisWave % 4 === 3) types = ['skitter'];
+    if (wave === 1 && game.spawnedThisWave % 4 === 3) types = [types[0]];
+    const activeEmbercoils = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'embercoil').length;
+    const activeWraiths = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'phaseWraith').length;
+    if (types.includes('embercoil') && activeEmbercoils >= 2) types = types.filter(type => type !== 'embercoil');
+    if (types.includes('phaseWraith') && activeWraiths >= 3) types = types.filter(type => type !== 'phaseWraith');
+    if (!types.length) types = Rules.planetEnemyTypes(game.planetId, wave);
     const activeSiphons = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'siphon').length;
     if (types.includes('siphon') && wave >= 6 && game.spawnedThisWave % 9 === 6 && activeSiphons < 2) types = ['siphon'];
     else if (types.includes('splitter') && wave >= 4 && game.spawnedThisWave % 5 === 4) types = ['splitter'];
@@ -828,17 +853,22 @@
     const ricochetAngle = angleTo({ x, y }, game.player) + rand(-0.7, 0.7);
     game.enemies.push({
       id: Math.random().toString(36).slice(2), type, x, y,
-      vx: type === 'ricochet' ? Math.cos(ricochetAngle) * stats.speed * 1.35 : 0,
-      vy: type === 'ricochet' ? Math.sin(ricochetAngle) * stats.speed * 1.35 : 0,
+      vx: type === 'ricochet' || type === 'embercoil' ? Math.cos(ricochetAngle) * stats.speed * 1.35 : 0,
+      vy: type === 'ricochet' || type === 'embercoil' ? Math.sin(ricochetAngle) * stats.speed * 1.35 : 0,
       hp: stats.hp, maxHp: stats.hp, speed: stats.speed,
       radius: stats.radius, damage: stats.damage, score: stats.score, xp: stats.xp,
       rank, elite: stats.elite, hero: stats.hero,
       heroShield: stats.heroShieldMax, heroShieldMax: stats.heroShieldMax, heroShieldDelay: 0, heroShieldRegen: 8,
+      shieldHp: stats.shieldHp || 0, shieldMax: stats.shieldHp || 0, shieldRegen: stats.shieldRegen || 0, shieldRegenDelay: 0,
       phase: Math.random() * 7, attackTimer: rand(0.7, 1.6), tell: 0,
       lancerState: type === 'lancer' ? 'stalk' : null, lancerTimer: rand(1.2, 1.9), dashTimer: 0, dashVX: 0, dashVY: 0,
       siphonState: type === 'siphon' ? 'stalk' : null, siphonTimer: rand(2.2, 3.1), siphonHitTimer: 0, siphonAngle: 0,
+      frostPulseTimer: rand(2.7, 3.5), frostPulseTell: 0,
+      phaseShiftTell: 0, phaseShiftStarted: false, phaseShiftUsed: false, phaseInvuln: 0,
+      evadeTimer: 0, evadeCooldown: rand(0.35, 0.8), evadeVX: 0, evadeVY: 0,
       flash: 0, slow: 0, contactTimer: 0, dead: false, spin: Math.random() * Math.PI * 2,
       orbitDirection: Math.random() < 0.5 ? -1 : 1, orbitTimer: rand(1.8, 3.2), trailTimer: 0,
+      trailX: x, trailY: y,
       sniperTell: 0, ricochetTrailTimer: 0
     });
     game.spawnedThisWave++;
@@ -981,6 +1011,16 @@
 
   function damageEnemy(enemy, amount, fromPulse = false) {
     if (!enemy || enemy.dead) return;
+    if (enemy.shieldMax > 0 && enemy.shieldHp > 0) {
+      const shieldHit = Rules.absorbHeroShield(enemy.shieldHp, amount);
+      enemy.shieldHp = shieldHit.shield;
+      enemy.shieldRegenDelay = 3.25;
+      amount = shieldHit.healthDamage;
+      if (enemy.shieldHp <= 0) {
+        floatText(enemy.x, enemy.y - enemy.radius - 10, 'AEGIS BROKEN', '#a8efff', 9);
+        addBurst(enemy.x, enemy.y, '#83eaff', 15, 145);
+      }
+    }
     if (enemy.hero && enemy.heroShieldMax > 0) {
       const shieldHit = Rules.absorbHeroShield(enemy.heroShield, amount);
       enemy.heroShield = shieldHit.shield;
@@ -996,6 +1036,16 @@
   function killEnemy(enemy) {
     if (enemy.dead) return;
     enemy.dead = true;
+    if (enemy.type === 'cindermaw' && game.player && game.phase === 'playing') {
+      const blastRadius = 116;
+      const blastDistance = Math.hypot(game.player.x - enemy.x, game.player.y - enemy.y);
+      addBurst(enemy.x, enemy.y, '#ff713e', 32, 245);
+      game.rings.push({ x: enemy.x, y: enemy.y, radius: 10, maxRadius: blastRadius, life: 0.42, maxLife: 0.42, color: '#ff7b45', heavy: true });
+      if (blastDistance <= blastRadius + game.player.radius && game.player.invuln <= 0) {
+        hitPlayer(Math.round(enemy.damage * 1.2), enemy.x, enemy.y);
+        if (game.phase === 'playing') ignitePlayer(3, 1.8);
+      }
+    }
     game.kills++;
     game.comboCount++;
     game.comboTimer = 4;
@@ -1156,6 +1206,34 @@
       return;
     }
     if (herald.hp <= 0) completeHeraldDefeat(herald);
+  }
+
+  function ignitePlayer(damage = 3, duration = 1.8) {
+    const p = game.player;
+    if (!p || game.phase !== 'playing') return;
+    const wasBurning = p.burnTimer > 0;
+    p.burnTimer = Math.max(p.burnTimer || 0, duration);
+    p.burnDamage = Math.max(p.burnDamage || 0, damage);
+    if (!wasBurning) {
+      p.burnTickTimer = 0.18;
+      floatText(p.x, p.y - 28, 'THERMAL SCORCH', '#ff9b63', 9);
+    }
+  }
+
+  function applyPlayerBurnTick(amount) {
+    const p = game.player;
+    if (!p || game.phase !== 'playing') return;
+    let remaining = Math.max(0, amount);
+    if (p.shield > 0) {
+      const absorbed = Math.min(p.shield, remaining);
+      p.shield -= absorbed;
+      remaining -= absorbed;
+    }
+    if (remaining > 0) p.hp = Math.max(0, p.hp - remaining);
+    p.timeSinceHit = 0;
+    p.hitFlash = 0.12;
+    floatText(p.x, p.y - 18, 'BURN', '#ff9b63', 8);
+    if (p.hp <= 0) endRun(false);
   }
 
   function hitPlayer(amount, sourceX, sourceY) {
@@ -1323,6 +1401,15 @@
     p.invuln = Math.max(0, p.invuln - dt);
     p.hitFlash = Math.max(0, p.hitFlash - dt);
     p.stunTimer = Math.max(0, (p.stunTimer || 0) - dt);
+    p.chillTimer = Math.max(0, (p.chillTimer || 0) - dt);
+    p.burnTimer = Math.max(0, (p.burnTimer || 0) - dt);
+    p.fireHazardCooldown = Math.max(0, (p.fireHazardCooldown || 0) - dt);
+    p.burnTickTimer = (p.burnTickTimer || 0) - dt;
+    while (p.burnTimer > 0 && p.burnTickTimer <= 0 && game.phase === 'playing') {
+      applyPlayerBurnTick(p.burnDamage || 3);
+      p.burnTickTimer += 0.58;
+    }
+    if (game.phase !== 'playing') return;
     p.overdrive = Math.max(0, p.overdrive - dt);
     for (let i=0;i<p.guardTimers.length;i++) p.guardTimers[i]=Math.max(0,p.guardTimers[i]-dt);
     p.timeSinceHit += dt;
@@ -1339,8 +1426,9 @@
       p.y += p.dashVector.y * 780 * dt;
       for (let i = 0; i < 2; i++) addParticle(p.x - p.dashVector.x * 12, p.y - p.dashVector.y * 12, '#7cecff', 55, 0.18, 2);
     } else {
-      p.x += move.x * p.speed * dt;
-      p.y += move.y * p.speed * dt;
+      const movementScale = p.chillTimer > 0 ? 0.58 : 1;
+      p.x += move.x * p.speed * movementScale * dt;
+      p.y += move.y * p.speed * movementScale * dt;
     }
     const bounds = playerBounds();
     p.x = clamp(p.x, bounds.minX, bounds.maxX);
