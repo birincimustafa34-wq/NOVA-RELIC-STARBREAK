@@ -27,6 +27,7 @@ test('slightly faster spawn pacing stays bounded at the revised floor', () => {
   assert.ok(Rules.spawnInterval(4) < Rules.spawnInterval(1));
   assert.equal(Rules.spawnInterval(1), 1.1);
   assert.equal(Rules.spawnInterval(30), 0.45);
+  assert.equal(Rules.spawnInterval(30, 1), 0.45);
 });
 
 test('enemy definitions contain positive health and movement values', () => {
