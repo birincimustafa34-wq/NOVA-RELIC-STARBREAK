@@ -868,19 +868,39 @@ test('four planetary campaigns preserve the original 25-stage world and add 18, 
   assert.match(gameSource, /planetCarouselStart \+ 2/);
 });
 
-test('planet campaigns use distinct unlockable enemy rosters', () => {
+test('Pyraxis and Glaciera have exclusive enemy species with staged unlocks', () => {
   const nova = Rules.planetEnemyTypes('nova-prime', 25);
-  const pyraxis = Rules.planetEnemyTypes('pyraxis', 25);
-  const glaciera = Rules.planetEnemyTypes('glaciera', 25);
-  const verdant = Rules.planetEnemyTypes('verdant-9', 25);
+  const pyraxisEarly = Rules.planetEnemyTypes('pyraxis', 1);
+  const pyraxis = Rules.planetEnemyTypes('pyraxis', 18);
+  const glacieraEarly = Rules.planetEnemyTypes('glaciera', 1);
+  const glaciera = Rules.planetEnemyTypes('glaciera', 15);
+  const verdant = Rules.planetEnemyTypes('verdant-9', 20);
+  assert.deepEqual(pyraxisEarly, ['cindermaw']);
+  assert.deepEqual(pyraxis, ['cindermaw', 'embercoil']);
+  assert.deepEqual(glacieraEarly, ['aegisWarden']);
+  assert.deepEqual(glaciera, ['aegisWarden', 'phaseWraith']);
   assert.ok(nova.includes('flanker') && nova.includes('ricochet'));
-  assert.ok(pyraxis.includes('ricochet') && !pyraxis.includes('flanker'));
-  assert.ok(glaciera.includes('sniper') && glaciera.includes('siphon'));
   assert.ok(verdant.includes('flanker') && verdant.includes('splitter'));
-  assert.notDeepEqual(nova, pyraxis);
+  assert.ok(!pyraxis.some(type => nova.includes(type)));
+  assert.ok(!glaciera.some(type => nova.includes(type)));
   assert.notDeepEqual(pyraxis, glaciera);
-  assert.notDeepEqual(glaciera, verdant);
-  assert.ok(Rules.planetEnemyTypes('glaciera', 1).every(type => ['skitter', 'hunter'].includes(type)));
+});
+
+test('planet-exclusive enemies expose the expected tactical mechanics', () => {
+  for (const type of ['cindermaw', 'embercoil', 'aegisWarden', 'phaseWraith']) {
+    const stats = Rules.enemyStats(type, 5, 'normal', 1.42);
+    assert.ok(stats.hp > 0 && stats.speed > 0 && stats.damage > 0 && stats.radius > 0, type);
+  }
+  assert.ok(Rules.enemyStats('aegisWarden', 5).shieldHp > 0);
+  assert.equal(Rules.enemyStats('phaseWraith', 5).shieldHp, 0);
+  assert.match(gameSource, /enemy\.type === 'cindermaw'/);
+  assert.match(gameSource, /function ignitePlayer\(/);
+  assert.match(gameSource, /addEnemyHazardSegment\(/);
+  assert.match(gameSource, /function findIncomingPlayerShot\(/);
+  assert.match(gameSource, /phaseShiftUsed/);
+  assert.match(gameSource, /frostPulseTell/);
+  assert.match(gameSource, /enemy\.phaseInvuln > 0/);
+  assert.match(gameSource, /enemy\.shieldRegenDelay/);
 });
 
 test('shorter planets always culminate in a major boss, while intermediate boss cadence remains', () => {
