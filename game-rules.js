@@ -80,19 +80,21 @@
     return 80 + Math.max(0, level - 1) * 35;
   }
 
-  function campaignProgression(stage) {
+  function campaignProgression(stage, difficultyScale = 1) {
     const resolvedStage = Number.isFinite(stage) ? Math.min(25, Math.max(1, Math.floor(stage))) : 1;
+    const difficulty = Number.isFinite(difficultyScale) ? Math.max(1, Math.min(1.8, difficultyScale)) : 1;
     return {
-      hp: Number((1 + (resolvedStage - 1) * 0.035).toFixed(3)),
-      damage: Number((1 + (resolvedStage - 1) * 0.02).toFixed(3)),
-      speed: Number((1 + Math.floor(resolvedStage / 5) * 0.015).toFixed(3)),
-      xp: Number((1 + (resolvedStage - 1) * 0.012).toFixed(3))
+      hp: Number(((1 + (resolvedStage - 1) * 0.035) * difficulty).toFixed(3)),
+      damage: Number(((1 + (resolvedStage - 1) * 0.02) * (1 + (difficulty - 1) * 0.55)).toFixed(3)),
+      speed: Number(((1 + Math.floor(resolvedStage / 5) * 0.015) * (1 + (difficulty - 1) * 0.18)).toFixed(3)),
+      xp: Number(((1 + (resolvedStage - 1) * 0.012) * (1 + (difficulty - 1) * 0.12)).toFixed(3))
     };
   }
 
-  function bossEncounterForStage(stage) {
-    if (!Number.isInteger(stage) || stage < 1 || stage > 25) return null;
-    if (stage < 25 && stage % 5 === 3) return 'midboss';
+  function bossEncounterForStage(stage, campaignLength = 25) {
+    if (!Number.isInteger(stage) || !Number.isInteger(campaignLength) || campaignLength < 1 || stage < 1 || stage > campaignLength || campaignLength > 25) return null;
+    if (stage === campaignLength) return 'major';
+    if (stage % 5 === 3) return 'midboss';
     if (stage % 5 === 0) return 'major';
     return null;
   }
@@ -117,9 +119,10 @@
     return baseSpeed * boundedStrength;
   }
 
-  function spawnInterval(stage) {
+  function spawnInterval(stage, spawnRate = 1) {
     const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
-    return Math.max(0.45, Number((1.1 - (resolvedStage - 1) * 0.026).toFixed(3)));
+    const rate = Number.isFinite(spawnRate) ? Math.max(1, Math.min(1.4, spawnRate)) : 1;
+    return Math.max(0.34, Number(((1.1 - (resolvedStage - 1) * 0.026) / rate).toFixed(3)));
   }
 
   function shouldStunDash(roll, chance = 0.1) {
@@ -205,12 +208,25 @@
     return 'normal';
   }
 
-  function enemyStats(type, wave, rank = 'normal') {
+  const PLANET_ENEMY_TABLES = {
+    'nova-prime': [['skitter',1],['hunter',1],['artillery',2],['sentinel',3],['lancer',3],['splitter',4],['siphon',6],['sniper',7],['flanker',11],['ricochet',16]],
+    pyraxis: [['skitter',1],['hunter',1],['artillery',2],['lancer',3],['splitter',4],['ricochet',6],['sniper',10]],
+    glaciera: [['skitter',1],['hunter',1],['sentinel',2],['sniper',3],['siphon',5],['artillery',7],['lancer',9]],
+    'verdant-9': [['skitter',1],['hunter',1],['splitter',2],['flanker',4],['siphon',6],['ricochet',8],['sentinel',10],['sniper',14]]
+  };
+
+  function planetEnemyTypes(planetId, stage) {
+    const table = PLANET_ENEMY_TABLES[planetId] || PLANET_ENEMY_TABLES['nova-prime'];
+    const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
+    return table.filter(([type, unlockStage]) => resolvedStage >= unlockStage).map(([type]) => type);
+  }
+
+  function enemyStats(type, wave, rank = 'normal', difficultyScale = 1) {
     const base = ENEMIES[type];
     if (!base) throw new Error(`Unknown enemy type: ${type}`);
     const resolvedRank = rank === true ? 'elite' : (rank === false ? 'normal' : rank);
     if (!['normal', 'elite', 'hero'].includes(resolvedRank)) throw new Error(`Unknown enemy rank: ${resolvedRank}`);
-    const progression = campaignProgression(wave);
+    const progression = campaignProgression(wave, difficultyScale);
     const rankScale = resolvedRank === 'elite'
       ? { hp: 1.85, speed: 1.14, radius: 1.18, damage: 1.5, score: 350, xp: 1.7 }
       : resolvedRank === 'hero'
@@ -415,6 +431,7 @@
   const api = {
     normalizeVector,
     campaignProgression,
+    planetEnemyTypes,
     bossEncounterForStage,
     bossEncounterCount,
     stageDuration,
