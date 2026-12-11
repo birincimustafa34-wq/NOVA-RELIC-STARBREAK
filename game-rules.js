@@ -122,7 +122,8 @@
   function spawnInterval(stage, spawnRate = 1) {
     const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
     const rate = Number.isFinite(spawnRate) ? Math.max(1, Math.min(1.4, spawnRate)) : 1;
-    return Math.max(0.34, Number(((1.1 - (resolvedStage - 1) * 0.026) / rate).toFixed(3)));
+    const baseInterval = Math.max(0.45, 1.1 - (resolvedStage - 1) * 0.026);
+    return Math.max(0.34, Number((baseInterval / rate).toFixed(3)));
   }
 
   function shouldStunDash(roll, chance = 0.1) {
