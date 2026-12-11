@@ -370,7 +370,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.2</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -440,7 +440,7 @@
     game.phase = 'title';
     setOverlay(`
       <div class="eyebrow">PILOT FIELD MANUAL // 01</div>
-      <h2 class="modalTitle">One pilot. Five rifts. No extraction.</h2>
+      <h2 class="modalTitle">One pilot. Four worlds. No extraction.</h2>
       <p class="modalSub">You are viewing the field manual for ${getPlanetConfig().name}. This world contains ${getCampaignStageCount()} stages, a distinct hostile roster and a major boss at the campaign's final stage. Recover relic energy, adapt your build and survive the escalating encounters.</p>
       <div class="controlGrid">
         <div class="controlItem"><b>PLASMA</b><span>Hold mouse button to fire. On touch screens, hold FIRE to auto-track the nearest threat.</span></div>
