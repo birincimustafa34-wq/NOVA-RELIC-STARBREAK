@@ -633,7 +633,7 @@ test('boss victories grant two separate non-level upgrade picks before continuin
   assert.match(gameSource, /game\.bossRewardRemaining/);
   assert.match(gameSource, /openUpgrade\('boss'(?:,\\s*true)?\)/);
   assert.match(gameSource, /game\.bossRewardRemaining = Math\.max\(0, game\.bossRewardRemaining - 1\)/);
-  assert.match(gameSource, /target === 'final' \|\| game\.wave >= MAX_CAMPAIGN_STAGES/);
+  assert.match(gameSource, /target === 'final' \\|\\| game\\.wave >= getCampaignStageCount\\(\\)/);
   assert.match(gameSource, /endRun\(true\)/);
 });
 
