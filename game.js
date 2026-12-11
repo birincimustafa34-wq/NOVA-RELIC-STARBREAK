@@ -137,6 +137,7 @@
     enemyBullets: [],
     pickups: [],
     particles: [],
+    enemyHazards: [],
     fireParticlePool: [],
     meteors: [],
     rings: [],
@@ -293,6 +294,19 @@
   }
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function pointSegmentDistance(x, y, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const lengthSquared = dx * dx + dy * dy;
+    const t = lengthSquared > 0 ? clamp(((x - x1) * dx + (y - y1) * dy) / lengthSquared, 0, 1) : 0;
+    return Math.hypot(x - (x1 + dx * t), y - (y1 + dy * t));
+  }
+
+  function addEnemyHazardSegment(x1, y1, x2, y2, damage = 6, life = 1.75) {
+    if (Math.hypot(x2 - x1, y2 - y1) < 1.5) return;
+    if (game.enemyHazards.length >= 110) game.enemyHazards.shift();
+    game.enemyHazards.push({ x1, y1, x2, y2, radius: 8, damage, life, maxLife: life });
+  }
 
   function compactLifetimeArray(items) {
     let write = 0;
@@ -494,7 +508,12 @@
       upgrades: Object.create(null),
       lastMove: { x: 0, y: -1 },
       hitFlash: 0,
-      timeSinceHit: 0
+      timeSinceHit: 0,
+      chillTimer: 0,
+      burnTimer: 0,
+      burnTickTimer: 0,
+      burnDamage: 0,
+      fireHazardCooldown: 0
     };
   }
 
@@ -525,6 +544,7 @@
     game.enemyBullets = [];
     game.pickups = [];
     game.particles = [];
+    game.enemyHazards = [];
     game.meteors = [];
     game.rings = [];
     game.floaters = [];
@@ -805,7 +825,12 @@
     const wave = game.wave;
     let types = Rules.planetEnemyTypes(game.planetId, wave);
     if (!types.length) types = ['skitter', 'hunter'];
-    if (wave === 1 && game.spawnedThisWave % 4 === 3) types = ['skitter'];
+    if (wave === 1 && game.spawnedThisWave % 4 === 3) types = [types[0]];
+    const activeEmbercoils = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'embercoil').length;
+    const activeWraiths = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'phaseWraith').length;
+    if (types.includes('embercoil') && activeEmbercoils >= 2) types = types.filter(type => type !== 'embercoil');
+    if (types.includes('phaseWraith') && activeWraiths >= 3) types = types.filter(type => type !== 'phaseWraith');
+    if (!types.length) types = Rules.planetEnemyTypes(game.planetId, wave);
     const activeSiphons = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'siphon').length;
     if (types.includes('siphon') && wave >= 6 && game.spawnedThisWave % 9 === 6 && activeSiphons < 2) types = ['siphon'];
     else if (types.includes('splitter') && wave >= 4 && game.spawnedThisWave % 5 === 4) types = ['splitter'];
@@ -828,17 +853,22 @@
     const ricochetAngle = angleTo({ x, y }, game.player) + rand(-0.7, 0.7);
     game.enemies.push({
       id: Math.random().toString(36).slice(2), type, x, y,
-      vx: type === 'ricochet' ? Math.cos(ricochetAngle) * stats.speed * 1.35 : 0,
-      vy: type === 'ricochet' ? Math.sin(ricochetAngle) * stats.speed * 1.35 : 0,
+      vx: type === 'ricochet' || type === 'embercoil' ? Math.cos(ricochetAngle) * stats.speed * 1.35 : 0,
+      vy: type === 'ricochet' || type === 'embercoil' ? Math.sin(ricochetAngle) * stats.speed * 1.35 : 0,
       hp: stats.hp, maxHp: stats.hp, speed: stats.speed,
       radius: stats.radius, damage: stats.damage, score: stats.score, xp: stats.xp,
       rank, elite: stats.elite, hero: stats.hero,
       heroShield: stats.heroShieldMax, heroShieldMax: stats.heroShieldMax, heroShieldDelay: 0, heroShieldRegen: 8,
+      shieldHp: stats.shieldHp || 0, shieldMax: stats.shieldHp || 0, shieldRegen: stats.shieldRegen || 0, shieldRegenDelay: 0,
       phase: Math.random() * 7, attackTimer: rand(0.7, 1.6), tell: 0,
       lancerState: type === 'lancer' ? 'stalk' : null, lancerTimer: rand(1.2, 1.9), dashTimer: 0, dashVX: 0, dashVY: 0,
       siphonState: type === 'siphon' ? 'stalk' : null, siphonTimer: rand(2.2, 3.1), siphonHitTimer: 0, siphonAngle: 0,
+      frostPulseTimer: rand(2.7, 3.5), frostPulseTell: 0,
+      phaseShiftTell: 0, phaseShiftStarted: false, phaseShiftUsed: false, phaseInvuln: 0,
+      evadeTimer: 0, evadeCooldown: rand(0.35, 0.8), evadeVX: 0, evadeVY: 0,
       flash: 0, slow: 0, contactTimer: 0, dead: false, spin: Math.random() * Math.PI * 2,
       orbitDirection: Math.random() < 0.5 ? -1 : 1, orbitTimer: rand(1.8, 3.2), trailTimer: 0,
+      trailX: x, trailY: y,
       sniperTell: 0, ricochetTrailTimer: 0
     });
     game.spawnedThisWave++;
@@ -981,6 +1011,16 @@
 
   function damageEnemy(enemy, amount, fromPulse = false) {
     if (!enemy || enemy.dead) return;
+    if (enemy.shieldMax > 0 && enemy.shieldHp > 0) {
+      const shieldHit = Rules.absorbHeroShield(enemy.shieldHp, amount);
+      enemy.shieldHp = shieldHit.shield;
+      enemy.shieldRegenDelay = 3.25;
+      amount = shieldHit.healthDamage;
+      if (enemy.shieldHp <= 0) {
+        floatText(enemy.x, enemy.y - enemy.radius - 10, 'AEGIS BROKEN', '#a8efff', 9);
+        addBurst(enemy.x, enemy.y, '#83eaff', 15, 145);
+      }
+    }
     if (enemy.hero && enemy.heroShieldMax > 0) {
       const shieldHit = Rules.absorbHeroShield(enemy.heroShield, amount);
       enemy.heroShield = shieldHit.shield;
@@ -996,6 +1036,16 @@
   function killEnemy(enemy) {
     if (enemy.dead) return;
     enemy.dead = true;
+    if (enemy.type === 'cindermaw' && game.player && game.phase === 'playing') {
+      const blastRadius = 116;
+      const blastDistance = Math.hypot(game.player.x - enemy.x, game.player.y - enemy.y);
+      addBurst(enemy.x, enemy.y, '#ff713e', 32, 245);
+      game.rings.push({ x: enemy.x, y: enemy.y, radius: 10, maxRadius: blastRadius, life: 0.42, maxLife: 0.42, color: '#ff7b45', heavy: true });
+      if (blastDistance <= blastRadius + game.player.radius && game.player.invuln <= 0) {
+        hitPlayer(Math.round(enemy.damage * 1.2), enemy.x, enemy.y);
+        if (game.phase === 'playing') ignitePlayer(3, 1.8);
+      }
+    }
     game.kills++;
     game.comboCount++;
     game.comboTimer = 4;
@@ -1156,6 +1206,34 @@
       return;
     }
     if (herald.hp <= 0) completeHeraldDefeat(herald);
+  }
+
+  function ignitePlayer(damage = 3, duration = 1.8) {
+    const p = game.player;
+    if (!p || game.phase !== 'playing') return;
+    const wasBurning = p.burnTimer > 0;
+    p.burnTimer = Math.max(p.burnTimer || 0, duration);
+    p.burnDamage = Math.max(p.burnDamage || 0, damage);
+    if (!wasBurning) {
+      p.burnTickTimer = 0.18;
+      floatText(p.x, p.y - 28, 'THERMAL SCORCH', '#ff9b63', 9);
+    }
+  }
+
+  function applyPlayerBurnTick(amount) {
+    const p = game.player;
+    if (!p || game.phase !== 'playing') return;
+    let remaining = Math.max(0, amount);
+    if (p.shield > 0) {
+      const absorbed = Math.min(p.shield, remaining);
+      p.shield -= absorbed;
+      remaining -= absorbed;
+    }
+    if (remaining > 0) p.hp = Math.max(0, p.hp - remaining);
+    p.timeSinceHit = 0;
+    p.hitFlash = 0.12;
+    floatText(p.x, p.y - 18, 'BURN', '#ff9b63', 8);
+    if (p.hp <= 0) endRun(false);
   }
 
   function hitPlayer(amount, sourceX, sourceY) {
@@ -1323,6 +1401,15 @@
     p.invuln = Math.max(0, p.invuln - dt);
     p.hitFlash = Math.max(0, p.hitFlash - dt);
     p.stunTimer = Math.max(0, (p.stunTimer || 0) - dt);
+    p.chillTimer = Math.max(0, (p.chillTimer || 0) - dt);
+    p.burnTimer = Math.max(0, (p.burnTimer || 0) - dt);
+    p.fireHazardCooldown = Math.max(0, (p.fireHazardCooldown || 0) - dt);
+    p.burnTickTimer = (p.burnTickTimer || 0) - dt;
+    while (p.burnTimer > 0 && p.burnTickTimer <= 0 && game.phase === 'playing') {
+      applyPlayerBurnTick(p.burnDamage || 3);
+      p.burnTickTimer += 0.58;
+    }
+    if (game.phase !== 'playing') return;
     p.overdrive = Math.max(0, p.overdrive - dt);
     for (let i=0;i<p.guardTimers.length;i++) p.guardTimers[i]=Math.max(0,p.guardTimers[i]-dt);
     p.timeSinceHit += dt;
@@ -1339,8 +1426,9 @@
       p.y += p.dashVector.y * 780 * dt;
       for (let i = 0; i < 2; i++) addParticle(p.x - p.dashVector.x * 12, p.y - p.dashVector.y * 12, '#7cecff', 55, 0.18, 2);
     } else {
-      p.x += move.x * p.speed * dt;
-      p.y += move.y * p.speed * dt;
+      const movementScale = p.chillTimer > 0 ? 0.58 : 1;
+      p.x += move.x * p.speed * movementScale * dt;
+      p.y += move.y * p.speed * movementScale * dt;
     }
     const bounds = playerBounds();
     p.x = clamp(p.x, bounds.minX, bounds.maxX);
@@ -1464,6 +1552,17 @@
     }
   }
 
+  function findIncomingPlayerShot(enemy) {
+    for (const bullet of game.bullets) {
+      if (bullet.life <= 0) continue;
+      const lookAhead = Math.min(0.52, bullet.life);
+      const futureX = bullet.x + bullet.vx * lookAhead;
+      const futureY = bullet.y + bullet.vy * lookAhead;
+      if (Rules.segmentCircleHit(bullet.x, bullet.y, futureX, futureY, enemy.x, enemy.y, enemy.radius + bullet.radius + 16)) return bullet;
+    }
+    return null;
+  }
+
   function updateEnemies(dt) {
     const p = game.player;
     for (const enemy of game.enemies) {
@@ -1474,6 +1573,15 @@
       enemy.flash = Math.max(0, enemy.flash - dt);
       enemy.slow = Math.max(0, enemy.slow - dt);
       enemy.contactTimer = Math.max(0, (enemy.contactTimer || 0) - dt);
+      enemy.phaseInvuln = Math.max(0, (enemy.phaseInvuln || 0) - dt);
+      enemy.evadeTimer = Math.max(0, (enemy.evadeTimer || 0) - dt);
+      enemy.evadeCooldown = Math.max(0, (enemy.evadeCooldown || 0) - dt);
+      if (enemy.shieldMax > 0) {
+        enemy.shieldRegenDelay = Math.max(0, (enemy.shieldRegenDelay || 0) - dt);
+        if (enemy.shieldRegenDelay <= 0 && enemy.shieldHp < enemy.shieldMax) {
+          enemy.shieldHp = Math.min(enemy.shieldMax, enemy.shieldHp + enemy.shieldRegen * dt);
+        }
+      }
       if (enemy.hero && enemy.heroShieldMax > 0) {
         enemy.heroShieldDelay = Math.max(0, (enemy.heroShieldDelay || 0) - dt);
         enemy.heroShield = Rules.regenerateHeroShield(
@@ -1609,7 +1717,91 @@
           }
           enemy.attackTimer = rand(2.4, 3.2);
         }
-      } else if (enemy.type === 'ricochet') {
+      } else if (enemy.type === 'aegisWarden') {
+        if (dist > 270) {
+          enemy.x += dir.x * speed * 0.72 * dt;
+          enemy.y += dir.y * speed * 0.72 * dt;
+        } else if (dist < 178) {
+          enemy.x -= dir.x * speed * 0.48 * dt;
+          enemy.y -= dir.y * speed * 0.48 * dt;
+        } else {
+          enemy.x += -dir.y * speed * 0.22 * enemy.orbitDirection * dt;
+          enemy.y += dir.x * speed * 0.22 * enemy.orbitDirection * dt;
+        }
+        enemy.frostPulseTimer -= dt;
+        if (enemy.frostPulseTell > 0) {
+          enemy.frostPulseTell = Math.max(0, enemy.frostPulseTell - dt);
+          if (enemy.frostPulseTell <= 0) {
+            const pulseRadius = 188;
+            addBurst(enemy.x, enemy.y, '#8beaff', 20, 155);
+            game.rings.push({ x: enemy.x, y: enemy.y, radius: 18, maxRadius: pulseRadius, life: 0.48, maxLife: 0.48, color: '#9beeff' });
+            if (Math.hypot(p.x - enemy.x, p.y - enemy.y) <= pulseRadius + p.radius && p.invuln <= 0) {
+              p.chillTimer = Math.max(p.chillTimer || 0, 1.25);
+              hitPlayer(9, enemy.x, enemy.y);
+              if (game.phase === 'playing') floatText(p.x, p.y - 28, 'FROSTBOUND', '#9defff', 10);
+            }
+          }
+        } else if (enemy.frostPulseTimer <= 0 && dist < 345) {
+          enemy.frostPulseTell = 0.64;
+          enemy.frostPulseTimer = rand(3.5, 4.3);
+        }
+      } else if (enemy.type === 'phaseWraith') {
+        if (!enemy.phaseShiftUsed && !enemy.phaseShiftStarted && enemy.hp <= enemy.maxHp * 0.34) {
+          enemy.phaseShiftStarted = true;
+          enemy.phaseShiftTell = 0.3;
+        }
+        if (enemy.phaseShiftTell > 0) {
+          enemy.phaseShiftTell = Math.max(0, enemy.phaseShiftTell - dt);
+          if (enemy.phaseShiftTell <= 0) {
+            const oldX = enemy.x, oldY = enemy.y;
+            const away = Rules.normalizeVector(enemy.x - p.x, enemy.y - p.y);
+            let destinationX = clamp(enemy.x + away.x * 230, enemy.radius + 8, W - enemy.radius - 8);
+            let destinationY = clamp(enemy.y + away.y * 230, enemy.radius + 8, H - enemy.radius - 8);
+            if (Math.hypot(destinationX - p.x, destinationY - p.y) < 150) {
+              const side = enemy.orbitDirection || 1;
+              destinationX = clamp(enemy.x - away.y * side * 230, enemy.radius + 8, W - enemy.radius - 8);
+              destinationY = clamp(enemy.y + away.x * side * 230, enemy.radius + 8, H - enemy.radius - 8);
+            }
+            enemy.x = destinationX;
+            enemy.y = destinationY;
+            enemy.phaseInvuln = 0.38;
+            enemy.phaseShiftUsed = true;
+            addBurst(oldX, oldY, '#88cfff', 19, 190);
+            addBurst(enemy.x, enemy.y, '#a8d9ff', 23, 205);
+            game.rings.push({ x: enemy.x, y: enemy.y, radius: 8, maxRadius: 64, life: 0.3, maxLife: 0.3, color: '#9fdcff' });
+          }
+        }
+        if (enemy.evadeTimer <= 0 && enemy.evadeCooldown <= 0 && enemy.phaseShiftTell <= 0) {
+          const threat = findIncomingPlayerShot(enemy);
+          if (threat) {
+            const shotDirection = Rules.normalizeVector(threat.vx, threat.vy);
+            const perpendicular = { x: -shotDirection.y, y: shotDirection.x };
+            const towardPilot = Rules.normalizeVector(p.x - enemy.x, p.y - enemy.y);
+            const side = perpendicular.x * towardPilot.x + perpendicular.y * towardPilot.y >= 0 ? -1 : 1;
+            enemy.evadeVX = perpendicular.x * side;
+            enemy.evadeVY = perpendicular.y * side;
+            enemy.evadeTimer = 0.27;
+            enemy.evadeCooldown = rand(1.15, 1.55);
+          }
+        }
+        if (enemy.phaseShiftTell > 0) {
+          enemy.x += -dir.y * speed * 0.12 * dt;
+          enemy.y += dir.x * speed * 0.12 * dt;
+        } else if (enemy.evadeTimer > 0) {
+          enemy.x += (enemy.evadeVX * speed * 2.25 + dir.x * speed * 0.18) * dt;
+          enemy.y += (enemy.evadeVY * speed * 2.25 + dir.y * speed * 0.18) * dt;
+          addParticle(enemy.x, enemy.y, '#9cdcff', 28, 0.16, 2.2);
+        } else if (dist > 250) {
+          enemy.x += dir.x * speed * 0.72 * dt;
+          enemy.y += dir.y * speed * 0.72 * dt;
+        } else if (dist < 178) {
+          enemy.x -= dir.x * speed * 0.42 * dt;
+          enemy.y -= dir.y * speed * 0.42 * dt;
+        } else {
+          enemy.x += -dir.y * speed * 0.32 * enemy.orbitDirection * dt;
+          enemy.y += dir.x * speed * 0.32 * enemy.orbitDirection * dt;
+        }
+      } else if (enemy.type === 'ricochet' || enemy.type === 'embercoil') {
         enemy.x += enemy.vx * dt;
         enemy.y += enemy.vy * dt;
         if (enemy.x < enemy.radius || enemy.x > W - enemy.radius) {
@@ -1624,8 +1816,15 @@
         }
         enemy.trailTimer -= dt;
         if (enemy.trailTimer <= 0) {
-          addHazardParticle(enemy.x, enemy.y, '#ff9a63', 48, 0.62, 3.2, 5);
-          enemy.trailTimer = 0.12;
+          if (enemy.type === 'embercoil') {
+            addEnemyHazardSegment(enemy.trailX ?? enemy.previousX, enemy.trailY ?? enemy.previousY, enemy.x, enemy.y, Math.max(5, Math.round(enemy.damage * 0.34)), 1.75);
+            enemy.trailX = enemy.x;
+            enemy.trailY = enemy.y;
+            enemy.trailTimer = 0.075;
+          } else {
+            addHazardParticle(enemy.x, enemy.y, '#ff9a63', 48, 0.62, 3.2, 5);
+            enemy.trailTimer = 0.12;
+          }
         }
       } else if (enemy.type === 'artillery') {
         const desired = 255;
@@ -1823,7 +2022,7 @@
       }
       bullet.hitTargets ||= [];
       for (const enemy of game.enemies) {
-        if (enemy.dead || !Rules.segmentCircleHit(previousX, previousY, bullet.x, bullet.y, enemy.x, enemy.y, enemy.radius + bullet.radius)) continue;
+        if (enemy.dead || enemy.phaseInvuln > 0 || !Rules.segmentCircleHit(previousX, previousY, bullet.x, bullet.y, enemy.x, enemy.y, enemy.radius + bullet.radius)) continue;
         if (!Rules.registerHit(bullet.hitTargets, enemy.id)) continue;
         damageEnemy(enemy, bullet.damage);
         addParticle(bullet.x, bullet.y, bullet.drone ? '#c0a4ff' : '#a4f9ff', 70, 0.16, 2.2);
@@ -2231,6 +2430,27 @@
         }
       }
     }
+    const pilot = game.player;
+    if (pilot) {
+      for (const hazard of game.enemyHazards) {
+        hazard.life -= dt;
+        if (hazard.life > 0 && game.phase === 'playing' && pilot.fireHazardCooldown <= 0 &&
+            pointSegmentDistance(pilot.x, pilot.y, hazard.x1, hazard.y1, hazard.x2, hazard.y2) <= pilot.radius + hazard.radius) {
+          const sourceX = (hazard.x1 + hazard.x2) * 0.5;
+          const sourceY = (hazard.y1 + hazard.y2) * 0.5;
+          const canIgnite = pilot.invuln <= 0;
+          hitPlayer(hazard.damage, sourceX, sourceY);
+          if (canIgnite && game.phase === 'playing') ignitePlayer(2.5, 1.35);
+          pilot.fireHazardCooldown = 0.58;
+        }
+      }
+    }
+    let hazardWrite = 0;
+    for (let hazardRead = 0; hazardRead < game.enemyHazards.length; hazardRead++) {
+      const hazard = game.enemyHazards[hazardRead];
+      if (hazard.life > 0) game.enemyHazards[hazardWrite++] = hazard;
+    }
+    game.enemyHazards.length = hazardWrite;
     let particleWrite = 0;
     for (let particleRead = 0; particleRead < game.particles.length; particleRead++) {
       const particle = game.particles[particleRead];
@@ -2341,7 +2561,12 @@
   }
 
   function enemyColor(type) {
-    return ({ skitter: '#ff829a', hunter: '#b88cff', artillery: '#ffbf79', sentinel: '#79d7ff', splitter: '#b2ee91', lancer: '#83efff', siphon: '#79f1d5', mini: '#c4f7a2', sniper: '#ffd27b', flanker: '#ec9dff', ricochet: '#ff9b61' })[type] || '#a9c2ff';
+    return ({
+      skitter: '#ff829a', hunter: '#b88cff', artillery: '#ffbf79', sentinel: '#79d7ff',
+      splitter: '#b2ee91', lancer: '#83efff', siphon: '#79f1d5', mini: '#c4f7a2',
+      sniper: '#ffd27b', flanker: '#ec9dff', ricochet: '#ff9b61',
+      cindermaw: '#ff6849', embercoil: '#ffad56', aegisWarden: '#8ceaff', phaseWraith: '#b4c8ff'
+    })[type] || '#a9c2ff';
   }
 
   function drawBackground(dt) {
@@ -2454,6 +2679,8 @@
     ctx.fillStyle = '#efffff'; ctx.beginPath(); ctx.arc(12, -5.5, 1.4, 0, Math.PI * 2); ctx.arc(12, 5.5, 1.4, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
+    if (player.chillTimer > 0) glowCircle(player.x, player.y, 34, 'rgba(105,211,255,ALPHA)', 0.18);
+    if (player.burnTimer > 0) glowCircle(player.x, player.y, 31, 'rgba(255,120,67,ALPHA)', 0.15);
     if (player.invuln > 0 || player.shield > 0) {
       ctx.save(); ctx.translate(player.x, player.y);
       ctx.strokeStyle = player.invuln > 0 ? 'rgba(164,255,255,.8)' : 'rgba(109,171,255,.27)';
@@ -2490,7 +2717,70 @@
     ctx.translate(enemy.x, enemy.y);
     ctx.rotate(enemy.spin);
     glowCircle(0, 0, enemy.radius * (enemy.elite ? 2.5 : 2), hexToRgba(color, 0.24), 0.18);
-    if (enemy.type === 'sniper') {
+    if (enemy.type === 'cindermaw') {
+      ctx.fillStyle = color; ctx.strokeStyle = '#ffd1a2'; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(enemy.radius * 1.22, 0);
+      ctx.lineTo(enemy.radius * 0.55, -enemy.radius * 0.55);
+      ctx.lineTo(enemy.radius * 0.38, -enemy.radius * 1.18);
+      ctx.lineTo(-enemy.radius * 0.08, -enemy.radius * 0.66);
+      ctx.lineTo(-enemy.radius * 0.72, -enemy.radius * 0.86);
+      ctx.lineTo(-enemy.radius, 0);
+      ctx.lineTo(-enemy.radius * 0.72, enemy.radius * 0.86);
+      ctx.lineTo(-enemy.radius * 0.08, enemy.radius * 0.66);
+      ctx.lineTo(enemy.radius * 0.38, enemy.radius * 1.18);
+      ctx.lineTo(enemy.radius * 0.55, enemy.radius * 0.55);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff0c4'; ctx.shadowColor = '#ff512e'; ctx.shadowBlur = 13;
+      ctx.beginPath(); ctx.ellipse(enemy.radius * 0.18, 0, 5, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#ffb36f'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-enemy.radius * 0.25, -enemy.radius * 0.48); ctx.lineTo(-enemy.radius * 0.72, -enemy.radius * 1.12);
+      ctx.moveTo(-enemy.radius * 0.25, enemy.radius * 0.48); ctx.lineTo(-enemy.radius * 0.72, enemy.radius * 1.12);
+      ctx.stroke();
+    } else if (enemy.type === 'embercoil') {
+      ctx.strokeStyle = 'rgba(255,172,93,.9)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-enemy.radius * 1.8, -enemy.radius * 0.42);
+      ctx.quadraticCurveTo(-enemy.radius * 0.8, -enemy.radius * 1.1, 0, 0);
+      ctx.quadraticCurveTo(enemy.radius * 0.6, enemy.radius * 0.85, enemy.radius * 1.25, 0);
+      ctx.stroke();
+      ctx.fillStyle = color; ctx.strokeStyle = '#fff0bd'; ctx.lineWidth = 1.6;
+      polygon(ctx, enemy.radius * 0.25, 0, enemy.radius * 0.95, 6, Math.PI / 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff0c4'; ctx.shadowColor = '#ff743f'; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(enemy.radius * 0.45, 0, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    } else if (enemy.type === 'aegisWarden') {
+      ctx.fillStyle = color; ctx.strokeStyle = '#e4fcff'; ctx.lineWidth = 2;
+      polygon(ctx, 0, 0, enemy.radius * 1.08, 8, Math.PI / 8); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(9,52,82,.82)'; ctx.lineWidth = 4;
+      polygon(ctx, 0, 0, enemy.radius * 0.68, 6, 0); ctx.stroke();
+      ctx.fillStyle = '#efffff'; ctx.shadowColor = '#73e7ff'; ctx.shadowBlur = 15;
+      ctx.beginPath(); ctx.arc(0, 0, 6 + Math.sin(worldClock * 4) * 1.4, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      for (let arm = 0; arm < 4; arm++) {
+        const angle = arm * Math.PI / 2 + worldClock * 0.32;
+        ctx.strokeStyle = 'rgba(174,246,255,.76)'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle) * enemy.radius * 0.72, Math.sin(angle) * enemy.radius * 0.72);
+        ctx.lineTo(Math.cos(angle) * enemy.radius * 1.42, Math.sin(angle) * enemy.radius * 1.42);
+        ctx.stroke();
+      }
+    } else if (enemy.type === 'phaseWraith') {
+      ctx.globalAlpha *= enemy.phaseInvuln > 0 ? 0.38 : 0.86;
+      ctx.fillStyle = color; ctx.strokeStyle = '#e8f5ff'; ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(enemy.radius * 1.2, 0);
+      ctx.lineTo(0, -enemy.radius * 0.95);
+      ctx.lineTo(-enemy.radius * 0.88, 0);
+      ctx.lineTo(0, enemy.radius * 0.95);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(182,219,255,.9)'; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-enemy.radius * 0.35, -enemy.radius * 0.35); ctx.lineTo(-enemy.radius * 1.5, -enemy.radius * 1.15);
+      ctx.moveTo(-enemy.radius * 0.35, enemy.radius * 0.35); ctx.lineTo(-enemy.radius * 1.5, enemy.radius * 1.15);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.shadowColor = '#8ccfff'; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(enemy.radius * 0.22, 0, 4.4, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    } else if (enemy.type === 'sniper') {
       ctx.fillStyle=color;ctx.strokeStyle='#fff0c7';ctx.lineWidth=1.3;polygon(ctx,0,0,enemy.radius*1.25,4,Math.PI/4);ctx.fill();ctx.stroke();ctx.strokeStyle='#fff1c4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-enemy.radius*0.6,0);ctx.lineTo(enemy.radius*1.6,0);ctx.stroke();ctx.fillStyle='#fff6db';ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill();
     } else if (enemy.type === 'flanker') {
       ctx.fillStyle=color;ctx.strokeStyle='#ffe2ff';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(enemy.radius*1.5,0);ctx.lineTo(-enemy.radius*0.7,-enemy.radius);ctx.lineTo(-enemy.radius*0.25,0);ctx.lineTo(-enemy.radius*0.7,enemy.radius);ctx.closePath();ctx.fill();ctx.stroke();ctx.strokeStyle='#fff1ff';ctx.beginPath();ctx.arc(0,0,enemy.radius*0.45,0,Math.PI*2);ctx.stroke();
@@ -2551,6 +2841,22 @@
       }
     }
     ctx.restore();
+    if (enemy.type === 'aegisWarden' && enemy.shieldMax > 0 && enemy.shieldHp > 0) {
+      const shieldRatio = clamp(enemy.shieldHp / enemy.shieldMax, 0, 1);
+      ctx.save(); ctx.strokeStyle = 'rgba(148,236,255,.88)'; ctx.lineWidth = 3;
+      ctx.shadowColor = '#82eaff'; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(enemy.x, enemy.y, enemy.radius + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * shieldRatio); ctx.stroke();
+      ctx.restore();
+    }
+    const uniqueName = ({
+      cindermaw: 'CINDERMAW', embercoil: 'EMBERCOIL',
+      aegisWarden: 'AEGIS WARDEN', phaseWraith: 'PHASE WRAITH'
+    })[enemy.type];
+    if (uniqueName) {
+      ctx.save(); ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = enemy.type === 'phaseWraith' ? '#c9e2ff' : (enemy.type === 'aegisWarden' ? '#a8f4ff' : '#ffc18e');
+      ctx.fillText(uniqueName, enemy.x, enemy.y - enemy.radius - 14); ctx.restore();
+    }
     if (enemy.hp < enemy.maxHp || enemy.elite || enemy.hero) {
       const width = enemy.radius * 2.2;
       const rankLabel = enemy.hero ? 'HERO' : (enemy.elite ? 'ELITE' : '');
@@ -2565,6 +2871,26 @@
       ctx.fillStyle = 'rgba(6,10,25,.78)'; ctx.fillRect(enemy.x - width / 2, enemy.y - enemy.radius - 10, width, 3);
       ctx.fillStyle = enemy.hero ? '#d4a4ff' : (enemy.elite ? '#ffb06b' : '#a2f7ff');
       ctx.fillRect(enemy.x - width / 2, enemy.y - enemy.radius - 10, width * clamp(enemy.hp / enemy.maxHp, 0, 1), 3);
+    }
+    if (enemy.type === 'aegisWarden' && enemy.frostPulseTell > 0) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(151,236,255,' + (0.48 + Math.sin(worldClock * 32) * 0.28) + ')';
+      ctx.lineWidth = 2; ctx.setLineDash([8, 7]); ctx.beginPath();
+      ctx.arc(enemy.x, enemy.y, 188, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#c9f8ff'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
+      ctx.fillText('CRYO PULSE // MOVE OUT', enemy.x, enemy.y - 204); ctx.restore();
+    }
+    if (enemy.type === 'phaseWraith' && enemy.phaseShiftTell > 0) {
+      glowCircle(enemy.x, enemy.y, enemy.radius * 3.1, 'rgba(128,203,255,ALPHA)', 0.32);
+      ctx.save(); ctx.strokeStyle = 'rgba(190,229,255,.95)'; ctx.lineWidth = 2;
+      ctx.setLineDash([4, 5]); ctx.beginPath();
+      ctx.arc(enemy.x, enemy.y, enemy.radius + 12 + Math.sin(worldClock * 24) * 3, 0, Math.PI * 2);
+      ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#d9f2ff';
+      ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
+      ctx.fillText('PHASE SHIFT', enemy.x, enemy.y - enemy.radius - 23); ctx.restore();
+    }
+    if (enemy.type === 'phaseWraith' && enemy.phaseInvuln > 0) {
+      glowCircle(enemy.x, enemy.y, enemy.radius * 2.8, 'rgba(122,196,255,ALPHA)', 0.24);
     }
     if (enemy.type === 'sniper' && enemy.tell > 0) {
       ctx.save();ctx.strokeStyle='rgba(255,210,123,.78)';ctx.lineWidth=1.8;ctx.setLineDash([8,7]);ctx.beginPath();ctx.moveTo(enemy.x,enemy.y);ctx.lineTo(enemy.leadX??enemy.x,enemy.leadY??enemy.y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ffe7ac';ctx.font='800 8px ui-monospace,monospace';ctx.textAlign='center';ctx.fillText('PREDICTIVE LOCK',enemy.x,enemy.y-enemy.radius-14);ctx.restore();
@@ -2838,6 +3164,20 @@
   }
 
   function drawEffects() {
+    for (const hazard of game.enemyHazards) {
+      const alpha = clamp(hazard.life / hazard.maxLife, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.88;
+      ctx.strokeStyle = '#ff874e';
+      ctx.lineWidth = hazard.radius * 1.5;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = '#ff633e'; ctx.shadowBlur = 13;
+      ctx.beginPath(); ctx.moveTo(hazard.x1, hazard.y1); ctx.lineTo(hazard.x2, hazard.y2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,226,165,.86)';
+      ctx.lineWidth = Math.max(2, hazard.radius * 0.38); ctx.shadowBlur = 5;
+      ctx.beginPath(); ctx.moveTo(hazard.x1, hazard.y1); ctx.lineTo(hazard.x2, hazard.y2); ctx.stroke();
+      ctx.restore();
+    }
     for (const ring of game.rings) {
       const alpha = clamp(ring.life / ring.maxLife, 0, 1);
       ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = ring.color; ctx.lineWidth = ring.heavy ? 3 : 1.5;

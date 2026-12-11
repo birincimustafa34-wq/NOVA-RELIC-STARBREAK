@@ -12,7 +12,11 @@
     mini:      { hp: 18, speed: 155, radius: 8, damage: 6, score: 35, xp: 6, color: 'lime' },
     sniper:    { hp: 58, speed: 44, radius: 14, damage: 16, score: 140, xp: 28, color: 'gold' },
     flanker:   { hp: 62, speed: 96, radius: 14, damage: 13, score: 150, xp: 30, color: 'magenta' },
-    ricochet:  { hp: 48, speed: 128, radius: 12, damage: 11, score: 145, xp: 26, color: 'orange' }
+    ricochet:  { hp: 48, speed: 128, radius: 12, damage: 11, score: 145, xp: 26, color: 'orange' },
+    cindermaw: { hp: 82, speed: 104, radius: 18, damage: 17, score: 170, xp: 34, color: 'ember' },
+    embercoil: { hp: 66, speed: 148, radius: 13, damage: 13, score: 185, xp: 36, color: 'ember' },
+    aegisWarden: { hp: 126, speed: 43, radius: 22, damage: 18, score: 210, xp: 39, color: 'glacier', shieldHp: 82, shieldRegen: 22 },
+    phaseWraith: { hp: 72, speed: 112, radius: 14, damage: 16, score: 205, xp: 38, color: 'phase' }
   };
 
   const UPGRADES = {
@@ -211,8 +215,8 @@
 
   const PLANET_ENEMY_TABLES = {
     'nova-prime': [['skitter',1],['hunter',1],['artillery',2],['sentinel',3],['lancer',3],['splitter',4],['siphon',6],['sniper',7],['flanker',11],['ricochet',16]],
-    pyraxis: [['skitter',1],['hunter',1],['artillery',2],['lancer',3],['splitter',4],['ricochet',6],['sniper',10]],
-    glaciera: [['skitter',1],['hunter',1],['sentinel',2],['sniper',3],['siphon',5],['artillery',7],['lancer',9]],
+    pyraxis: [['cindermaw',1],['embercoil',4]],
+    glaciera: [['aegisWarden',1],['phaseWraith',3]],
     'verdant-9': [['skitter',1],['hunter',1],['splitter',2],['flanker',4],['siphon',6],['ricochet',8],['sentinel',10],['sniper',14]]
   };
 
@@ -244,7 +248,9 @@
       xp: Math.round(base.xp * progression.xp * rankScale.xp),
       elite: resolvedRank === 'elite',
       hero: resolvedRank === 'hero',
-      heroShieldMax: resolvedRank === 'hero' ? Math.round(hp * 0.3) : 0
+      heroShieldMax: resolvedRank === 'hero' ? Math.round(hp * 0.3) : 0,
+      shieldHp: Math.round((base.shieldHp || 0) * progression.hp * rankScale.hp),
+      shieldRegen: base.shieldRegen || 0
     };
   }
 
