@@ -386,8 +386,8 @@
 
   function planetCardMarkup(planet, index) {
     return `
-      <article class="planetCard">
-        <div class="planetScene ${planet.visualClass}">
+      <article class="planetCard ${planet.visualClass}">
+        <div class="planetScene">
           <div class="planetOrbit planetOrbitA"></div><div class="planetOrbit planetOrbitB"></div>
           <div class="planetBody"><span class="planetClouds"></span><span class="planetHighlight"></span></div>
           <span class="planetMoon"></span><span class="planetIndex">WORLD 0${index + 1}</span>
@@ -553,7 +553,7 @@
     touchMode = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || W < 760;
     touchControls.style.display = touchMode ? 'flex' : 'none';
     updateHUD(true);
-    showToast('RIFT SECTOR 01 · SIGNAL LOCKED');
+    showToast(`${getPlanetConfig().name} · STAGE 01 · SIGNAL LOCKED`);
     lastFrame = performance.now();
   }
 
@@ -601,7 +601,7 @@
       game.score += 5000 + Math.max(0, Math.floor(game.player.hp)) * 8 + game.shards * 500;
       sound('win');
       game.shards = 5;
-      showToast('RIFT WARDEN SILENCED');
+      showToast(`${getPlanetConfig().name} · CAMPAIGN CLEARED`);
       addBurst(game.player.x, game.player.y, '#8bf9ff', 80, 380);
     } else {
       sound('hit');
@@ -2304,6 +2304,7 @@
   function updateHUD(force) {
     const p = game.player;
     if (!p) return;
+    $('worldHudName').textContent = getPlanetConfig().name;
     $('waveText').textContent = `${String(game.wave).padStart(2, '0')} / ${getCampaignStageCount()}`;
     $('scoreText').textContent = formatScore(game.score);
     $('bestText').textContent = formatScore(game.best);
