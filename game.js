@@ -441,7 +441,7 @@
     setOverlay(`
       <div class="eyebrow">PILOT FIELD MANUAL // 01</div>
       <h2 class="modalTitle">One pilot. Five rifts. No extraction.</h2>
-      <p class="modalSub">Recover relic energy to evolve your frame. Clear Stage 03 to draw out the Rift Herald; defeat it to open Stage 04. Sector 05 is the final encounter with the Rift Warden.</p>
+      <p class="modalSub">You are viewing the field manual for ${getPlanetConfig().name}. This world contains ${getCampaignStageCount()} stages, a distinct hostile roster and a major boss at the campaign's final stage. Recover relic energy, adapt your build and survive the escalating encounters.</p>
       <div class="controlGrid">
         <div class="controlItem"><b>PLASMA</b><span>Hold mouse button to fire. On touch screens, hold FIRE to auto-track the nearest threat.</span></div>
         <div class="controlItem"><b>PHASE DASH</b><span>Space / DASH. A short burst of speed and temporary damage immunity.</span></div>
@@ -500,6 +500,7 @@
 
   function startRun(planetId = game.planetId) {
     game.planetId = PLANETS.some(planet => planet.id === planetId) ? planetId : PLANETS[0].id;
+    modalContent.classList.remove('planetPanel');
     makeBackdrop();
     runtimeFault = null;
     sound('level');
