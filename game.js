@@ -1552,6 +1552,17 @@
     }
   }
 
+  function findIncomingPlayerShot(enemy) {
+    for (const bullet of game.bullets) {
+      if (bullet.life <= 0) continue;
+      const lookAhead = Math.min(0.52, bullet.life);
+      const futureX = bullet.x + bullet.vx * lookAhead;
+      const futureY = bullet.y + bullet.vy * lookAhead;
+      if (Rules.segmentCircleHit(bullet.x, bullet.y, futureX, futureY, enemy.x, enemy.y, enemy.radius + bullet.radius + 16)) return bullet;
+    }
+    return null;
+  }
+
   function updateEnemies(dt) {
     const p = game.player;
     for (const enemy of game.enemies) {
@@ -1562,6 +1573,15 @@
       enemy.flash = Math.max(0, enemy.flash - dt);
       enemy.slow = Math.max(0, enemy.slow - dt);
       enemy.contactTimer = Math.max(0, (enemy.contactTimer || 0) - dt);
+      enemy.phaseInvuln = Math.max(0, (enemy.phaseInvuln || 0) - dt);
+      enemy.evadeTimer = Math.max(0, (enemy.evadeTimer || 0) - dt);
+      enemy.evadeCooldown = Math.max(0, (enemy.evadeCooldown || 0) - dt);
+      if (enemy.shieldMax > 0) {
+        enemy.shieldRegenDelay = Math.max(0, (enemy.shieldRegenDelay || 0) - dt);
+        if (enemy.shieldRegenDelay <= 0 && enemy.shieldHp < enemy.shieldMax) {
+          enemy.shieldHp = Math.min(enemy.shieldMax, enemy.shieldHp + enemy.shieldRegen * dt);
+        }
+      }
       if (enemy.hero && enemy.heroShieldMax > 0) {
         enemy.heroShieldDelay = Math.max(0, (enemy.heroShieldDelay || 0) - dt);
         enemy.heroShield = Rules.regenerateHeroShield(
@@ -1697,7 +1717,91 @@
           }
           enemy.attackTimer = rand(2.4, 3.2);
         }
-      } else if (enemy.type === 'ricochet') {
+      } else if (enemy.type === 'aegisWarden') {
+        if (dist > 270) {
+          enemy.x += dir.x * speed * 0.72 * dt;
+          enemy.y += dir.y * speed * 0.72 * dt;
+        } else if (dist < 178) {
+          enemy.x -= dir.x * speed * 0.48 * dt;
+          enemy.y -= dir.y * speed * 0.48 * dt;
+        } else {
+          enemy.x += -dir.y * speed * 0.22 * enemy.orbitDirection * dt;
+          enemy.y += dir.x * speed * 0.22 * enemy.orbitDirection * dt;
+        }
+        enemy.frostPulseTimer -= dt;
+        if (enemy.frostPulseTell > 0) {
+          enemy.frostPulseTell = Math.max(0, enemy.frostPulseTell - dt);
+          if (enemy.frostPulseTell <= 0) {
+            const pulseRadius = 188;
+            addBurst(enemy.x, enemy.y, '#8beaff', 20, 155);
+            game.rings.push({ x: enemy.x, y: enemy.y, radius: 18, maxRadius: pulseRadius, life: 0.48, maxLife: 0.48, color: '#9beeff' });
+            if (Math.hypot(p.x - enemy.x, p.y - enemy.y) <= pulseRadius + p.radius && p.invuln <= 0) {
+              p.chillTimer = Math.max(p.chillTimer || 0, 1.25);
+              hitPlayer(9, enemy.x, enemy.y);
+              if (game.phase === 'playing') floatText(p.x, p.y - 28, 'FROSTBOUND', '#9defff', 10);
+            }
+          }
+        } else if (enemy.frostPulseTimer <= 0 && dist < 345) {
+          enemy.frostPulseTell = 0.64;
+          enemy.frostPulseTimer = rand(3.5, 4.3);
+        }
+      } else if (enemy.type === 'phaseWraith') {
+        if (!enemy.phaseShiftUsed && !enemy.phaseShiftStarted && enemy.hp <= enemy.maxHp * 0.34) {
+          enemy.phaseShiftStarted = true;
+          enemy.phaseShiftTell = 0.3;
+        }
+        if (enemy.phaseShiftTell > 0) {
+          enemy.phaseShiftTell = Math.max(0, enemy.phaseShiftTell - dt);
+          if (enemy.phaseShiftTell <= 0) {
+            const oldX = enemy.x, oldY = enemy.y;
+            const away = Rules.normalizeVector(enemy.x - p.x, enemy.y - p.y);
+            let destinationX = clamp(enemy.x + away.x * 230, enemy.radius + 8, W - enemy.radius - 8);
+            let destinationY = clamp(enemy.y + away.y * 230, enemy.radius + 8, H - enemy.radius - 8);
+            if (Math.hypot(destinationX - p.x, destinationY - p.y) < 150) {
+              const side = enemy.orbitDirection || 1;
+              destinationX = clamp(enemy.x - away.y * side * 230, enemy.radius + 8, W - enemy.radius - 8);
+              destinationY = clamp(enemy.y + away.x * side * 230, enemy.radius + 8, H - enemy.radius - 8);
+            }
+            enemy.x = destinationX;
+            enemy.y = destinationY;
+            enemy.phaseInvuln = 0.38;
+            enemy.phaseShiftUsed = true;
+            addBurst(oldX, oldY, '#88cfff', 19, 190);
+            addBurst(enemy.x, enemy.y, '#a8d9ff', 23, 205);
+            game.rings.push({ x: enemy.x, y: enemy.y, radius: 8, maxRadius: 64, life: 0.3, maxLife: 0.3, color: '#9fdcff' });
+          }
+        }
+        if (enemy.evadeTimer <= 0 && enemy.evadeCooldown <= 0 && enemy.phaseShiftTell <= 0) {
+          const threat = findIncomingPlayerShot(enemy);
+          if (threat) {
+            const shotDirection = Rules.normalizeVector(threat.vx, threat.vy);
+            const perpendicular = { x: -shotDirection.y, y: shotDirection.x };
+            const towardPilot = Rules.normalizeVector(p.x - enemy.x, p.y - enemy.y);
+            const side = perpendicular.x * towardPilot.x + perpendicular.y * towardPilot.y >= 0 ? -1 : 1;
+            enemy.evadeVX = perpendicular.x * side;
+            enemy.evadeVY = perpendicular.y * side;
+            enemy.evadeTimer = 0.27;
+            enemy.evadeCooldown = rand(1.15, 1.55);
+          }
+        }
+        if (enemy.phaseShiftTell > 0) {
+          enemy.x += -dir.y * speed * 0.12 * dt;
+          enemy.y += dir.x * speed * 0.12 * dt;
+        } else if (enemy.evadeTimer > 0) {
+          enemy.x += (enemy.evadeVX * speed * 2.25 + dir.x * speed * 0.18) * dt;
+          enemy.y += (enemy.evadeVY * speed * 2.25 + dir.y * speed * 0.18) * dt;
+          addParticle(enemy.x, enemy.y, '#9cdcff', 28, 0.16, 2.2);
+        } else if (dist > 250) {
+          enemy.x += dir.x * speed * 0.72 * dt;
+          enemy.y += dir.y * speed * 0.72 * dt;
+        } else if (dist < 178) {
+          enemy.x -= dir.x * speed * 0.42 * dt;
+          enemy.y -= dir.y * speed * 0.42 * dt;
+        } else {
+          enemy.x += -dir.y * speed * 0.32 * enemy.orbitDirection * dt;
+          enemy.y += dir.x * speed * 0.32 * enemy.orbitDirection * dt;
+        }
+      } else if (enemy.type === 'ricochet' || enemy.type === 'embercoil') {
         enemy.x += enemy.vx * dt;
         enemy.y += enemy.vy * dt;
         if (enemy.x < enemy.radius || enemy.x > W - enemy.radius) {
@@ -1712,8 +1816,15 @@
         }
         enemy.trailTimer -= dt;
         if (enemy.trailTimer <= 0) {
-          addHazardParticle(enemy.x, enemy.y, '#ff9a63', 48, 0.62, 3.2, 5);
-          enemy.trailTimer = 0.12;
+          if (enemy.type === 'embercoil') {
+            addEnemyHazardSegment(enemy.trailX ?? enemy.previousX, enemy.trailY ?? enemy.previousY, enemy.x, enemy.y, Math.max(5, Math.round(enemy.damage * 0.34)), 1.75);
+            enemy.trailX = enemy.x;
+            enemy.trailY = enemy.y;
+            enemy.trailTimer = 0.075;
+          } else {
+            addHazardParticle(enemy.x, enemy.y, '#ff9a63', 48, 0.62, 3.2, 5);
+            enemy.trailTimer = 0.12;
+          }
         }
       } else if (enemy.type === 'artillery') {
         const desired = 255;
@@ -1911,7 +2022,7 @@
       }
       bullet.hitTargets ||= [];
       for (const enemy of game.enemies) {
-        if (enemy.dead || !Rules.segmentCircleHit(previousX, previousY, bullet.x, bullet.y, enemy.x, enemy.y, enemy.radius + bullet.radius)) continue;
+        if (enemy.dead || enemy.phaseInvuln > 0 || !Rules.segmentCircleHit(previousX, previousY, bullet.x, bullet.y, enemy.x, enemy.y, enemy.radius + bullet.radius)) continue;
         if (!Rules.registerHit(bullet.hitTargets, enemy.id)) continue;
         damageEnemy(enemy, bullet.damage);
         addParticle(bullet.x, bullet.y, bullet.drone ? '#c0a4ff' : '#a4f9ff', 70, 0.16, 2.2);
