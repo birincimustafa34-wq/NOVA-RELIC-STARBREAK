@@ -41,7 +41,47 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
 #pauseMini{position:absolute;z-index:3;top:clamp(72px,10vh,95px);right:clamp(10px,2vw,22px);display:none;pointer-events:auto}
 #pauseMini button{border:1px solid rgba(130,166,237,.2);border-radius:8px;background:rgba(9,16,37,.55);padding:7px 10px;font-size:9px;color:#aebfde;letter-spacing:.13em}
 #footerHint{position:absolute;z-index:2;bottom:12px;left:50%;transform:translateX(-50%);color:rgba(145,164,207,.42);font-size:8px;letter-spacing:.2em;pointer-events:none;white-space:nowrap}
+
+/* Orbital planet atlas */
+.planetPanel{width:min(1120px,97vw);max-height:94vh;padding:clamp(18px,2.8vw,32px);overflow:auto}
+.planetTitle{font-size:clamp(24px,4vw,38px);font-weight:900;letter-spacing:-.045em;margin:0 0 7px}
+.planetCarouselHead{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 12px;color:#8ba4d0;font-size:8px;letter-spacing:.22em}
+.planetCarouselHead b{color:#d9eaff;font-variant-numeric:tabular-nums}
+.planetGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.planetCard{min-width:0;overflow:hidden;border:1px solid rgba(133,169,244,.21);border-radius:15px;background:linear-gradient(160deg,rgba(26,41,78,.72),rgba(7,13,32,.94));box-shadow:inset 0 1px rgba(255,255,255,.035),0 12px 28px rgba(0,0,0,.16)}
+.planetScene{height:158px;position:relative;overflow:hidden;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 62%,rgba(72,116,180,.18),rgba(5,11,27,.04) 72%)}
+.planetScene::before{content:"";position:absolute;width:260px;height:1px;background:linear-gradient(90deg,transparent,rgba(166,205,255,.18),transparent);transform:rotate(-22deg);top:30%;left:-10%}
+.planetBody{position:relative;width:106px;height:106px;border-radius:50%;overflow:hidden;z-index:2;box-shadow:inset 13px -9px 25px rgba(0,0,0,.58),inset -5px 4px 16px rgba(255,255,255,.18),0 0 32px var(--planet-glow),0 0 70px color-mix(in srgb,var(--planet-glow) 22%,transparent);background:var(--planet-surface)}
+.planetBody::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--planet-texture);opacity:.82;mix-blend-mode:screen}
+.planetClouds{position:absolute;inset:-12% -20%;background:repeating-linear-gradient(174deg,transparent 0 9px,rgba(255,255,255,.13) 10px 13px,transparent 15px 23px);filter:blur(3px);opacity:.62;transform:rotate(-12deg)}
+.planetHighlight{position:absolute;inset:0;background:radial-gradient(circle at 28% 21%,rgba(255,255,255,.78),rgba(255,255,255,.1) 17%,transparent 39%),linear-gradient(105deg,transparent 39%,rgba(0,0,0,.28) 72%,rgba(0,0,0,.78));border-radius:50%}
+.planetOrbit{position:absolute;z-index:3;width:190px;height:64px;border:1px solid rgba(197,226,255,.34);border-radius:50%;transform:rotate(-22deg);box-shadow:0 0 12px color-mix(in srgb,var(--planet-glow) 24%,transparent)}
+.planetOrbitB{width:212px;height:82px;transform:rotate(25deg);border-color:rgba(180,207,255,.12)}
+.planetMoon{position:absolute;width:12px;height:12px;border-radius:50%;right:24%;top:21%;background:radial-gradient(circle at 30% 28%,#f4fbff,#7187aa 74%,#182338);box-shadow:0 0 12px rgba(157,211,255,.22)}
+.planetIndex{position:absolute;z-index:4;left:12px;top:12px;color:rgba(197,222,255,.65);font:800 8px ui-monospace,monospace;letter-spacing:.18em}
+.planetInfo{padding:0 14px 14px}.planetDesignation{font-size:7px;color:var(--planet-glow);letter-spacing:.2em;font-weight:800}
+.planetInfo h3{font-size:17px;letter-spacing:.04em;margin:4px 0 5px;color:#f1f7ff}
+.planetInfo p{min-height:46px;color:#91a5ca;font-size:9px;line-height:1.5;margin:0 0 9px}
+.planetStats{display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(146,174,230,.12);padding-top:9px;color:#9aafd5;font-size:8px;letter-spacing:.13em}
+.planetStats b{font-size:14px;color:#edf8ff;margin-right:3px}.planetThreat{font-weight:900;letter-spacing:.16em}
+.threat-standard{color:#91e9f6}.threat-high{color:#ffbd79}.threat-severe{color:#ff9c84}.threat-extreme{color:#ff81b5}
+.planetPlay{width:100%;margin-top:11px;border:1px solid color-mix(in srgb,var(--planet-glow) 60%,transparent);border-radius:8px;padding:10px;background:linear-gradient(100deg,color-mix(in srgb,var(--planet-glow) 24%,rgba(11,19,42,.92)),rgba(10,17,39,.96));color:#f1f7ff;font-weight:900;font-size:9px;letter-spacing:.28em;box-shadow:inset 0 0 16px color-mix(in srgb,var(--planet-glow) 9%,transparent);transition:transform .15s,filter .15s,box-shadow .15s}
+.planetPlay:hover{transform:translateY(-2px);filter:brightness(1.22);box-shadow:0 0 20px color-mix(in srgb,var(--planet-glow) 22%,transparent)}
+.novaPrime{--planet-glow:#70cfff;--planet-surface:radial-gradient(circle at 30% 25%,#aadfff,#387ba9 42%,#102c53 82%);--planet-texture:radial-gradient(ellipse at 63% 40%,rgba(114,210,170,.8) 0 13%,transparent 14%),radial-gradient(ellipse at 36% 62%,rgba(92,176,145,.75) 0 17%,transparent 18%),radial-gradient(ellipse at 78% 72%,rgba(102,171,158,.68) 0 9%,transparent 10%)}
+.pyraxis{--planet-glow:#ff784f;--planet-surface:radial-gradient(circle at 28% 24%,#ffc16e,#bd492e 38%,#271126 82%);--planet-texture:repeating-conic-gradient(from 22deg at 51% 50%,rgba(255,217,144,.72) 0 5deg,rgba(103,24,27,.7) 7deg 13deg,transparent 16deg 23deg),radial-gradient(circle at 60% 65%,#fa8a48,transparent 42%)}
+.pyraxis .planetOrbit{border-color:rgba(255,174,117,.34)}.pyraxis .planetMoon{background:radial-gradient(circle at 30% 28%,#ffc98a,#6c3735 75%,#1d1522)}
+.glaciera{--planet-glow:#8aeaff;--planet-surface:radial-gradient(circle at 28% 22%,#ffffff,#a6e9f5 38%,#2a668e 82%);--planet-texture:repeating-linear-gradient(162deg,transparent 0 8px,rgba(241,255,255,.6) 10px 14px,rgba(63,155,202,.42) 18px 25px),radial-gradient(ellipse at 57% 60%,#e5fbff,transparent 43%)}
+.glaciera .planetOrbit{border-color:rgba(153,238,255,.58);transform:rotate(-13deg)}.glaciera .planetOrbitB{transform:rotate(34deg);border-color:rgba(179,242,255,.23)}
+.verdant{--planet-glow:#68ffc1;--planet-surface:radial-gradient(circle at 30% 20%,#d6f69a,#399c69 43%,#0c3a45 86%);--planet-texture:radial-gradient(ellipse at 35% 35%,rgba(199,233,111,.86) 0 15%,transparent 16%),radial-gradient(ellipse at 66% 63%,rgba(27,117,93,.9) 0 21%,transparent 22%),repeating-linear-gradient(28deg,transparent 0 13px,rgba(117,235,151,.38) 16px 19px,transparent 22px 30px)}
+.verdant .planetOrbit{border-color:rgba(108,255,192,.45);transform:rotate(18deg)}.verdant .planetOrbitB{transform:rotate(-35deg);border-color:rgba(156,255,204,.18)}
+.planetNav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:13px}
+.planetNav span{color:#7089b8;font-size:7px;letter-spacing:.2em;text-align:center}
+.planetArrow{width:36px;height:34px;border:1px solid rgba(135,174,246,.26);border-radius:9px;background:rgba(77,109,174,.13);color:#dff7ff;font-size:25px;line-height:1}
+.planetArrow:hover:not(:disabled){border-color:rgba(118,245,255,.72);background:rgba(118,245,255,.1)}.planetArrow:disabled{opacity:.22;cursor:default}
+.planetFooter{justify-content:flex-start;margin-top:12px}
+
 @media(max-width:760px){
+  .planetPanel{width:min(96vw,720px);max-height:94vh;padding:15px 12px}.planetGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.planetScene{height:116px}.planetBody{width:82px;height:82px}.planetOrbit{width:150px;height:50px}.planetOrbitB{width:164px;height:64px}.planetInfo{padding:0 9px 9px}.planetInfo h3{font-size:14px}.planetInfo p{min-height:58px;font-size:8px}.planetPlay{padding:9px}.planetNav span{font-size:6px}
   #gameShell{min-height:360px}#toast{top:33%}#bossHud{top:275px}#touchControls{height:122px;padding:0 12px}#joyZone{width:110px;height:110px}#joyKnob{width:44px;height:44px;left:32px;top:32px}.touchActions{gap:6px}.touchBtn{width:56px;height:56px}.touchBtn.fire{width:68px;height:68px}.hudTop{grid-template-columns:1fr 1fr;gap:7px}.hudCenter{grid-column:1/-1;grid-row:2;order:3}.brandWords b{font-size:10px}.brandWords span{font-size:8px}.scoreBox strong{font-size:18px}.hudBottom{grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}.vitals{grid-column:1}.xpPanel{grid-column:2}.abilityPanel{grid-column:1/-1;justify-content:center;padding:6px}.abilityChip{min-width:70px;padding:5px 7px}.abilityChip span{font-size:7px}.abilityChip b{font-size:10px}.upgradeGrid{grid-template-columns:1fr}.upgradeCard{min-height:116px;display:grid;grid-template-columns:42px 1fr;column-gap:12px;align-items:center}.upgradeCard .upgradeIcon{grid-row:1/3}.upgradeCard strong{margin:0}.upgradeCard p{margin:5px 0 0}.upgradeCard small{grid-column:2;margin-top:5px}.panel{padding:22px 18px;border-radius:18px}.controlGrid{gap:6px}.controlItem{padding:8px}.controlItem span{font-size:10px}.buttonRow button{flex:1}.titleLogo{font-size:38px}#footerHint{display:none}
 }
 @media(max-height:560px){.panel{max-height:94vh;padding:18px}.subtitle{margin:10px 0 14px}.tagRow{margin-bottom:14px}.controlGrid{margin:12px 0 14px}.upgradeCard{min-height:140px}}
@@ -54,7 +94,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
   <div id="hud">
     <div class="hudTop">
       <div class="brandMark"><div class="brandGlyph"><span>✦</span></div><div class="brandWords"><b>NOVA//RELIC</b><span>STARBREAK PROTOCOL</span></div></div>
-      <div class="hudCenter"><div class="waveLabel">RIFT STAGE <strong id="waveText">01 / 25</strong></div><div class="waveTrack"><div id="waveFill"></div></div><div id="waveSub" class="waveLabel">SIGNAL STABLE</div></div>
+      <div class="hudCenter"><div class="waveLabel"><span id="worldHudName">NOVA PRIME</span> · STAGE <strong id="waveText">01 / 25</strong></div><div class="waveTrack"><div id="waveFill"></div></div><div id="waveSub" class="waveLabel">SIGNAL STABLE</div></div>
       <div class="scoreBox"><span>RUN SCORE</span><strong id="scoreText">000000</strong><small>BEST <b id="bestText">000000</b> · <b id="comboText">×1</b> COMBO</small></div>
     </div>
     <div class="hudBottom">
@@ -91,7 +131,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
     </section>
   </div>
 </div>
-<script src="game-rules.js?v=thermal-combat-20261210-r2"></script>
-<script src="game.js?v=thermal-combat-20261210-r2"></script>
+<script src="game-rules.js?v=planetary-atlas-20261211"></script>
+<script src="game.js?v=planetary-atlas-20261211"></script>
 </body>
 </html>

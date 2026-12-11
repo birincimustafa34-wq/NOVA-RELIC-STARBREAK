@@ -49,6 +49,22 @@
   const fireboltSpriteCache = new Array(FIRE_HUE_STEPS);
   const fireParticleSpriteCache = new Array(FIRE_HUE_STEPS);
 
+  const PLANETS = [
+    { id:'nova-prime', name:'NOVA PRIME', designation:'RELAY WORLD', stages:25, difficulty:1, spawnRate:1, threat:'STANDARD',
+      description:'The original starway. A balanced campaign through the broken relay.', visualClass:'novaPrime',
+      palette:{sky:['#152448','#0a132d','#050817'],nebulaHues:[205,224,258,190,232],starHue:198,glow:'#7ddcff',surface:['#4b8fc4','#1e4e80','#101d3e'],rings:false,banded:true} },
+    { id:'pyraxis', name:'PYRAXIS', designation:'MAGMA WORLD', stages:18, difficulty:1.26, spawnRate:1.08, threat:'HIGH',
+      description:'A scorched mineral world where fast hunters and unstable heavy units dominate.', visualClass:'pyraxis',
+      palette:{sky:['#321b28','#180e20','#080713'],nebulaHues:[8,20,344,32,278],starHue:26,glow:'#ff7952',surface:['#f17a39','#9b3428','#291326'],rings:false,banded:false} },
+    { id:'glaciera', name:'GLACIERA', designation:'CRYO WORLD', stages:15, difficulty:1.42, spawnRate:1.12, threat:'EXTREME',
+      description:'A frozen ocean under permanent auroras. Precision units and shielded hostiles rule its arenas.', visualClass:'glaciera',
+      palette:{sky:['#12354e','#091a31','#050b1b'],nebulaHues:[178,194,210,224,164],starHue:184,glow:'#8beaff',surface:['#d8f5ff','#69b6d4','#17405e'],rings:true,banded:true} },
+    { id:'verdant-9', name:'VERDANT-9', designation:'BIOLUMINESCENT WORLD', stages:20, difficulty:1.34, spawnRate:1.1, threat:'SEVERE',
+      description:'A living emerald planet. Flankers, splitters and swarming organisms control the surface.', visualClass:'verdant',
+      palette:{sky:['#113b37','#0a201f','#050c17'],nebulaHues:[142,164,180,196,112],starHue:155,glow:'#7effc5',surface:['#8bd76d','#268d67','#103b42'],rings:true,banded:true} }
+  ];
+  let planetCarouselStart = 0;
+
   const MID_BOSS_ROSTER = [
     { kind: 'herald', name: 'RIFT HERALD · SHARD COMMANDER', color: '#b69aff', hp: 1120 },
     { kind: 'splitter', name: 'FRACTURE COLOSSUS', color: '#ffb16b', hp: 1320 },
@@ -99,6 +115,7 @@
 
   const game = {
     phase: 'title',
+    planetId: 'nova-prime',
     wave: 1,
     waveMode: 'assault',
     waveTimer: 38,
@@ -140,6 +157,14 @@
     runStartTime: 0
   };
 
+  function getPlanetConfig(planetId = game.planetId) {
+    return PLANETS.find(planet => planet.id === planetId) || PLANETS[0];
+  }
+
+  function getCampaignStageCount() {
+    return getPlanetConfig().stages;
+  }
+
   function loadBest() {
     try { return Math.max(0, Number(localStorage.getItem('novaRelicBest') || 0)); }
     catch (_) { return 0; }
@@ -180,6 +205,8 @@
   }
 
   function makeBackdrop() {
+    const planet = getPlanetConfig();
+    const palette = planet.palette;
     const amount = Math.round(clamp((W * H) / 8500, 70, 190));
     stars = Array.from({ length: amount }, (_, i) => ({
       x: Math.random() * W,
@@ -188,45 +215,81 @@
       r: Math.random() * 1.35 + 0.25,
       tw: Math.random() * Math.PI * 2,
       drift: (Math.random() - 0.5) * 5,
-      hue: i % 7 === 0 ? 190 : (i % 9 === 0 ? 255 : 215)
+      hue: palette.starHue + (i % 7 === 0 ? 24 : (i % 9 === 0 ? -24 : 0))
     }));
     nebulae = Array.from({ length: 5 }, (_, i) => ({
       x: Math.random() * W,
       y: Math.random() * H,
       r: 150 + Math.random() * 260,
-      hue: [222, 260, 194, 278, 228][i],
+      hue: palette.nebulaHues[i % palette.nebulaHues.length],
       alpha: 0.035 + Math.random() * 0.025,
       phase: Math.random() * 6.28
     }));
-
-    // Cache the expensive static background work. Only stars, the relay and weather animate.
     backgroundLayer = document.createElement('canvas');
     backgroundLayer.width = Math.max(1, Math.ceil(W));
     backgroundLayer.height = Math.max(1, Math.ceil(H));
     const bg = backgroundLayer.getContext('2d');
     const gradient = bg.createRadialGradient(W * 0.5, H * 0.45, 0, W * 0.5, H * 0.45, Math.max(W, H) * 0.75);
-    gradient.addColorStop(0, '#111b3c');
-    gradient.addColorStop(0.46, '#0a1028');
-    gradient.addColorStop(1, '#050817');
+    gradient.addColorStop(0, palette.sky[0]);
+    gradient.addColorStop(0.46, palette.sky[1]);
+    gradient.addColorStop(1, palette.sky[2]);
     bg.fillStyle = gradient;
     bg.fillRect(0, 0, W, H);
     for (const n of nebulae) {
       const glow = bg.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
-      glow.addColorStop(0, `hsla(${n.hue},70%,54%,${n.alpha})`);
+      glow.addColorStop(0, `hsla(${n.hue},76%,58%,${n.alpha})`);
       glow.addColorStop(0.48, `hsla(${n.hue},70%,45%,${n.alpha * 0.45})`);
       glow.addColorStop(1, `hsla(${n.hue},70%,35%,0)`);
       bg.fillStyle = glow;
       bg.fillRect(n.x - n.r, n.y - n.r, n.r * 2, n.r * 2);
     }
-    bg.strokeStyle = 'rgba(103,141,209,.045)';
+    drawBackdropPlanet(bg, planet);
+    bg.strokeStyle = 'rgba(150,190,230,.035)';
     bg.lineWidth = 1;
     const spacing = 66;
-    for (let x = 0; x < W; x += spacing) {
-      bg.beginPath(); bg.moveTo(x, 0); bg.lineTo(x, H); bg.stroke();
+    for (let x = 0; x < W; x += spacing) { bg.beginPath(); bg.moveTo(x, 0); bg.lineTo(x, H); bg.stroke(); }
+    for (let y = 0; y < H; y += spacing) { bg.beginPath(); bg.moveTo(0, y); bg.lineTo(W, y); bg.stroke(); }
+  }
+
+  function drawBackdropPlanet(context, planet) {
+    const radius = clamp(Math.min(W, H) * 0.17, 64, 126);
+    const x = W * 0.82, y = H * 0.24;
+    const surface = planet.palette.surface;
+    context.save();
+    context.globalAlpha = 0.32;
+    if (planet.palette.rings) {
+      context.save(); context.translate(x, y); context.rotate(-0.24);
+      context.strokeStyle = planet.palette.glow; context.lineWidth = 13; context.globalAlpha = 0.12;
+      context.beginPath(); context.ellipse(0, 0, radius * 1.72, radius * 0.42, 0, 0, Math.PI * 2); context.stroke();
+      context.strokeStyle = '#d5efff'; context.lineWidth = 2; context.globalAlpha = 0.16;
+      context.beginPath(); context.ellipse(0, 0, radius * 1.72, radius * 0.42, 0, 0, Math.PI * 2); context.stroke();
+      context.restore();
     }
-    for (let y = 0; y < H; y += spacing) {
-      bg.beginPath(); bg.moveTo(0, y); bg.lineTo(W, y); bg.stroke();
+    context.beginPath(); context.arc(x, y, radius, 0, Math.PI * 2); context.clip();
+    const sphere = context.createRadialGradient(x - radius * 0.38, y - radius * 0.42, radius * 0.03, x, y, radius * 1.18);
+    sphere.addColorStop(0, surface[0]); sphere.addColorStop(0.48, surface[1]); sphere.addColorStop(1, surface[2]);
+    context.fillStyle = sphere; context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    if (planet.palette.banded) {
+      context.globalAlpha = 0.18; context.fillStyle = surface[0];
+      for (let band = -3; band <= 3; band++) {
+        context.beginPath(); context.ellipse(x, y + band * radius * 0.29, radius * 1.1, radius * 0.1, -0.18, 0, Math.PI * 2); context.fill();
+      }
+    } else {
+      context.globalAlpha = 0.24;
+      for (let crater = 0; crater < 7; crater++) {
+        const cx = x + Math.sin(crater * 4.1 + 0.7) * radius * 0.64;
+        const cy = y + Math.cos(crater * 3.2 + 1.4) * radius * 0.62;
+        context.fillStyle = crater % 2 ? '#2c1422' : '#ffb06c';
+        context.beginPath(); context.arc(cx, cy, radius * (0.035 + (crater % 3) * 0.018), 0, Math.PI * 2); context.fill();
+      }
     }
+    context.globalAlpha = 0.72;
+    const shade = context.createLinearGradient(x - radius, y, x + radius, y);
+    shade.addColorStop(0, 'rgba(2,6,18,.04)'); shade.addColorStop(0.52, 'rgba(2,6,18,.12)'); shade.addColorStop(1, 'rgba(2,6,18,.88)');
+    context.fillStyle = shade; context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    context.restore();
+    context.save(); context.globalAlpha = 0.16; context.strokeStyle = planet.palette.glow; context.lineWidth = 2;
+    context.beginPath(); context.arc(x, y, radius + 2, -Math.PI * 0.66, Math.PI * 0.66); context.stroke(); context.restore();
   }
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
@@ -295,6 +358,7 @@
   }
 
   function showTitle() {
+    modalContent.classList.remove('planetPanel');
     game.phase = 'title';
     overlay.classList.add('visible');
     hud.style.display = 'none';
@@ -302,30 +366,82 @@
     $('pauseMini').style.display = 'none';
     touchControls.style.display = 'none';
     modalContent.innerHTML = `
-      <div class="eyebrow">DISTRESS BEACON // DEEP RIFT 09</div>
+      <div class="eyebrow">DISTRESS BEACON // PLANETARY NETWORK</div>
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
-      <p class="subtitle">The relay is gone. The signal isn't. Pilot the last salvage frame through a collapsing starway, harvest relic energy, and silence the thing waiting at the rift's heart.</p>
-      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">25 RIFT STAGES</span><span class="tag">OFFLINE READY</span><span class="tag">ASCENSION UPDATE 2.0.2</span></div>
+      <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.2</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
         <div class="controlItem"><b>PHASE DASH</b><span>Space · brief invulnerability</span></div>
         <div class="controlItem"><b>RELIC PULSE</b><span>Q · charge by dealing damage</span></div>
       </div>
-      <div class="buttonRow"><button class="primaryBtn" id="startButton" type="button">INITIALIZE RUN ↗</button><button class="secondaryBtn" id="howButton" type="button">MISSION BRIEF</button><button class="secondaryBtn" id="settingsButton" type="button">SETTINGS</button></div>
+      <div class="buttonRow"><button class="primaryBtn" id="startButton" type="button">EXPLORE WORLDS ↗</button><button class="secondaryBtn" id="howButton" type="button">MISSION BRIEF</button><button class="secondaryBtn" id="settingsButton" type="button">SETTINGS</button></div>
       <p style="font-size:9px;color:#7287b2;letter-spacing:.14em;margin:20px 0 0">PERSONAL BEST · ${formatScore(game.best)} · RUNS ARE STORED LOCALLY</p>`;
-    $('startButton').addEventListener('click', startRun);
+    $('startButton').addEventListener('click', showPlanetSelect);
     $('howButton').addEventListener('click', showBrief);
     $('settingsButton').addEventListener('click', showSettings);
   }
 
+  function planetCardMarkup(planet, index) {
+    return `
+      <article class="planetCard ${planet.visualClass}">
+        <div class="planetScene">
+          <div class="planetOrbit planetOrbitA"></div><div class="planetOrbit planetOrbitB"></div>
+          <div class="planetBody"><span class="planetClouds"></span><span class="planetHighlight"></span></div>
+          <span class="planetMoon"></span><span class="planetIndex">WORLD 0${index + 1}</span>
+        </div>
+        <div class="planetInfo">
+          <div class="planetDesignation">${planet.designation}</div>
+          <h3>${planet.name}</h3><p>${planet.description}</p>
+          <div class="planetStats"><span><b>${planet.stages}</b> STAGES</span><span class="planetThreat threat-${planet.threat.toLowerCase()}">${planet.threat}</span></div>
+          <button class="planetPlay" type="button" data-planet-play="${planet.id}">PLAY</button>
+        </div>
+      </article>`;
+  }
+
+  function renderPlanetSelect() {
+    const visibleCount = W < 760 ? 2 : 3;
+    const visible = PLANETS.slice(planetCarouselStart, planetCarouselStart + visibleCount);
+    const from = planetCarouselStart + 1;
+    const to = planetCarouselStart + visible.length;
+    const lastStart = Math.max(0, PLANETS.length - 2);
+    modalContent.innerHTML = `
+      <div class="eyebrow">ORBITAL ATLAS // FOUR WORLDS ONLINE</div>
+      <h2 class="planetTitle">Choose your destination.</h2>
+      <p class="modalSub">Every planet has its own campaign length, hostile roster, atmosphere and threat rating. Select PLAY to launch into that world's first stage.</p>
+      <div class="planetCarouselHead"><span>AVAILABLE CAMPAIGNS</span><b>${String(from).padStart(2, '0')}–${String(to).padStart(2, '0')} / 04</b></div>
+      <div class="planetGrid">${visible.map((planet, offset) => planetCardMarkup(planet, planetCarouselStart + offset)).join('')}</div>
+      <div class="planetNav">
+        <button class="planetArrow" id="planetPrev" type="button" ${planetCarouselStart <= 0 ? 'disabled' : ''} aria-label="Previous planets">‹</button>
+        <span>ORBITAL TRANSFER · 02 WORLDS PER SHIFT</span>
+        <button class="planetArrow" id="planetNext" type="button" ${planetCarouselStart >= lastStart ? 'disabled' : ''} aria-label="Next planets">›</button>
+      </div>
+      <div class="buttonRow planetFooter"><button class="secondaryBtn" id="planetBack" type="button">BACK TO TITLE</button></div>`;
+    $('planetPrev').addEventListener('click', () => { planetCarouselStart = Math.max(0, planetCarouselStart - 2); renderPlanetSelect(); });
+    $('planetNext').addEventListener('click', () => { planetCarouselStart = Math.min(lastStart, planetCarouselStart + 2); renderPlanetSelect(); });
+    $('planetBack').addEventListener('click', showTitle);
+    modalContent.querySelectorAll('[data-planet-play]').forEach(button => {
+      button.addEventListener('click', () => startRun(button.dataset.planetPlay));
+    });
+  }
+
+  function showPlanetSelect() {
+    game.phase = 'title';
+    planetCarouselStart = 0;
+    setOverlay('');
+    modalContent.classList.add('planetPanel');
+    renderPlanetSelect();
+  }
+
   function showBrief() {
+    modalContent.classList.remove('planetPanel');
     game.phase = 'title';
     setOverlay(`
       <div class="eyebrow">PILOT FIELD MANUAL // 01</div>
-      <h2 class="modalTitle">One pilot. Five rifts. No extraction.</h2>
-      <p class="modalSub">Recover relic energy to evolve your frame. Clear Stage 03 to draw out the Rift Herald; defeat it to open Stage 04. Sector 05 is the final encounter with the Rift Warden.</p>
+      <h2 class="modalTitle">One pilot. Four worlds. No extraction.</h2>
+      <p class="modalSub">You are viewing the field manual for ${getPlanetConfig().name}. This world contains ${getCampaignStageCount()} stages, a distinct hostile roster and a major boss at the campaign's final stage. Recover relic energy, adapt your build and survive the escalating encounters.</p>
       <div class="controlGrid">
         <div class="controlItem"><b>PLASMA</b><span>Hold mouse button to fire. On touch screens, hold FIRE to auto-track the nearest threat.</span></div>
         <div class="controlItem"><b>PHASE DASH</b><span>Space / DASH. A short burst of speed and temporary damage immunity.</span></div>
@@ -338,12 +454,13 @@
         <div class="controlItem"><b>WARDEN</b><span>Phase II begins below 50% health. Its final cross-lattice attack pattern starts below 25%.</span></div>
         <div class="controlItem"><b>NEW RELICS</b><span>Aegis Matrix strengthens shield recovery. Phase Echo adds damage to your dash.</span></div>
       </div>
-      <div class="buttonRow"><button class="primaryBtn" id="briefStart" type="button">UNDERSTOOD · DEPLOY</button><button class="secondaryBtn" id="briefBack" type="button">BACK</button></div>`);
-    $('briefStart').addEventListener('click', startRun);
+      <div class="buttonRow"><button class="primaryBtn" id="briefStart" type="button">CHOOSE PLANET</button><button class="secondaryBtn" id="briefBack" type="button">BACK</button></div>`);
+    $('briefStart').addEventListener('click', showPlanetSelect);
     $('briefBack').addEventListener('click', showTitle);
   }
 
   function showSettings(fromPause = false) {
+    modalContent.classList.remove('planetPanel');
     const backAction = fromPause ? 'resume' : 'title';
     game.phase = fromPause ? 'paused' : 'title';
     setOverlay(`
@@ -381,7 +498,10 @@
     };
   }
 
-  function startRun() {
+  function startRun(planetId = game.planetId) {
+    game.planetId = PLANETS.some(planet => planet.id === planetId) ? planetId : PLANETS[0].id;
+    modalContent.classList.remove('planetPanel');
+    makeBackdrop();
     runtimeFault = null;
     sound('level');
     game.phase = 'playing';
@@ -433,7 +553,7 @@
     touchMode = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || W < 760;
     touchControls.style.display = touchMode ? 'flex' : 'none';
     updateHUD(true);
-    showToast('RIFT SECTOR 01 · SIGNAL LOCKED');
+    showToast(`${getPlanetConfig().name} · STAGE 01 · SIGNAL LOCKED`);
     lastFrame = performance.now();
   }
 
@@ -481,7 +601,7 @@
       game.score += 5000 + Math.max(0, Math.floor(game.player.hp)) * 8 + game.shards * 500;
       sound('win');
       game.shards = 5;
-      showToast('RIFT WARDEN SILENCED');
+      showToast(`${getPlanetConfig().name} · CAMPAIGN CLEARED`);
       addBurst(game.player.x, game.player.y, '#8bf9ff', 80, 380);
     } else {
       sound('hit');
@@ -653,7 +773,7 @@
     game.phase = 'playing';
     hideOverlay();
     updateHUD(true);
-    if (target === 'final' || game.wave >= MAX_CAMPAIGN_STAGES) {
+    if (target === 'final' || game.wave >= getCampaignStageCount()) {
       endRun(true);
       return;
     }
@@ -683,18 +803,12 @@
   function spawnEnemy() {
     if (game.enemies.length >= MAX_ENEMIES) return;
     const wave = game.wave;
-    let types = ['skitter', 'hunter'];
-    if (wave >= 2) types.push('artillery');
-    if (wave >= 3) { types.push('sentinel'); types.push('lancer'); }
-    if (wave >= 4) types.push('splitter');
-    if (wave >= 6) types.push('siphon');
-    if (wave >= 7) types.push('sniper');
-    if (wave >= 11) types.push('flanker');
-    if (wave >= 16) types.push('ricochet');
+    let types = Rules.planetEnemyTypes(game.planetId, wave);
+    if (!types.length) types = ['skitter', 'hunter'];
     if (wave === 1 && game.spawnedThisWave % 4 === 3) types = ['skitter'];
     const activeSiphons = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'siphon').length;
-    if (wave >= 6 && game.spawnedThisWave % 9 === 6 && activeSiphons < 2) types = ['siphon'];
-    else if (wave >= 4 && game.spawnedThisWave % 5 === 4) types = ['splitter'];
+    if (types.includes('siphon') && wave >= 6 && game.spawnedThisWave % 9 === 6 && activeSiphons < 2) types = ['siphon'];
+    else if (types.includes('splitter') && wave >= 4 && game.spawnedThisWave % 5 === 4) types = ['splitter'];
     const type = types[Math.floor(Math.random() * types.length)];
     const side = Math.floor(Math.random() * 4);
     const margin = 38;
@@ -710,7 +824,7 @@
       if (existing.hero) activeHeroCount++;
     }
     const rank = Rules.enemyRankForSpawn(wave, game.spawnedThisWave, activeEliteCount, activeHeroCount);
-    const stats = Rules.enemyStats(type, wave, rank);
+    const stats = Rules.enemyStats(type, wave, rank, getPlanetConfig().difficulty);
     const ricochetAngle = angleTo({ x, y }, game.player) + rand(-0.7, 0.7);
     game.enemies.push({
       id: Math.random().toString(36).slice(2), type, x, y,
@@ -734,7 +848,7 @@
     const stage = game.wave;
     const index = Math.max(0, Math.min(4, Math.floor((stage - 3) / 5)));
     const template = MID_BOSS_ROSTER[index];
-    const hp = Math.round(template.hp * Rules.campaignProgression(stage).hp);
+    const hp = Math.round(template.hp * Rules.campaignProgression(stage, getPlanetConfig().difficulty).hp);
     game.herald = {
       kind: template.kind, name: template.name, color: template.color,
       x: W * 0.5, y: Math.max(120, H * 0.22), previousX: W * 0.5, previousY: Math.max(120, H * 0.22),
@@ -758,7 +872,7 @@
     const template = MAJOR_BOSS_ROSTER[sectorIndex];
     const stageScale = 1 + Math.max(0, game.wave - 1) * 0.025;
     const sectorScale = 1 + sectorIndex * 0.08;
-    const hp = Math.round(template.hp * stageScale * sectorScale);
+    const hp = Math.round(template.hp * stageScale * sectorScale * getPlanetConfig().difficulty);
     game.boss = {
       kind: template.kind, name: template.name, color: template.color,
       x: W * 0.5, y: Math.max(135, H * 0.24), previousX: W * 0.5, previousY: Math.max(135, H * 0.24),
@@ -902,7 +1016,7 @@
     if (enemy.type === 'splitter' && game.enemies.length < MAX_ENEMIES) {
       for (let i = 0; i < 2 && game.enemies.length < MAX_ENEMIES; i++) {
         const a = Math.PI * i + rand(-0.35, 0.35);
-        const stats = Rules.enemyStats('mini', game.wave, false);
+        const stats = Rules.enemyStats('mini', game.wave, false, getPlanetConfig().difficulty);
         game.enemies.push({ id: Math.random().toString(36).slice(2), type: 'mini', x: enemy.x + Math.cos(a) * 12, y: enemy.y + Math.sin(a) * 12, vx: 0, vy: 0, hp: stats.hp, maxHp: stats.hp, speed: stats.speed, radius: stats.radius, damage: stats.damage, score: stats.score, xp: stats.xp, elite: false, hero: false, rank: 'normal', heroShield: 0, heroShieldMax: 0, heroShieldDelay: 0, heroShieldRegen: 0, phase: Math.random() * 7, attackTimer: 1, tell: 0, flash: 0, slow: 0, contactTimer: 0, dead: false, spin: Math.random() * 6 });
       }
     }
@@ -926,7 +1040,7 @@
       game.waveMode = 'breather';
       game.breather = 3.5;
       game.bossRewardRemaining = BOSS_REWARD_PICKS;
-      game.bossRewardTarget = game.wave >= MAX_CAMPAIGN_STAGES ? 'final' : 'major';
+      game.bossRewardTarget = game.wave >= getCampaignStageCount() ? 'final' : 'major';
       sound('win');
       showToast('SECTOR BOSS DESTROYED · CLAIM TWO RELICS');
       openUpgrade('boss');
@@ -1295,7 +1409,7 @@
   }
 
   function beginNextStage() {
-    if (game.wave >= MAX_CAMPAIGN_STAGES) {
+    if (game.wave >= getCampaignStageCount()) {
       endRun(true);
       return;
     }
@@ -1304,7 +1418,7 @@
     game.spawnTimer = 0.9;
     game.waveTimer = Rules.stageDuration(game.wave);
     game.waveMode = 'assault';
-    showToast(`RIFT STAGE ${String(game.wave).padStart(2, '0')} / ${MAX_CAMPAIGN_STAGES} · PRESSURE RISING`);
+    showToast(`${getPlanetConfig().name} · STAGE ${String(game.wave).padStart(2, '0')} / ${getCampaignStageCount()} · PRESSURE RISING`);
     updateHUD(true);
   }
 
@@ -1316,7 +1430,7 @@
       for (const enemy of game.enemies) if (!enemy.dead) activeCount++;
       if (game.spawnTimer <= 0 && activeCount < MAX_ACTIVE_ENEMIES) {
         spawnEnemy();
-        game.spawnTimer = Rules.spawnInterval(game.wave) * rand(0.76, 1.28);
+        game.spawnTimer = Rules.spawnInterval(game.wave, getPlanetConfig().spawnRate) * rand(0.76, 1.28);
       }
       if (game.waveTimer <= 0) {
         game.waveTimer = 0;
@@ -1325,7 +1439,7 @@
       }
     } else if (game.waveMode === 'clearing') {
       if (game.enemies.every(e => e.dead)) {
-        const encounter = Rules.bossEncounterForStage(game.wave);
+        const encounter = Rules.bossEncounterForStage(game.wave, getCampaignStageCount());
         if (encounter === 'midboss') {
           spawnHerald();
         } else if (encounter === 'major') {
@@ -2190,7 +2304,8 @@
   function updateHUD(force) {
     const p = game.player;
     if (!p) return;
-    $('waveText').textContent = `${String(game.wave).padStart(2, '0')} / ${MAX_CAMPAIGN_STAGES}`;
+    $('worldHudName').textContent = getPlanetConfig().name;
+    $('waveText').textContent = `${String(game.wave).padStart(2, '0')} / ${getCampaignStageCount()}`;
     $('scoreText').textContent = formatScore(game.score);
     $('bestText').textContent = formatScore(game.best);
     $('comboText').textContent = `×${game.combo}`;
@@ -2858,7 +2973,7 @@
       if (!event.repeat && key === 'Digit3' && game.upgradeOptions[2]) chooseUpgrade(game.upgradeOptions[2].key);
     } else if (game.phase === 'paused' && (key === 'KeyP' || key === 'Escape')) resumeRun();
     else if ((game.phase === 'victory' || game.phase === 'defeat') && key === 'Enter') startRun();
-    else if (game.phase === 'title' && key === 'Enter') startRun();
+    else if (game.phase === 'title' && key === 'Enter') showPlanetSelect();
   }
 
   function bindTouchControls() {

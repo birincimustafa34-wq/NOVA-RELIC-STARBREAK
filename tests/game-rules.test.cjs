@@ -27,6 +27,7 @@ test('slightly faster spawn pacing stays bounded at the revised floor', () => {
   assert.ok(Rules.spawnInterval(4) < Rules.spawnInterval(1));
   assert.equal(Rules.spawnInterval(1), 1.1);
   assert.equal(Rules.spawnInterval(30), 0.45);
+  assert.equal(Rules.spawnInterval(30, 1), 0.45);
 });
 
 test('enemy definitions contain positive health and movement values', () => {
@@ -632,7 +633,7 @@ test('boss victories grant two separate non-level upgrade picks before continuin
   assert.match(gameSource, /game\.bossRewardRemaining/);
   assert.match(gameSource, /openUpgrade\('boss'(?:,\\s*true)?\)/);
   assert.match(gameSource, /game\.bossRewardRemaining = Math\.max\(0, game\.bossRewardRemaining - 1\)/);
-  assert.match(gameSource, /target === 'final' \|\| game\.wave >= MAX_CAMPAIGN_STAGES/);
+  assert.match(gameSource, /target === 'final' \\|\\| game\\.wave >= getCampaignStageCount\\(\\)/);
   assert.match(gameSource, /endRun\(true\)/);
 });
 
@@ -854,4 +855,49 @@ test('Thermal Infusion is offered as a card and ignites Pulse and dash targets',
   assert.match(gameSource, /damageEnemy\(enemy, 100, true\);\s*if \(!enemy\.dead\) igniteTarget\(enemy\)/);
   assert.match(gameSource, /p\.upgrades\.fireDamage > 0 && !enemy\.dead\) igniteTarget\(enemy\)/);
   assert.match(gameSource, /updateBurningTargets\(dt\)/);
+});
+
+
+test('four planetary campaigns preserve the original 25-stage world and add 18, 15 and 20 stage worlds', () => {
+  assert.match(gameSource, /id:'nova-prime',[\s\S]*?stages:25/);
+  assert.match(gameSource, /id:'pyraxis',[\s\S]*?stages:18/);
+  assert.match(gameSource, /id:'glaciera',[\s\S]*?stages:15/);
+  assert.match(gameSource, /id:'verdant-9',[\s\S]*?stages:20/);
+  assert.match(gameSource, /function showPlanetSelect\(\)/);
+  assert.match(gameSource, /data-planet-play=/);
+  assert.match(gameSource, /planetCarouselStart \+ 2/);
+});
+
+test('planet campaigns use distinct unlockable enemy rosters', () => {
+  const nova = Rules.planetEnemyTypes('nova-prime', 25);
+  const pyraxis = Rules.planetEnemyTypes('pyraxis', 25);
+  const glaciera = Rules.planetEnemyTypes('glaciera', 25);
+  const verdant = Rules.planetEnemyTypes('verdant-9', 25);
+  assert.ok(nova.includes('flanker') && nova.includes('ricochet'));
+  assert.ok(pyraxis.includes('ricochet') && !pyraxis.includes('flanker'));
+  assert.ok(glaciera.includes('sniper') && glaciera.includes('siphon'));
+  assert.ok(verdant.includes('flanker') && verdant.includes('splitter'));
+  assert.notDeepEqual(nova, pyraxis);
+  assert.notDeepEqual(pyraxis, glaciera);
+  assert.notDeepEqual(glaciera, verdant);
+  assert.ok(Rules.planetEnemyTypes('glaciera', 1).every(type => ['skitter', 'hunter'].includes(type)));
+});
+
+test('shorter planets always culminate in a major boss, while intermediate boss cadence remains', () => {
+  assert.equal(Rules.bossEncounterForStage(15, 15), 'major');
+  assert.equal(Rules.bossEncounterForStage(18, 18), 'major');
+  assert.equal(Rules.bossEncounterForStage(20, 20), 'major');
+  assert.equal(Rules.bossEncounterForStage(18, 20), 'midboss');
+  assert.equal(Rules.bossEncounterForStage(13, 18), 'midboss');
+  assert.equal(Rules.bossEncounterForStage(21, 20), null);
+});
+
+test('planet difficulty raises hostile health, damage and movement pressure without changing baseline values', () => {
+  const normal = Rules.enemyStats('hunter', 10, 'normal', 1);
+  const harder = Rules.enemyStats('hunter', 10, 'normal', 1.4);
+  assert.ok(harder.hp > normal.hp);
+  assert.ok(harder.damage > normal.damage);
+  assert.ok(harder.speed > normal.speed);
+  assert.equal(Rules.spawnInterval(1, 1), 1.1);
+  assert.ok(Rules.spawnInterval(1, 1.12) < Rules.spawnInterval(1, 1));
 });
