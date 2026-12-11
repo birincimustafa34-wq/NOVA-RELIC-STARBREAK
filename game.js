@@ -2430,6 +2430,27 @@
         }
       }
     }
+    const pilot = game.player;
+    if (pilot) {
+      for (const hazard of game.enemyHazards) {
+        hazard.life -= dt;
+        if (hazard.life > 0 && game.phase === 'playing' && pilot.fireHazardCooldown <= 0 &&
+            pointSegmentDistance(pilot.x, pilot.y, hazard.x1, hazard.y1, hazard.x2, hazard.y2) <= pilot.radius + hazard.radius) {
+          const sourceX = (hazard.x1 + hazard.x2) * 0.5;
+          const sourceY = (hazard.y1 + hazard.y2) * 0.5;
+          const canIgnite = pilot.invuln <= 0;
+          hitPlayer(hazard.damage, sourceX, sourceY);
+          if (canIgnite && game.phase === 'playing') ignitePlayer(2.5, 1.35);
+          pilot.fireHazardCooldown = 0.58;
+        }
+      }
+    }
+    let hazardWrite = 0;
+    for (let hazardRead = 0; hazardRead < game.enemyHazards.length; hazardRead++) {
+      const hazard = game.enemyHazards[hazardRead];
+      if (hazard.life > 0) game.enemyHazards[hazardWrite++] = hazard;
+    }
+    game.enemyHazards.length = hazardWrite;
     let particleWrite = 0;
     for (let particleRead = 0; particleRead < game.particles.length; particleRead++) {
       const particle = game.particles[particleRead];
@@ -2540,7 +2561,12 @@
   }
 
   function enemyColor(type) {
-    return ({ skitter: '#ff829a', hunter: '#b88cff', artillery: '#ffbf79', sentinel: '#79d7ff', splitter: '#b2ee91', lancer: '#83efff', siphon: '#79f1d5', mini: '#c4f7a2', sniper: '#ffd27b', flanker: '#ec9dff', ricochet: '#ff9b61' })[type] || '#a9c2ff';
+    return ({
+      skitter: '#ff829a', hunter: '#b88cff', artillery: '#ffbf79', sentinel: '#79d7ff',
+      splitter: '#b2ee91', lancer: '#83efff', siphon: '#79f1d5', mini: '#c4f7a2',
+      sniper: '#ffd27b', flanker: '#ec9dff', ricochet: '#ff9b61',
+      cindermaw: '#ff6849', embercoil: '#ffad56', aegisWarden: '#8ceaff', phaseWraith: '#b4c8ff'
+    })[type] || '#a9c2ff';
   }
 
   function drawBackground(dt) {
@@ -2653,6 +2679,8 @@
     ctx.fillStyle = '#efffff'; ctx.beginPath(); ctx.arc(12, -5.5, 1.4, 0, Math.PI * 2); ctx.arc(12, 5.5, 1.4, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
+    if (player.chillTimer > 0) glowCircle(player.x, player.y, 34, 'rgba(105,211,255,ALPHA)', 0.18);
+    if (player.burnTimer > 0) glowCircle(player.x, player.y, 31, 'rgba(255,120,67,ALPHA)', 0.15);
     if (player.invuln > 0 || player.shield > 0) {
       ctx.save(); ctx.translate(player.x, player.y);
       ctx.strokeStyle = player.invuln > 0 ? 'rgba(164,255,255,.8)' : 'rgba(109,171,255,.27)';
@@ -2689,7 +2717,70 @@
     ctx.translate(enemy.x, enemy.y);
     ctx.rotate(enemy.spin);
     glowCircle(0, 0, enemy.radius * (enemy.elite ? 2.5 : 2), hexToRgba(color, 0.24), 0.18);
-    if (enemy.type === 'sniper') {
+    if (enemy.type === 'cindermaw') {
+      ctx.fillStyle = color; ctx.strokeStyle = '#ffd1a2'; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(enemy.radius * 1.22, 0);
+      ctx.lineTo(enemy.radius * 0.55, -enemy.radius * 0.55);
+      ctx.lineTo(enemy.radius * 0.38, -enemy.radius * 1.18);
+      ctx.lineTo(-enemy.radius * 0.08, -enemy.radius * 0.66);
+      ctx.lineTo(-enemy.radius * 0.72, -enemy.radius * 0.86);
+      ctx.lineTo(-enemy.radius, 0);
+      ctx.lineTo(-enemy.radius * 0.72, enemy.radius * 0.86);
+      ctx.lineTo(-enemy.radius * 0.08, enemy.radius * 0.66);
+      ctx.lineTo(enemy.radius * 0.38, enemy.radius * 1.18);
+      ctx.lineTo(enemy.radius * 0.55, enemy.radius * 0.55);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff0c4'; ctx.shadowColor = '#ff512e'; ctx.shadowBlur = 13;
+      ctx.beginPath(); ctx.ellipse(enemy.radius * 0.18, 0, 5, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#ffb36f'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-enemy.radius * 0.25, -enemy.radius * 0.48); ctx.lineTo(-enemy.radius * 0.72, -enemy.radius * 1.12);
+      ctx.moveTo(-enemy.radius * 0.25, enemy.radius * 0.48); ctx.lineTo(-enemy.radius * 0.72, enemy.radius * 1.12);
+      ctx.stroke();
+    } else if (enemy.type === 'embercoil') {
+      ctx.strokeStyle = 'rgba(255,172,93,.9)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-enemy.radius * 1.8, -enemy.radius * 0.42);
+      ctx.quadraticCurveTo(-enemy.radius * 0.8, -enemy.radius * 1.1, 0, 0);
+      ctx.quadraticCurveTo(enemy.radius * 0.6, enemy.radius * 0.85, enemy.radius * 1.25, 0);
+      ctx.stroke();
+      ctx.fillStyle = color; ctx.strokeStyle = '#fff0bd'; ctx.lineWidth = 1.6;
+      polygon(ctx, enemy.radius * 0.25, 0, enemy.radius * 0.95, 6, Math.PI / 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff0c4'; ctx.shadowColor = '#ff743f'; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(enemy.radius * 0.45, 0, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    } else if (enemy.type === 'aegisWarden') {
+      ctx.fillStyle = color; ctx.strokeStyle = '#e4fcff'; ctx.lineWidth = 2;
+      polygon(ctx, 0, 0, enemy.radius * 1.08, 8, Math.PI / 8); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(9,52,82,.82)'; ctx.lineWidth = 4;
+      polygon(ctx, 0, 0, enemy.radius * 0.68, 6, 0); ctx.stroke();
+      ctx.fillStyle = '#efffff'; ctx.shadowColor = '#73e7ff'; ctx.shadowBlur = 15;
+      ctx.beginPath(); ctx.arc(0, 0, 6 + Math.sin(worldClock * 4) * 1.4, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      for (let arm = 0; arm < 4; arm++) {
+        const angle = arm * Math.PI / 2 + worldClock * 0.32;
+        ctx.strokeStyle = 'rgba(174,246,255,.76)'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle) * enemy.radius * 0.72, Math.sin(angle) * enemy.radius * 0.72);
+        ctx.lineTo(Math.cos(angle) * enemy.radius * 1.42, Math.sin(angle) * enemy.radius * 1.42);
+        ctx.stroke();
+      }
+    } else if (enemy.type === 'phaseWraith') {
+      ctx.globalAlpha *= enemy.phaseInvuln > 0 ? 0.38 : 0.86;
+      ctx.fillStyle = color; ctx.strokeStyle = '#e8f5ff'; ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(enemy.radius * 1.2, 0);
+      ctx.lineTo(0, -enemy.radius * 0.95);
+      ctx.lineTo(-enemy.radius * 0.88, 0);
+      ctx.lineTo(0, enemy.radius * 0.95);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(182,219,255,.9)'; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-enemy.radius * 0.35, -enemy.radius * 0.35); ctx.lineTo(-enemy.radius * 1.5, -enemy.radius * 1.15);
+      ctx.moveTo(-enemy.radius * 0.35, enemy.radius * 0.35); ctx.lineTo(-enemy.radius * 1.5, enemy.radius * 1.15);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.shadowColor = '#8ccfff'; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(enemy.radius * 0.22, 0, 4.4, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    } else if (enemy.type === 'sniper') {
       ctx.fillStyle=color;ctx.strokeStyle='#fff0c7';ctx.lineWidth=1.3;polygon(ctx,0,0,enemy.radius*1.25,4,Math.PI/4);ctx.fill();ctx.stroke();ctx.strokeStyle='#fff1c4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-enemy.radius*0.6,0);ctx.lineTo(enemy.radius*1.6,0);ctx.stroke();ctx.fillStyle='#fff6db';ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill();
     } else if (enemy.type === 'flanker') {
       ctx.fillStyle=color;ctx.strokeStyle='#ffe2ff';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(enemy.radius*1.5,0);ctx.lineTo(-enemy.radius*0.7,-enemy.radius);ctx.lineTo(-enemy.radius*0.25,0);ctx.lineTo(-enemy.radius*0.7,enemy.radius);ctx.closePath();ctx.fill();ctx.stroke();ctx.strokeStyle='#fff1ff';ctx.beginPath();ctx.arc(0,0,enemy.radius*0.45,0,Math.PI*2);ctx.stroke();
@@ -2750,6 +2841,22 @@
       }
     }
     ctx.restore();
+    if (enemy.type === 'aegisWarden' && enemy.shieldMax > 0 && enemy.shieldHp > 0) {
+      const shieldRatio = clamp(enemy.shieldHp / enemy.shieldMax, 0, 1);
+      ctx.save(); ctx.strokeStyle = 'rgba(148,236,255,.88)'; ctx.lineWidth = 3;
+      ctx.shadowColor = '#82eaff'; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(enemy.x, enemy.y, enemy.radius + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * shieldRatio); ctx.stroke();
+      ctx.restore();
+    }
+    const uniqueName = ({
+      cindermaw: 'CINDERMAW', embercoil: 'EMBERCOIL',
+      aegisWarden: 'AEGIS WARDEN', phaseWraith: 'PHASE WRAITH'
+    })[enemy.type];
+    if (uniqueName) {
+      ctx.save(); ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = enemy.type === 'phaseWraith' ? '#c9e2ff' : (enemy.type === 'aegisWarden' ? '#a8f4ff' : '#ffc18e');
+      ctx.fillText(uniqueName, enemy.x, enemy.y - enemy.radius - 14); ctx.restore();
+    }
     if (enemy.hp < enemy.maxHp || enemy.elite || enemy.hero) {
       const width = enemy.radius * 2.2;
       const rankLabel = enemy.hero ? 'HERO' : (enemy.elite ? 'ELITE' : '');
@@ -2764,6 +2871,26 @@
       ctx.fillStyle = 'rgba(6,10,25,.78)'; ctx.fillRect(enemy.x - width / 2, enemy.y - enemy.radius - 10, width, 3);
       ctx.fillStyle = enemy.hero ? '#d4a4ff' : (enemy.elite ? '#ffb06b' : '#a2f7ff');
       ctx.fillRect(enemy.x - width / 2, enemy.y - enemy.radius - 10, width * clamp(enemy.hp / enemy.maxHp, 0, 1), 3);
+    }
+    if (enemy.type === 'aegisWarden' && enemy.frostPulseTell > 0) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(151,236,255,' + (0.48 + Math.sin(worldClock * 32) * 0.28) + ')';
+      ctx.lineWidth = 2; ctx.setLineDash([8, 7]); ctx.beginPath();
+      ctx.arc(enemy.x, enemy.y, 188, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#c9f8ff'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
+      ctx.fillText('CRYO PULSE // MOVE OUT', enemy.x, enemy.y - 204); ctx.restore();
+    }
+    if (enemy.type === 'phaseWraith' && enemy.phaseShiftTell > 0) {
+      glowCircle(enemy.x, enemy.y, enemy.radius * 3.1, 'rgba(128,203,255,ALPHA)', 0.32);
+      ctx.save(); ctx.strokeStyle = 'rgba(190,229,255,.95)'; ctx.lineWidth = 2;
+      ctx.setLineDash([4, 5]); ctx.beginPath();
+      ctx.arc(enemy.x, enemy.y, enemy.radius + 12 + Math.sin(worldClock * 24) * 3, 0, Math.PI * 2);
+      ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#d9f2ff';
+      ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
+      ctx.fillText('PHASE SHIFT', enemy.x, enemy.y - enemy.radius - 23); ctx.restore();
+    }
+    if (enemy.type === 'phaseWraith' && enemy.phaseInvuln > 0) {
+      glowCircle(enemy.x, enemy.y, enemy.radius * 2.8, 'rgba(122,196,255,ALPHA)', 0.24);
     }
     if (enemy.type === 'sniper' && enemy.tell > 0) {
       ctx.save();ctx.strokeStyle='rgba(255,210,123,.78)';ctx.lineWidth=1.8;ctx.setLineDash([8,7]);ctx.beginPath();ctx.moveTo(enemy.x,enemy.y);ctx.lineTo(enemy.leadX??enemy.x,enemy.leadY??enemy.y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ffe7ac';ctx.font='800 8px ui-monospace,monospace';ctx.textAlign='center';ctx.fillText('PREDICTIVE LOCK',enemy.x,enemy.y-enemy.radius-14);ctx.restore();
@@ -3037,6 +3164,20 @@
   }
 
   function drawEffects() {
+    for (const hazard of game.enemyHazards) {
+      const alpha = clamp(hazard.life / hazard.maxLife, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.88;
+      ctx.strokeStyle = '#ff874e';
+      ctx.lineWidth = hazard.radius * 1.5;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = '#ff633e'; ctx.shadowBlur = 13;
+      ctx.beginPath(); ctx.moveTo(hazard.x1, hazard.y1); ctx.lineTo(hazard.x2, hazard.y2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,226,165,.86)';
+      ctx.lineWidth = Math.max(2, hazard.radius * 0.38); ctx.shadowBlur = 5;
+      ctx.beginPath(); ctx.moveTo(hazard.x1, hazard.y1); ctx.lineTo(hazard.x2, hazard.y2); ctx.stroke();
+      ctx.restore();
+    }
     for (const ring of game.rings) {
       const alpha = clamp(ring.life / ring.maxLife, 0, 1);
       ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = ring.color; ctx.lineWidth = ring.heavy ? 3 : 1.5;
