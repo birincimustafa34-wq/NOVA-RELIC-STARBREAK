@@ -24,7 +24,7 @@ Give players a persistent, planet-organized reference for hostile species withou
 ## Proposed behavior
 
 - The catalogue is grouped by the current planet roster. Species shared by multiple planets use the same species ID, so discovering one reveals that same species in each planet section where it appears.
-- Include the small mini unit as a NOVA PRIME entry named SPLITTER FRAGMENT; it is spawned by a defeated Splitter rather than selected from the planet's ordinary spawn table.
+- Include the small mini unit as a SPLITTER FRAGMENT entry under every planet whose roster contains Splitter (currently NOVA PRIME and VERDANT-9); it is spawned by a defeated Splitter rather than selected from the planet's ordinary spawn table. Its unlock stage follows that planet's Splitter unlock stage.
 - The initial catalogue contains all current planet-roster types only. Bosses remain outside the Codex.
 - An entry is discovered when its enemy becomes visible in the arena (its circle intersects the viewport) or when it is defeated. Defeat also records the separate defeated flag.
 - Persist a versioned JSON record under a new localStorage key, novaRelicCodex. Invalid or unavailable storage must not prevent a run; discoveries can remain in memory for that session.
@@ -39,7 +39,7 @@ Give players a persistent, planet-organized reference for hostile species withou
 
 ## Architecture and files
 
-- game-rules.js: add curated enemy-catalogue metadata and a planetEnemyCatalog() accessor derived from the existing planet roster, including the NOVA PRIME mini fragment entry.
+- game-rules.js: add curated enemy-catalogue metadata and a planetEnemyCatalog() accessor derived from the existing planet roster, including SPLITTER FRAGMENT entries for each planet that contains Splitter.
 - game.js: add safe discovery-state load/save helpers, mark visible and defeated species, render/open/close the Codex, add entry points to the title and planet-atlas menus, and remove the regular enemy species-name field label.
 - index.html: add responsive Codex overlay styles consistent with the existing dark sci-fi UI. Do not add a permanent HUD component.
 - tests/game-rules.test.cjs: test planet grouping, metadata coverage, the special mini entry, and source-level hooks for discovery persistence and rank-only field labels.
