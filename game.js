@@ -176,6 +176,54 @@
     catch (_) { /* Private mode or blocked storage: current run still works. */ }
   }
 
+  const HOSTILE_CODEX_KEY = 'novaRelicCodex';
+  const HOSTILE_CODEX_IDS = new Set(
+    Rules.planetEnemyCatalog().flatMap(planet => planet.enemies.map(enemy => enemy.id))
+  );
+
+  function emptyHostileCodex() {
+    return { version: 1, discovered: [], defeated: [] };
+  }
+
+  function loadHostileCodex() {
+    try {
+      const raw = localStorage.getItem(HOSTILE_CODEX_KEY);
+      if (!raw) return emptyHostileCodex();
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.discovered) || !Array.isArray(parsed.defeated)) {
+        return emptyHostileCodex();
+      }
+      const discovered = [...new Set(parsed.discovered.filter(id => typeof id === 'string' && HOSTILE_CODEX_IDS.has(id)))];
+      const defeated = [...new Set(parsed.defeated.filter(id => typeof id === 'string' && HOSTILE_CODEX_IDS.has(id)))];
+      for (const id of defeated) if (!discovered.includes(id)) discovered.push(id);
+      return { version: 1, discovered, defeated };
+    } catch (_) {
+      return emptyHostileCodex();
+    }
+  }
+
+  function saveHostileCodex() {
+    try { localStorage.setItem(HOSTILE_CODEX_KEY, JSON.stringify(hostileCodexState)); }
+    catch (_) { /* Blocked storage falls back to the in-memory session state. */ }
+  }
+
+  let hostileCodexState = loadHostileCodex();
+  let hostileCodexReturnTo = 'title';
+
+  function markHostileDiscovered(type, defeated = false) {
+    if (!HOSTILE_CODEX_IDS.has(type)) return;
+    let changed = false;
+    if (!hostileCodexState.discovered.includes(type)) {
+      hostileCodexState.discovered.push(type);
+      changed = true;
+    }
+    if (defeated && !hostileCodexState.defeated.includes(type)) {
+      hostileCodexState.defeated.push(type);
+      changed = true;
+    }
+    if (changed) saveHostileCodex();
+  }
+
   function playerBounds() {
     return Rules.arenaBounds(W, H, game.player?.radius || 15);
   }
@@ -371,6 +419,53 @@
     touchControls.style.display = touchMode ? 'flex' : 'none';
   }
 
+  function closeHostileCodex() {
+    if (hostileCodexReturnTo === 'atlas') showPlanetSelect();
+    else showTitle();
+  }
+
+  function renderHostileCodexMarkup() {
+    const catalog = Rules.planetEnemyCatalog();
+    const total = catalog.reduce((count, planet) => count + planet.enemies.length, 0);
+    const discoveredCount = hostileCodexState.discovered.length;
+    const sections = catalog.map(planet => {
+      const entries = planet.enemies.map(enemy => {
+        const discovered = hostileCodexState.discovered.includes(enemy.id);
+        const defeated = hostileCodexState.defeated.includes(enemy.id);
+        return `
+          <article class="codexEntry ${discovered ? 'isDiscovered' : 'isUnknown'}" data-hostile-codex="${enemy.id}">
+            <div class="codexEntryMark">${discovered ? '✦' : '?'}</div>
+            <div class="codexEntryCopy">
+              <div class="codexEntryName">${discovered ? enemy.name : 'UNKNOWN HOSTILE'}</div>
+              <div class="codexEntryRole">${discovered ? enemy.role : 'UNIDENTIFIED SIGNAL'}</div>
+              <p>${discovered ? enemy.description : 'Encounter this hostile in the arena to identify its signature.'}</p>
+            </div>
+            <span class="codexEntryState">${defeated ? 'DEFEATED' : (discovered ? 'DISCOVERED' : 'LOCKED')}</span>
+          </article>`;
+      }).join('');
+      return `
+        <section class="codexPlanet">
+          <div class="codexPlanetHead"><h3>${planet.name}</h3><span>${planet.enemies.filter(enemy => hostileCodexState.discovered.includes(enemy.id)).length} / ${planet.enemies.length} IDENTIFIED</span></div>
+          <div class="codexEntries">${entries}</div>
+        </section>`;
+    }).join('');
+    return `
+      <div class="eyebrow">FIELD INTELLIGENCE // HOSTILE DATABASE</div>
+      <h2 class="planetTitle">HOSTILE CODEX</h2>
+      <p class="modalSub">Identify hostile species by encountering them in the arena. Defeated species receive a separate record. Shared species retain one identity across every world.</p>
+      <div class="codexProgress"><span>DATABASE SYNCHRONIZED</span><b>${discoveredCount} / ${total} IDENTIFIED</b></div>
+      <div class="codexPlanetGrid">${sections}</div>
+      <div class="buttonRow codexFooter"><button class="secondaryBtn" id="codexCloseButton" type="button">RETURN</button></div>`;
+  }
+
+  function showHostileCodex(returnTo = 'title') {
+    hostileCodexReturnTo = returnTo === 'atlas' ? 'atlas' : 'title';
+    game.phase = 'title';
+    modalContent.classList.remove('planetPanel');
+    setOverlay(renderHostileCodexMarkup());
+    $('codexCloseButton').addEventListener('click', closeHostileCodex);
+  }
+
   function showTitle() {
     modalContent.classList.remove('planetPanel');
     game.phase = 'title';
@@ -392,10 +487,12 @@
         <div class="controlItem"><b>RELIC PULSE</b><span>Q · charge by dealing damage</span></div>
       </div>
       <div class="buttonRow"><button class="primaryBtn" id="startButton" type="button">EXPLORE WORLDS ↗</button><button class="secondaryBtn" id="howButton" type="button">MISSION BRIEF</button><button class="secondaryBtn" id="settingsButton" type="button">SETTINGS</button></div>
+      <div class="buttonRow codexLaunch"><button class="secondaryBtn" id="hostileCodexButton" type="button">HOSTILE CODEX</button></div>
       <p style="font-size:9px;color:#7287b2;letter-spacing:.14em;margin:20px 0 0">PERSONAL BEST · ${formatScore(game.best)} · RUNS ARE STORED LOCALLY</p>`;
     $('startButton').addEventListener('click', showPlanetSelect);
     $('howButton').addEventListener('click', showBrief);
     $('settingsButton').addEventListener('click', showSettings);
+    $('hostileCodexButton').addEventListener('click', () => showHostileCodex('title'));
   }
 
   function planetCardMarkup(planet, index) {
@@ -432,10 +529,11 @@
         <span>ORBITAL TRANSFER · 02 WORLDS PER SHIFT</span>
         <button class="planetArrow" id="planetNext" type="button" ${planetCarouselStart >= lastStart ? 'disabled' : ''} aria-label="Next planets">›</button>
       </div>
-      <div class="buttonRow planetFooter"><button class="secondaryBtn" id="planetBack" type="button">BACK TO TITLE</button></div>`;
+      <div class="buttonRow planetFooter"><button class="secondaryBtn" id="planetBack" type="button">BACK TO TITLE</button><button class="secondaryBtn" id="planetCodexButton" type="button">HOSTILE CODEX</button></div>`;
     $('planetPrev').addEventListener('click', () => { planetCarouselStart = Math.max(0, planetCarouselStart - 2); renderPlanetSelect(); });
     $('planetNext').addEventListener('click', () => { planetCarouselStart = Math.min(lastStart, planetCarouselStart + 2); renderPlanetSelect(); });
     $('planetBack').addEventListener('click', showTitle);
+    $('planetCodexButton').addEventListener('click', () => showHostileCodex('atlas'));
     modalContent.querySelectorAll('[data-planet-play]').forEach(button => {
       button.addEventListener('click', () => startRun(button.dataset.planetPlay));
     });
@@ -1036,6 +1134,7 @@
   function killEnemy(enemy) {
     if (enemy.dead) return;
     enemy.dead = true;
+    markHostileDiscovered(enemy.type, true);
     if (enemy.type === 'cindermaw' && game.player && game.phase === 'playing') {
       const blastRadius = 116;
       const blastDistance = Math.hypot(game.player.x - enemy.x, game.player.y - enemy.y);
@@ -2712,6 +2811,10 @@
   }
 
   function drawEnemy(enemy) {
+    if (enemy.x + enemy.radius >= 0 && enemy.x - enemy.radius <= W &&
+        enemy.y + enemy.radius >= 0 && enemy.y - enemy.radius <= H) {
+      markHostileDiscovered(enemy.type);
+    }
     const color = enemy.hero ? '#d7a1ff' : (enemy.elite ? '#ffb06b' : enemyColor(enemy.type));
     ctx.save();
     ctx.translate(enemy.x, enemy.y);
@@ -2847,15 +2950,6 @@
       ctx.shadowColor = '#82eaff'; ctx.shadowBlur = 12;
       ctx.beginPath(); ctx.arc(enemy.x, enemy.y, enemy.radius + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * shieldRatio); ctx.stroke();
       ctx.restore();
-    }
-    const uniqueName = ({
-      cindermaw: 'CINDERMAW', embercoil: 'EMBERCOIL',
-      aegisWarden: 'AEGIS WARDEN', phaseWraith: 'PHASE WRAITH'
-    })[enemy.type];
-    if (uniqueName) {
-      ctx.save(); ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
-      ctx.fillStyle = enemy.type === 'phaseWraith' ? '#c9e2ff' : (enemy.type === 'aegisWarden' ? '#a8f4ff' : '#ffc18e');
-      ctx.fillText(uniqueName, enemy.x, enemy.y - enemy.radius - 14); ctx.restore();
     }
     if (enemy.hp < enemy.maxHp || enemy.elite || enemy.hero) {
       const width = enemy.radius * 2.2;
