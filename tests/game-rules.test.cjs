@@ -1074,9 +1074,9 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 });
 
 
-test('Stage 3 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=verdant9-stage4-20261212'));
-  assert.ok(indexSource.includes('game.js?v=verdant9-stage4-20261212'));
+test('Stage 5 deployment uses fresh cache keys for the gameplay scripts', () => {
+  assert.ok(indexSource.includes('game-rules.js?v=rift-relay-stage5-20261212'));
+  assert.ok(indexSource.includes('game.js?v=rift-relay-stage5-20261212'));
 });
 
 
