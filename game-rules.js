@@ -305,6 +305,36 @@
     return true;
   }
 
+
+  const PLANETARY_WEATHER = {
+    'nova-prime': { type: 'anomaly', cooldownMin: 11, cooldownMax: 16 },
+    pyraxis: {
+      type: 'ashfall', count: 3, warning: 0.96, stagger: 0.42, radius: 52,
+      impactDamage: 16, enemyDamage: 54, burnDamage: 2, burnDuration: 1.25,
+      poolDuration: 2.2, poolTickDamage: 5, poolTickInterval: 0.65,
+      cooldownMin: 12, cooldownMax: 16
+    },
+    glaciera: {
+      type: 'frostfront', count: 2, warning: 0.9, radius: 68, duration: 3.7,
+      driftSpeed: 22, chillStacks: 1, chillDuration: 1.85, touchCooldown: 1.6,
+      cooldownMin: 13, cooldownMax: 17
+    },
+    'verdant-9': {
+      type: 'sporecloud', count: 2, warning: 0.92, radius: 74, duration: 4.4,
+      driftSpeed: 18, rootDelay: 0.48, rootDuration: 0.65, rootCooldown: 1.55,
+      cooldownMin: 13, cooldownMax: 18
+    }
+  };
+
+  function planetaryWeatherProfile(planetId) {
+    const profile = PLANETARY_WEATHER[planetId] || PLANETARY_WEATHER['nova-prime'];
+    return { ...profile };
+  }
+
+  function weatherEventEnabled(stage, waveMode) {
+    return Number.isFinite(stage) && stage >= 2 && waveMode === 'assault';
+  }
+
   const MAX_CHILL_STACKS = 4;
 
   function applyChillStacks(currentStacks, currentTimer, incomingStacks = 1, duration = 2) {
@@ -619,6 +649,8 @@
     planetEnemyCatalog,
     relayShieldProfile,
     relayCanShieldTarget,
+    planetaryWeatherProfile,
+    weatherEventEnabled,
     applyChillStacks,
     chillMovementMultiplier,
     rootMovementMultiplier,

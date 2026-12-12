@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.4 — Planetary Weather and Environmental Hazards
+
+- Added planet-specific environmental weather for Pyraxis, Glaciera and Verdant-9; Nova Prime retains its existing anomaly rotation.
+- Pyraxis Ashfall marks three staggered impact sites before damaging nearby units and leaving short-lived ember pools.
+- Glaciera Cryo Front zones drift slowly and apply one Chill stack on contact with a cooldown.
+- Verdant-9 Spore Clouds drift and apply a brief Root only after the pilot remains inside the cloud.
+- Weather events continue during assault stages from stage 2 onward, with a bounded stage-based cooldown increase; no event overlaps another and all new hazard counts remain capped.
+
 ## 2.0.3 — Rift Relay Tactical Support
 
 - Added the Rift Relay to Nova Prime at stage 9 without changing the other planetary rosters.
