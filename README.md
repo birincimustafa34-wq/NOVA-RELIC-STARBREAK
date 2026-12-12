@@ -1,6 +1,14 @@
-## NOVA//RELIC — STARBREAK 2.0.2: ASCENSION CAMPAIGN
+## NOVA//RELIC — STARBREAK 2.0.3: ASCENSION CAMPAIGN
 
 **A 25-stage cosmic campaign with ten boss encounters.** Five mid-bosses and five sector-ending bosses now guard the route to the final stage.
+
+## 2.0.3 — Rift Relay tactical support
+
+- Added the Rift Relay to Nova Prime at stage 9, between the existing Sniper and Flanker unlocks; other planetary rosters remain unchanged.
+- One Relay may be active at a time. It anchors behind the frontline and links to the nearest eligible ally within 300 pixels.
+- The 0.82-second violet link warning gives the pilot time to destroy the Relay or move the selected ally out of range before a 2.75-second shield transfer.
+- The temporary shield starts at 18 points and rises by 2 every five campaign stages, reaching 26 at stage 25; it does not overwrite native Aegis or Hero shields.
+- Relay shields can be broken early, expire automatically, and use a separate visual ring and break notification.
 
 ## 2.0.2 — Prismatic Pyre cooldown tiers and rendering optimization
 
