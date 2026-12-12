@@ -17,6 +17,8 @@
     embercoil: { hp: 66, speed: 148, radius: 13, damage: 13, score: 185, xp: 36, color: 'ember' },
     magmaMortar: { hp: 96, speed: 38, radius: 19, damage: 15, score: 225, xp: 43, color: 'magma' },
     fissureSower: { hp: 88, speed: 62, radius: 17, damage: 12, score: 235, xp: 45, color: 'magma' },
+    thornback: { hp: 106, speed: 48, radius: 20, damage: 16, score: 220, xp: 42, color: 'verdant' },
+    sporeWeaver: { hp: 76, speed: 70, radius: 15, damage: 12, score: 235, xp: 44, color: 'spore' },
     aegisWarden: { hp: 126, speed: 43, radius: 22, damage: 18, score: 210, xp: 39, color: 'glacier', shieldHp: 82, shieldRegen: 22 },
     phaseWraith: { hp: 72, speed: 112, radius: 14, damage: 16, score: 205, xp: 38, color: 'phase' },
     shardcaster: { hp: 76, speed: 68, radius: 15, damage: 14, score: 215, xp: 41, color: 'glacierShard' }
@@ -220,7 +222,7 @@
     'nova-prime': [['skitter',1],['hunter',1],['artillery',2],['sentinel',3],['lancer',3],['splitter',4],['siphon',6],['sniper',7],['flanker',11],['ricochet',16]],
     pyraxis: [['cindermaw',1],['magmaMortar',3],['embercoil',4],['fissureSower',7]],
     glaciera: [['aegisWarden',1],['phaseWraith',3],['shardcaster',5]],
-    'verdant-9': [['skitter',1],['hunter',1],['splitter',2],['flanker',4],['siphon',6],['ricochet',8],['sentinel',10],['sniper',14]]
+    'verdant-9': [['skitter',1],['hunter',1],['splitter',2],['thornback',3],['flanker',4],['siphon',6],['sporeWeaver',7],['ricochet',8],['sentinel',10],['sniper',14]]
   };
 
   const HOSTILE_CATALOG = {
@@ -238,6 +240,8 @@
     embercoil: { name: 'Embercoil', role: 'Hazard skirmisher', description: 'A fast magma-born skirmisher that sends ricocheting fire threats across the arena.' },
     magmaMortar: { name: 'Magma Mortar', role: 'Siege artillery', description: 'A durable volcanic gun platform that holds range and fires a slow, telegraphed molten shell.' },
     fissureSower: { name: 'Fissure Sower', role: 'Area denial', description: 'A mobile Pyraxis hostile that marks a future position before opening a short-lived magma fissure.' },
+    thornback: { name: 'Thornback', role: 'Thorn artillery', description: 'A broad-backed Verdant-9 guardian that releases a radial ring of sharp seeds after a visible charge-up.' },
+    sporeWeaver: { name: 'Spore Weaver', role: 'Rooting skirmisher', description: 'A mobile spore archer that fires a narrow seed fan; a direct hit briefly roots the pilot.' },
     aegisWarden: { name: 'Aegis Warden', role: 'Shielded heavy', description: 'A glacier guardian protected by a regenerating shield and a cryogenic pulse.' },
     phaseWraith: { name: 'Phase Wraith', role: 'Evasive seeker', description: 'A phase-shifting hunter that evades incoming fire, repositions, and launches a lightly guided cryo seeker.' },
     shardcaster: { name: 'Shardcaster', role: 'Cryo skirmisher', description: 'A mobile crystal artillery unit that sidesteps before releasing a readable three-icicle fan.' },
@@ -298,6 +302,10 @@
 
   function chillMovementMultiplier(active) {
     return active === true ? 0.8 : 1;
+  }
+
+  function rootMovementMultiplier(active) {
+    return active === true ? 0.82 : 1;
   }
 
   function chillFireRateMultiplier(stacks, active = true) {
@@ -364,6 +372,16 @@
   function volcanicFissureProfile(stage) {
     const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
     return { warning: 0.9, duration: 2.45, cooldown: 0.38, radius: 54, damage: Math.min(18, 8 + Math.floor((resolvedStage - 1) / 4)) };
+  }
+
+  function thornbackBurstProfile(enemyDamage) {
+    const resolvedDamage = Number.isFinite(enemyDamage) ? Math.max(0, enemyDamage) : 16;
+    return { damage: Number(Math.min(10, resolvedDamage * 0.34).toFixed(1)), speed: 190, radius: 4.6, life: 3.2, warning: 0.72, count: 6 };
+  }
+
+  function sporeWeaverProjectileProfile(enemyDamage) {
+    const resolvedDamage = Number.isFinite(enemyDamage) ? Math.max(0, enemyDamage) : 12;
+    return { damage: Number(Math.min(9, resolvedDamage * 0.3).toFixed(1)), speed: 225, radius: 5, life: 3.6, warning: 0.62, rootDuration: 0.9, offsets: [-0.2, 0, 0.2] };
   }
 
   function enemyStats(type, wave, rank = 'normal', difficultyScale = 1) {
@@ -582,6 +600,7 @@
     planetEnemyCatalog,
     applyChillStacks,
     chillMovementMultiplier,
+    rootMovementMultiplier,
     chillFireRateMultiplier,
     aegisWardenMovement,
     phaseWraithProjectileProfile,
@@ -589,6 +608,8 @@
     shardcasterProjectileProfile,
     magmaMortarProjectileProfile,
     volcanicFissureProfile,
+    thornbackBurstProfile,
+    sporeWeaverProjectileProfile,
     bossEncounterForStage,
     bossEncounterCount,
     stageDuration,

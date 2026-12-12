@@ -621,6 +621,7 @@
       timeSinceHit: 0,
       chillTimer: 0,
       chillStacks: 0,
+      rootTimer: 0,
       burnTimer: 0,
       burnTickTimer: 0,
       burnDamage: 0,
@@ -943,11 +944,15 @@
     const activeShardcasters = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'shardcaster').length;
     const activeMortars = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'magmaMortar').length;
     const activeFissureSowers = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'fissureSower').length;
+    const activeThornbacks = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'thornback').length;
+    const activeSporeWeavers = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'sporeWeaver').length;
     if (types.includes('embercoil') && activeEmbercoils >= 2) types = types.filter(type => type !== 'embercoil');
     if (types.includes('phaseWraith') && activeWraiths >= 3) types = types.filter(type => type !== 'phaseWraith');
     if (types.includes('shardcaster') && activeShardcasters >= 2) types = types.filter(type => type !== 'shardcaster');
     if (types.includes('magmaMortar') && activeMortars >= 1) types = types.filter(type => type !== 'magmaMortar');
     if (types.includes('fissureSower') && activeFissureSowers >= 2) types = types.filter(type => type !== 'fissureSower');
+    if (types.includes('thornback') && activeThornbacks >= 2) types = types.filter(type => type !== 'thornback');
+    if (types.includes('sporeWeaver') && activeSporeWeavers >= 2) types = types.filter(type => type !== 'sporeWeaver');
     if (!types.length) return;
     const activeSiphons = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'siphon').length;
     if (types.includes('siphon') && wave >= 6 && game.spawnedThisWave % 9 === 6 && activeSiphons < 2) types = ['siphon'];
@@ -985,6 +990,8 @@
       shardcasterTell: 0, shardcasterTimer: rand(1.5, 2.4), shardcasterAngle: 0,
       mortarTell: 0, mortarTimer: rand(1.35, 1.85), mortarAngle: 0,
       fissureTell: 0, fissureTimer: rand(2.5, 3.2), fissureTargetX: x, fissureTargetY: y,
+      thornTell: 0, thornTimer: rand(1.65, 2.2), thornAngle: 0,
+      sporeTell: 0, sporeTimer: rand(1.8, 2.5), sporeAngle: 0,
       phaseShotTimer: rand(1.7, 2.2), phaseShotTell: 0, phaseShotAngle: 0,
       phaseShiftTell: 0, phaseShiftStarted: false, phaseShiftUsed: false, phaseInvuln: 0,
       evadeTimer: 0, evadeCooldown: rand(0.35, 0.8), evadeVX: 0, evadeVY: 0,
@@ -1077,6 +1084,34 @@
       });
     }
     addBurst(enemy.x, enemy.y, '#9ceaff', 6, 82);
+  }
+
+  function fireThornbackBurst(enemy) {
+    const profile = Rules.thornbackBurstProfile(enemy.damage);
+    for (let i = 0; i < profile.count; i++) {
+      const angle = enemy.thornAngle + i * Math.PI * 2 / profile.count;
+      addEnemyBullet({
+        x: enemy.x, y: enemy.y,
+        vx: Math.cos(angle) * profile.speed, vy: Math.sin(angle) * profile.speed,
+        damage: profile.damage, radius: profile.radius, life: profile.life,
+        color: '#b8e978', shape: 'thorn'
+      });
+    }
+    addBurst(enemy.x, enemy.y, '#b8e978', 7, 92);
+  }
+
+  function fireSporeWeaverVolley(enemy) {
+    const profile = Rules.sporeWeaverProjectileProfile(enemy.damage);
+    for (const offset of profile.offsets) {
+      const angle = enemy.sporeAngle + offset;
+      addEnemyBullet({
+        x: enemy.x, y: enemy.y,
+        vx: Math.cos(angle) * profile.speed, vy: Math.sin(angle) * profile.speed,
+        damage: profile.damage, radius: profile.radius, life: profile.life,
+        color: '#9ae89e', shape: 'spore', rootDuration: profile.rootDuration
+      });
+    }
+    addBurst(enemy.x, enemy.y, '#a9e89d', 5, 72);
   }
 
   function fireLancerCrossBurst(enemy) {
@@ -1355,6 +1390,14 @@
     addParticle(p.x, p.y, '#a8efff', 42, 0.2, 2.4);
   }
 
+  function applyPlayerRoot(duration = 0.9) {
+    const p = game.player;
+    if (!p || game.phase !== 'playing') return;
+    p.rootTimer = Math.max(p.rootTimer || 0, Number.isFinite(duration) ? Math.max(0, duration) : 0.9);
+    floatText(p.x, p.y - 28, 'ROOTED', '#b8ef86', 9);
+    addParticle(p.x, p.y, '#a9df75', 8, 0.2, 2.6);
+  }
+
   function ignitePlayer(damage = 3, duration = 1.8) {
     const p = game.player;
     if (!p || game.phase !== 'playing') return;
@@ -1544,6 +1587,7 @@
     if (!p) return;
     p.chillTimer = Math.max(0, (p.chillTimer || 0) - dt);
     if (p.chillTimer <= 0) p.chillStacks = 0;
+    p.rootTimer = Math.max(0, (p.rootTimer || 0) - dt);
     p.fireTimer = Math.max(0, p.fireTimer - dt * Rules.chillFireRateMultiplier(p.chillStacks || 0, p.chillTimer > 0));
     p.dashWait = Math.max(0, p.dashWait - dt);
     p.dashTimer = Math.max(0, p.dashTimer - dt);
@@ -1574,7 +1618,7 @@
       p.y += p.dashVector.y * 780 * dt;
       for (let i = 0; i < 2; i++) addParticle(p.x - p.dashVector.x * 12, p.y - p.dashVector.y * 12, '#7cecff', 55, 0.18, 2);
     } else {
-      const movementScale = Rules.chillMovementMultiplier(p.chillTimer > 0);
+      const movementScale = Math.max(0.68, Rules.chillMovementMultiplier(p.chillTimer > 0) * Rules.rootMovementMultiplier(p.rootTimer > 0));
       p.x += move.x * p.speed * movementScale * dt;
       p.y += move.y * p.speed * movementScale * dt;
     }
@@ -1741,7 +1785,41 @@
       const dir = { x: dx / dist, y: dy / dist };
       const inGravityWake = game.weather?.type === 'gravity' && Math.hypot(enemy.x - game.weather.x, enemy.y - game.weather.y) < game.weather.radius;
       const speed = enemy.speed * (enemy.slow > 0 ? 0.48 : 1) * (inGravityWake ? 0.74 : 1);
-      if (enemy.type === 'magmaMortar') {
+      if (enemy.type === 'thornback') {
+        if (dist > 236) { enemy.x += dir.x * speed * 0.58 * dt; enemy.y += dir.y * speed * 0.58 * dt; }
+        else if (dist < 148) { enemy.x -= dir.x * speed * 0.38 * dt; enemy.y -= dir.y * speed * 0.38 * dt; }
+        else { enemy.x += -dir.y * speed * 0.26 * enemy.orbitDirection * dt; enemy.y += dir.x * speed * 0.26 * enemy.orbitDirection * dt; }
+        if (enemy.thornTell > 0) {
+          enemy.thornTell = Math.max(0, enemy.thornTell - dt);
+          if (enemy.thornTell <= 0) {
+            fireThornbackBurst(enemy);
+            enemy.thornTimer = rand(2.8, 3.35);
+          }
+        } else {
+          enemy.thornTimer -= dt;
+          if (enemy.thornTimer <= 0 && dist < 445) {
+            enemy.thornAngle = angleTo(enemy, p);
+            enemy.thornTell = Rules.thornbackBurstProfile(enemy.damage).warning;
+          }
+        }
+      } else if (enemy.type === 'sporeWeaver') {
+        if (dist > 330) { enemy.x += dir.x * speed * 0.64 * dt; enemy.y += dir.y * speed * 0.64 * dt; }
+        else if (dist < 205) { enemy.x -= dir.x * speed * 0.4 * dt; enemy.y -= dir.y * speed * 0.4 * dt; }
+        else { enemy.x += -dir.y * speed * 0.36 * enemy.orbitDirection * dt; enemy.y += dir.x * speed * 0.36 * enemy.orbitDirection * dt; }
+        if (enemy.sporeTell > 0) {
+          enemy.sporeTell = Math.max(0, enemy.sporeTell - dt);
+          if (enemy.sporeTell <= 0) {
+            fireSporeWeaverVolley(enemy);
+            enemy.sporeTimer = rand(3.05, 3.7);
+          }
+        } else {
+          enemy.sporeTimer -= dt;
+          if (enemy.sporeTimer <= 0 && dist < 570) {
+            enemy.sporeAngle = angleTo(enemy, p);
+            enemy.sporeTell = Rules.sporeWeaverProjectileProfile(enemy.damage).warning;
+          }
+        }
+      } else if (enemy.type === 'magmaMortar') {
         const desired = 360;
         if (dist > desired + 42) { enemy.x += dir.x * speed * 0.66 * dt; enemy.y += dir.y * speed * 0.66 * dt; }
         else if (dist < desired - 58) { enemy.x -= dir.x * speed * 0.56 * dt; enemy.y -= dir.y * speed * 0.56 * dt; }
@@ -2332,8 +2410,10 @@
         0, 0, bullet.radius + game.player.radius
       )) {
         const canApplyChill = pilot.invuln <= 0 && bullet.chillStacks > 0;
+        const canApplyRoot = pilot.invuln <= 0 && bullet.rootDuration > 0;
         hitPlayer(bullet.damage, bullet.x, bullet.y);
         if (canApplyChill && game.phase === 'playing') applyPlayerChill(bullet.chillStacks, bullet.chillDuration);
+        if (canApplyRoot && game.phase === 'playing') applyPlayerRoot(bullet.rootDuration);
         bullet.life = 0;
       }
     }
@@ -2815,7 +2895,7 @@
       skitter: '#ff829a', hunter: '#b88cff', artillery: '#ffbf79', sentinel: '#79d7ff',
       splitter: '#b2ee91', lancer: '#83efff', siphon: '#79f1d5', mini: '#c4f7a2',
       sniper: '#ffd27b', flanker: '#ec9dff', ricochet: '#ff9b61',
-      cindermaw: '#ff6849', embercoil: '#ffad56', magmaMortar: '#ff945b', fissureSower: '#ff7d51', aegisWarden: '#8ceaff', phaseWraith: '#b4c8ff', shardcaster: '#b5f1ff'
+      cindermaw: '#ff6849', embercoil: '#ffad56', magmaMortar: '#ff945b', fissureSower: '#ff7d51', thornback: '#b8e978', sporeWeaver: '#91e8a2', aegisWarden: '#8ceaff', phaseWraith: '#b4c8ff', shardcaster: '#b5f1ff'
     })[type] || '#a9c2ff';
   }
 
@@ -2942,6 +3022,16 @@
       }
       ctx.restore();
     }
+    if (player.rootTimer > 0) {
+      const pulse = 0.72 + Math.sin(worldClock * 18) * 0.1;
+      glowCircle(player.x, player.y, 34, 'rgba(146,220,112,ALPHA)', 0.17);
+      ctx.save(); ctx.strokeStyle = `rgba(174,235,133,${pulse})`; ctx.lineWidth = 1.6;
+      for (let vine = 0; vine < 3; vine++) {
+        const start = vine * Math.PI * 2 / 3 + worldClock * 0.7;
+        ctx.beginPath(); ctx.arc(player.x, player.y, 25 + vine * 3, start, start + Math.PI * 0.78); ctx.stroke();
+      }
+      ctx.restore();
+    }
     if (player.burnTimer > 0) glowCircle(player.x, player.y, 31, 'rgba(255,120,67,ALPHA)', 0.15);
     if (player.invuln > 0 || player.shield > 0) {
       ctx.save(); ctx.translate(player.x, player.y);
@@ -2983,7 +3073,36 @@
     ctx.translate(enemy.x, enemy.y);
     ctx.rotate(enemy.spin);
     glowCircle(0, 0, enemy.radius * (enemy.elite ? 2.5 : 2), hexToRgba(color, 0.24), 0.18);
-    if (enemy.type === 'cindermaw') {
+    if (enemy.type === 'thornback') {
+      ctx.fillStyle = '#427b3c'; ctx.strokeStyle = '#d4f5a5'; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let spine = 0; spine < 12; spine++) {
+        const angle = spine * Math.PI / 6;
+        const radius = spine % 2 === 0 ? enemy.radius * 1.28 : enemy.radius * 0.78;
+        const x = Math.cos(angle) * radius, y = Math.sin(angle) * radius;
+        if (spine === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d9f59f'; ctx.shadowColor = '#a7e86e'; ctx.shadowBlur = 11;
+      ctx.beginPath(); ctx.arc(0, 0, enemy.radius * 0.34, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#e8ffbf'; ctx.lineWidth = 1.6;
+      for (let spine = 0; spine < 6; spine++) {
+        const angle = spine * Math.PI / 3;
+        ctx.beginPath(); ctx.moveTo(Math.cos(angle) * enemy.radius * 0.6, Math.sin(angle) * enemy.radius * 0.6);
+        ctx.lineTo(Math.cos(angle) * enemy.radius * 1.52, Math.sin(angle) * enemy.radius * 1.52); ctx.stroke();
+      }
+    } else if (enemy.type === 'sporeWeaver') {
+      ctx.fillStyle = '#39785b'; ctx.strokeStyle = '#c8ffd0'; ctx.lineWidth = 1.5;
+      for (let leaf = 0; leaf < 3; leaf++) {
+        ctx.save(); ctx.rotate(leaf * Math.PI * 2 / 3);
+        ctx.beginPath(); ctx.ellipse(enemy.radius * 0.36, -enemy.radius * 0.52, enemy.radius * 0.52, enemy.radius * 0.92, -0.42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(225,255,211,.86)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(enemy.radius * 0.05, 0); ctx.lineTo(enemy.radius * 0.78, -enemy.radius * 0.72); ctx.stroke(); ctx.restore();
+      }
+      ctx.fillStyle = '#efffc1'; ctx.shadowColor = '#8ff0a5'; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(0, 0, enemy.radius * 0.38, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.fillStyle = '#a6ed9d';
+      for (let sac = 0; sac < 3; sac++) { const angle = sac * Math.PI * 2 / 3; ctx.beginPath(); ctx.arc(Math.cos(angle) * enemy.radius * 0.78, Math.sin(angle) * enemy.radius * 0.78, 2.7, 0, Math.PI * 2); ctx.fill(); }
+    } else if (enemy.type === 'cindermaw') {
       ctx.fillStyle = color; ctx.strokeStyle = '#ffd1a2'; ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.moveTo(enemy.radius * 1.22, 0);
@@ -3182,6 +3301,25 @@
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(245, -57); ctx.lineTo(245, 57); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = '#dbfaff'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
       ctx.fillText('ICICLE FAN // EVADE', 150, -70); ctx.restore();
+    }
+    if (enemy.type === 'thornback' && enemy.thornTell > 0) {
+      const pulse = 0.42 + Math.sin(worldClock * 24) * 0.22;
+      ctx.save(); ctx.strokeStyle = `rgba(190,244,126,${pulse})`; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.arc(enemy.x, enemy.y, 78, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      for (let spine = 0; spine < 6; spine++) {
+        const angle = enemy.thornAngle + spine * Math.PI / 3;
+        ctx.beginPath(); ctx.moveTo(enemy.x + Math.cos(angle) * 46, enemy.y + Math.sin(angle) * 46);
+        ctx.lineTo(enemy.x + Math.cos(angle) * 92, enemy.y + Math.sin(angle) * 92); ctx.stroke();
+      }
+      ctx.fillStyle = '#e5ffc0'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('THORN BURST // THREAD THE GAPS', enemy.x, enemy.y - 96); ctx.restore();
+    }
+    if (enemy.type === 'sporeWeaver' && enemy.sporeTell > 0) {
+      const pulse = 0.5 + Math.sin(worldClock * 23) * 0.2;
+      ctx.save(); ctx.strokeStyle = `rgba(166,244,160,${pulse})`; ctx.fillStyle = 'rgba(125,220,126,.07)'; ctx.lineWidth = 1.8; ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.moveTo(enemy.x, enemy.y);
+      ctx.lineTo(enemy.x + Math.cos(enemy.sporeAngle - 0.2) * 230, enemy.y + Math.sin(enemy.sporeAngle - 0.2) * 230);
+      ctx.lineTo(enemy.x + Math.cos(enemy.sporeAngle + 0.2) * 230, enemy.y + Math.sin(enemy.sporeAngle + 0.2) * 230); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#ddffcf'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('SPORE FAN // EVADE', enemy.x, enemy.y - enemy.radius - 15); ctx.restore();
     }
     if (enemy.type === 'magmaMortar' && enemy.mortarTell > 0) {
       ctx.save(); ctx.strokeStyle = `rgba(255,142,76,${0.52 + Math.sin(worldClock * 28) * 0.28})`; ctx.lineWidth = 2.2; ctx.setLineDash([9, 7]); ctx.beginPath(); ctx.moveTo(enemy.x, enemy.y); ctx.lineTo(enemy.x + Math.cos(enemy.mortarAngle) * 390, enemy.y + Math.sin(enemy.mortarAngle) * 390); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#ffd0a4'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('MOLTEN SHELL // BREAK LINE', enemy.x, enemy.y - enemy.radius - 16); ctx.restore();
@@ -3418,6 +3556,15 @@
         ctx.moveTo(0, -arm); ctx.lineTo(0, arm);
         ctx.stroke();
         ctx.restore();
+      } else if (bullet.shape === 'thorn') {
+        ctx.save(); ctx.translate(bullet.x, bullet.y); ctx.rotate(Math.atan2(bullet.vy, bullet.vx));
+        ctx.fillStyle = color; ctx.strokeStyle = '#efffc9'; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.moveTo(bullet.radius * 2.1, 0); ctx.lineTo(-bullet.radius * 1.2, -bullet.radius * 0.72); ctx.lineTo(-bullet.radius * 0.72, 0); ctx.lineTo(-bullet.radius * 1.2, bullet.radius * 0.72); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      } else if (bullet.shape === 'spore') {
+        ctx.save(); ctx.translate(bullet.x, bullet.y); ctx.rotate(Math.atan2(bullet.vy, bullet.vx));
+        ctx.fillStyle = color; ctx.strokeStyle = '#eaffd8'; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.ellipse(0, 0, bullet.radius * 1.35, bullet.radius * 0.92, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-bullet.radius * 0.6, 0); ctx.lineTo(-bullet.radius * 1.8, -bullet.radius * 0.8); ctx.moveTo(-bullet.radius * 0.6, 0); ctx.lineTo(-bullet.radius * 1.8, bullet.radius * 0.8); ctx.stroke(); ctx.restore();
       } else if (bullet.shape === 'ice') {
         ctx.save(); ctx.translate(bullet.x, bullet.y); ctx.rotate(Math.atan2(bullet.vy, bullet.vx));
         ctx.fillStyle = color; ctx.strokeStyle = '#efffff'; ctx.lineWidth = 1.2;
