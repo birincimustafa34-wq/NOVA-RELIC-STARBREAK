@@ -1,6 +1,15 @@
-## NOVA//RELIC — STARBREAK 2.0.3: ASCENSION CAMPAIGN
+## NOVA//RELIC — STARBREAK 2.0.4: ASCENSION CAMPAIGN
 
 **A 25-stage cosmic campaign with ten boss encounters.** Five mid-bosses and five sector-ending bosses now guard the route to the final stage.
+
+## 2.0.4 — Planetary weather and environmental hazards
+
+- Extended the weather cycle through assault stages 2 and onward, with a small stage-scaled cooldown increase so longer campaigns receive later events without constant overlap.
+- Nova Prime retains its Ion Storm, Gravity Wake and Rift Bloom anomaly cycle.
+- Pyraxis gains Ashfall: three staggered, clearly marked impact zones, a damaging impact and a short-lived ember pool.
+- Glaciera gains two drifting Cryo Front zones. Entering a marked zone applies one bounded Chill stack; the event does not directly remove hull.
+- Verdant-9 gains two drifting Spore Clouds. Remaining inside long enough applies a brief Root effect, rewarding movement rather than punishing a single touch.
+- Planetary weather stays limited to three Pyraxis impacts or two moving zones per event. Existing projectile, enemy and particle budgets remain unchanged.
 
 ## 2.0.3 — Rift Relay tactical support
 
