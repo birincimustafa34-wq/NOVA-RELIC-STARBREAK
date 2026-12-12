@@ -511,7 +511,7 @@
   function showHostileCodex(returnTo = 'title') {
     hostileCodexReturnTo = returnTo === 'atlas' ? 'atlas' : 'title';
     game.phase = 'title';
-    modalContent.classList.remove('planetPanel');
+    modalContent.classList.remove('planetPanel', 'archivePanel');
     modalContent.classList.add('codexPanel');
     setOverlay(renderHostileCodexMarkup());
     $('codexCloseButton').addEventListener('click', closeHostileCodex);
@@ -722,7 +722,7 @@
 
   function startRun(planetId = game.planetId) {
     game.planetId = PLANETS.some(planet => planet.id === planetId) ? planetId : PLANETS[0].id;
-    modalContent.classList.remove('planetPanel');
+    modalContent.classList.remove('planetPanel', 'archivePanel', 'codexPanel');
     makeBackdrop();
     runtimeFault = null;
     sound('level');

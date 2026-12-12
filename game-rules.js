@@ -803,7 +803,7 @@
     const ordered = Object.entries(UPGRADES)
       .filter(([key]) => (ranks[key] || 0) > 0)
       .map(([key, value]) => ({ key, label: value.label || key, rank: ranks[key], category: categoryFor[key] || 'utility' }))
-      .sort((a, b) => b.rank - a.rank || Object.keys(UPGRADES).indexOf(a.key) - Object.keys(UPGRADES).indexOf(b.key));
+      .sort((a, b) => b.rank - a.rank || a.label.localeCompare(b.label));
     if (!totalRanks) {
       return {
         name: 'UNFORGED FRAME', focus: 'none', categoryCounts, strength: 'No active relic focus',
@@ -817,7 +817,7 @@
     const mobility = categoryCounts.mobility;
     let name;
     if (weapon >= 4 && ranks.pyre > 0 && ranks.fireDamage > 0) name = 'PRISMATIC ARTILLERY';
-    else if (weapon >= 4 && ranks.overclock > 0 && (ranks.chain > 0 || ranks.drones > 0)) name = 'ARC OVERDRIVE';
+    else if (weapon >= 3 && ranks.overclock > 0 && (ranks.chain > 0 || ranks.drones > 0)) name = 'ARC OVERDRIVE';
     else if (defense >= 3 && (ranks.aegis > 0 || ranks.aegisOrbit > 0)) name = 'AEGIS BULWARK';
     else if (mobility >= 2 && (ranks.phase > 0 || ranks.phaseEcho > 0)) name = 'PHASE STRIKER';
     else name = ({

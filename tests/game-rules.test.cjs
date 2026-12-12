@@ -127,8 +127,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 2.0.0', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.6/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.6/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.7/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.7/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -656,8 +656,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.6/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.6/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.7/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.7/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1402,8 +1402,8 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /function drawMissionBeacon\(/);
   assert.match(gameSource, /MISSION OBJECTIVE/);
   assert.match(indexSource, /id="missionHud"/);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.0\.6/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.6/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.0\.7/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.7/);
 });
 
 
@@ -1571,5 +1571,53 @@ test('Stage 9 stores progression locally and exposes the archive and build repor
   assert.match(gameSource, /function showPilotArchive\(/);
   assert.match(gameSource, /id="pilotArchiveButton"/);
   assert.match(gameSource, /BUILD PROFILE/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.7/);
+});
+
+
+test('defense, mobility and salvage builds receive stable descriptive identities', () => {
+  const before = Rules.upgrade('overclock');
+  const defense = Rules.relicBuildProfile({ hull: 2, aegis: 1, aegisOrbit: 1 });
+  const mobility = Rules.relicBuildProfile({ phase: 1, phaseEcho: 1 });
+  const salvage = Rules.relicBuildProfile({ magnet: 3 });
+
+  assert.equal(defense.name, 'AEGIS BULWARK');
+  assert.equal(defense.focus, 'defense');
+  assert.equal(mobility.name, 'PHASE STRIKER');
+  assert.equal(mobility.focus, 'mobility');
+  assert.equal(salvage.name, 'SALVAGE ENGINE');
+  assert.equal(salvage.focus, 'utility');
+  assert.deepEqual(Rules.upgrade('overclock'), before);
+});
+
+test('recording a run never mutates a previously saved profile', () => {
+  const saved = Rules.emptyProgressionProfile(STAGE9_PLANETS);
+  const before = JSON.stringify(saved);
+  const next = Rules.recordProgressionRun(saved, {
+    planetId: 'verdant-9',
+    victory: false,
+    score: 3400,
+    stage: 9,
+    kills: 24,
+    bossesDefeated: 2,
+    missionClears: 3,
+    missionFailures: 1,
+    upgrades: { overclock: 2, chain: 1 },
+    timestamp: 987654
+  }, STAGE9_PLANETS);
+
+  assert.equal(JSON.stringify(saved), before);
+  assert.equal(next.totals.runs, 1);
+  assert.equal(next.planets['verdant-9'].runs, 1);
+  assert.equal(next.recentRuns[0].build.name, 'ARC OVERDRIVE');
+});
+
+test('Pilot Archive uses the Stage 9 cache key and reports boss and contract counters', () => {
+  assert.match(gameSource, /game\.bossesDefeated\+\+/);
+  assert.match(gameSource, /game\.missionClears\+\+/);
+  assert.match(gameSource, /game\.missionFailures\+\+/);
+  assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
+  assert.match(indexSource, /relic-progression-stage9-20261213/);
+  assert.match(indexSource, /archivePanel/);
   assert.match(indexSource, /ASCENSION UPDATE 2\.0\.7/);
 });

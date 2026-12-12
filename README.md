@@ -1,6 +1,13 @@
-## NOVA//RELIC — STARBREAK 2.0.6: CAMPAIGN OBJECTIVES
+## NOVA//RELIC — STARBREAK 2.0.7: RELIC BUILDS & PILOT ARCHIVE
 
 **A 25-stage cosmic campaign with ten Nova Prime boss encounters and three planet-exclusive boss ecosystems.** Pyraxis, Glaciera and Verdant-9 now field their own mid-bosses and campaign finales.
+
+## 2.0.7 — Relic builds, replay records and Pilot Archive
+
+- Each completed run records its world, result, score, furthest stage, eliminations, boss encounters, mission outcomes and chosen relic ranks.
+- The Pilot Archive shows lifetime totals, per-world best score and stage, five recent runs with build identities, and milestone commendations.
+- Build profiles describe weapon, defense, mobility or salvage focus, including named combinations such as Arc Overdrive and Aegis Bulwark. These labels do not add hidden stats or permanent combat bonuses.
+- Commendations are records only. Every new run starts with the existing base pilot and the same normal upgrade-choice system.
 
 ## 2.0.6 — Mission varieties, objectives and campaign
 
@@ -155,4 +162,4 @@ The test suite covers movement normalization, XP progression, spawn pacing, enem
 
 ## Save data and privacy
 
-The best score is stored in the local browser's `localStorage` on the device where the game is played. It is not uploaded to GitHub. The project has no accounts, analytics, telemetry, or external runtime libraries.
+The best score, hostile Codex and versioned Pilot Archive are stored in the local browser's `localStorage` on the device where the game is played. They are not uploaded to GitHub or synchronized between devices. Private browsing or blocked storage may prevent records from surviving after the session. The project has no accounts, analytics, telemetry, or external runtime libraries.

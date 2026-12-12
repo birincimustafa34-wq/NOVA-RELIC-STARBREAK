@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.7 — Relic Builds, Pilot Archive and Replay Records
+
+- Added descriptive relic-build profiles for weapon, defense, mobility and salvage focus, including named upgrade combinations. Build labels summarize the chosen upgrades and add no hidden stat bonuses.
+- Added a persistent Pilot Archive with lifetime totals, per-world best score and stage, boss defeats, mission outcomes, five recent runs and their relic builds.
+- Added milestone commendations for campaign clears, world tours, boss encounters, mission contracts and run history. Commendations are cosmetic records only and never increase combat power.
+- Added versioned, validated local progression storage with bounded values and a five-entry run history. Storage failures or blocked browser storage leave the current run playable.
+- Added build reports to victory/defeat screens and a Pilot Archive entry on the title screen.
+- All progression stays in browser localStorage; no account, telemetry, server sync or runtime network calls were introduced.
+
 ## 2.0.6 — Mission Varieties, Objectives and Campaign
 
 - Added deterministic stage mission contracts: survival, hostile elimination, data recovery and relay defense.
