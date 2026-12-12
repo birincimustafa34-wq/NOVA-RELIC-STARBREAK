@@ -1,6 +1,48 @@
-## NOVA//RELIC — STARBREAK 2.0.3: ASCENSION CAMPAIGN
+## NOVA//RELIC — STARBREAK 2.0.8: RELEASE POLISH
 
-**A 25-stage cosmic campaign with ten boss encounters.** Five mid-bosses and five sector-ending bosses now guard the route to the final stage.
+**A 25-stage cosmic campaign with ten Nova Prime boss encounters and three planet-exclusive boss ecosystems.** Pyraxis, Glaciera and Verdant-9 now field their own mid-bosses and campaign finales.
+
+## 2.0.8 — Release polish, mobile controls and runtime efficiency
+
+- Enemy spawn selection now collects live archetype, Elite and Hero counts in one pass instead of creating repeated filtered arrays; all spawn limits and rank rules are unchanged.
+- The Canvas keeps its existing bounded backing-buffer policy. Short and narrow displays now use compact touch controls, dynamic viewport sizing and pointer travel constrained to the actual joystick area.
+- Browser zoom is no longer disabled by the viewport declaration. The canvas and touch controls have explicit accessible descriptions.
+- The runtime entry page continues to load only the two local JavaScript files; this release adds no remote runtime dependency, account, telemetry, Y8 SDK or ad code.
+- Existing enemy, projectile, particle, hazard, pickup and history caps are retained. No gameplay stats, campaign cadence or reward balance are changed.
+- Automated checks cover the new roster counter and responsive/accessibility safeguards. Physical-device/browser playthrough and FPS benchmarking were not performed for this release.
+
+## 2.0.7 — Relic builds, replay records and Pilot Archive
+
+- Each completed run records its world, result, score, furthest stage, eliminations, boss encounters, mission outcomes and chosen relic ranks.
+- The Pilot Archive shows lifetime totals, per-world best score and stage, five recent runs with build identities, and milestone commendations.
+- Build profiles describe weapon, defense, mobility or salvage focus, including named combinations such as Arc Overdrive and Aegis Bulwark. These labels do not add hidden stats or permanent combat bonuses.
+- Commendations are records only. Every new run starts with the existing base pilot and the same normal upgrade-choice system.
+
+## 2.0.6 — Mission varieties, objectives and campaign
+
+- Added stage-by-stage mission contracts across all four planets: opening survival, hostile elimination, data recovery and relay defense.
+- Elimination contracts finish when the kill quota is reached; data caches are guaranteed from the first required defeats; relay defense requires holding the marked control radius while enemies can damage the beacon.
+- Successful objectives award a stage-scaled bonus. Unfinished contracts fail at the assault time limit or if the relay is destroyed, but the stage still proceeds after the remaining field is cleared.
+- Boss stages remain reserved for the existing mid-boss and major-boss schedule; all four campaign lengths and boss reward selections are unchanged.
+- Added objective progress to the HUD, a compact relay marker and a distinct data-cache pickup. No new projectile loops or enemy-budget increases.
+
+## 2.0.5 — Planetary bosses and mid-boss encounters
+
+- Pyraxis now fields the Caldera Warden mid-boss and Caldera Emperor finale. Their warned magma fan expands from three to seven shards as the fight changes phase.
+- Glaciera now fields Aurora Sentinel Prime and the Permafrost Regent. Their readable icicle fans apply one Chill stack on direct contact.
+- Verdant-9 now fields the Rootbound Stalker and Verdant Colossus. Their spore fans apply a short Root only on a direct hit.
+- Planet boss attack counts, damage, speed and warning windows are bounded by testable profiles. Boss volleys use the existing projectile cap and do not add a second ambient boss pulse.
+- Nova Prime keeps its five existing mid-bosses and five sector bosses unchanged; boss schedule, relic rewards and campaign lengths are preserved.
+- Updated release label and cache keys to 2.0.5.
+
+## 2.0.4 — Planetary weather and environmental hazards
+
+- Extended the weather cycle through assault stages 2 and onward, with a small stage-scaled cooldown increase so longer campaigns receive later events without constant overlap.
+- Nova Prime retains its Ion Storm, Gravity Wake and Rift Bloom anomaly cycle.
+- Pyraxis gains Ashfall: three staggered, clearly marked impact zones, a damaging impact and a short-lived ember pool.
+- Glaciera gains two drifting Cryo Front zones. Entering a marked zone applies one bounded Chill stack; the event does not directly remove hull.
+- Verdant-9 gains two drifting Spore Clouds. Remaining inside long enough applies a brief Root effect, rewarding movement rather than punishing a single touch.
+- Planetary weather stays limited to three Pyraxis impacts or two moving zones per event. Existing projectile, enemy and particle budgets remain unchanged.
 
 ## 2.0.3 — Rift Relay tactical support
 
@@ -129,4 +171,4 @@ The test suite covers movement normalization, XP progression, spawn pacing, enem
 
 ## Save data and privacy
 
-The best score is stored in the local browser's `localStorage` on the device where the game is played. It is not uploaded to GitHub. The project has no accounts, analytics, telemetry, or external runtime libraries.
+The best score, hostile Codex and versioned Pilot Archive are stored in the local browser's `localStorage` on the device where the game is played. They are not uploaded to GitHub or synchronized between devices. Private browsing or blocked storage may prevent records from surviving after the session. The project has no accounts, analytics, telemetry, or external runtime libraries.
