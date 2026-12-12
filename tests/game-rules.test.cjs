@@ -1342,7 +1342,7 @@ test('planetary mid-bosses and finale bosses use bounded, visible attack profile
   assert.match(gameSource, /Rules\.planetBossProfile\(game\.planetId,\s*'major'\)/);
   assert.match(gameSource, /Rules\.planetBossAttackProfile\(herald\.planetId,\s*'midboss'/);
   assert.match(gameSource, /Rules\.planetBossAttackProfile\(boss\.planetId,\s*'major'/);
-  assert.match(gameSource, /a\.type === 'planetary'/);
+  assert.match(gameSource, /a\.type\s*===\s*'planetary'/);
   assert.match(gameSource, /PLANETARY BOSS \/\/ FOLLOW THE FAN/);
   assert.match(gameSource, /bullet\.shape === 'magma'/);
   assert.match(gameSource, /PYRAXIS|GLACIERA|VERDANT-9/);
