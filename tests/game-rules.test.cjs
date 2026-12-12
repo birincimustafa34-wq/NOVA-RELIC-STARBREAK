@@ -921,3 +921,72 @@ test('planet difficulty raises hostile health, damage and movement pressure with
   assert.equal(Rules.spawnInterval(1, 1), 1.1);
   assert.ok(Rules.spawnInterval(1, 1.12) < Rules.spawnInterval(1, 1));
 });
+
+
+test('planet hostile catalogue exposes curated metadata and preserves each planet unlock stage', () => {
+  const catalog = Rules.planetEnemyCatalog();
+  assert.deepEqual(catalog.map(planet => planet.id), ['nova-prime', 'pyraxis', 'glaciera', 'verdant-9']);
+  for (const planet of catalog) {
+    assert.ok(planet.name);
+    assert.ok(Array.isArray(planet.enemies));
+    for (const enemy of planet.enemies) {
+      assert.ok(enemy.id);
+      assert.ok(enemy.name);
+      assert.ok(enemy.role);
+      assert.ok(enemy.description);
+      assert.ok(Number.isInteger(enemy.unlockStage) && enemy.unlockStage >= 1);
+    }
+  }
+});
+
+test('hostile catalogue includes splitter fragments only on planets with splitters', () => {
+  const catalog = Rules.planetEnemyCatalog();
+  const nova = catalog.find(planet => planet.id === 'nova-prime');
+  const pyraxis = catalog.find(planet => planet.id === 'pyraxis');
+  const glaciera = catalog.find(planet => planet.id === 'glaciera');
+  const verdant = catalog.find(planet => planet.id === 'verdant-9');
+  assert.equal(nova.enemies.find(enemy => enemy.id === 'mini').name, 'Splitter Fragment');
+  assert.equal(verdant.enemies.find(enemy => enemy.id === 'mini').name, 'Splitter Fragment');
+  assert.equal(nova.enemies.find(enemy => enemy.id === 'mini').unlockStage, 4);
+  assert.equal(verdant.enemies.find(enemy => enemy.id === 'mini').unlockStage, 2);
+  assert.equal(pyraxis.enemies.some(enemy => enemy.id === 'mini'), false);
+  assert.equal(glaciera.enemies.some(enemy => enemy.id === 'mini'), false);
+});
+
+test('shared hostile species keep the same identity across planet catalogues', () => {
+  const catalog = Rules.planetEnemyCatalog();
+  const novaSkitter = catalog.find(planet => planet.id === 'nova-prime').enemies.find(enemy => enemy.id === 'skitter');
+  const verdantSkitter = catalog.find(planet => planet.id === 'verdant-9').enemies.find(enemy => enemy.id === 'skitter');
+  assert.equal(novaSkitter.name, verdantSkitter.name);
+  assert.equal(novaSkitter.description, verdantSkitter.description);
+});
+
+
+test('hostile Codex persistence is versioned and safely falls back when storage is unavailable', () => {
+  assert.match(gameSource, /function loadHostileCodex\(\)/);
+  assert.match(gameSource, /novaRelicCodex/);
+  assert.match(gameSource, /function saveHostileCodex\(\)/);
+  assert.match(gameSource, /catch\s*\(_\)/);
+  assert.match(gameSource, /version:\s*1/);
+});
+
+test('hostile discovery is recorded on visible appearance and defeat', () => {
+  assert.match(gameSource, /markHostileDiscovered\(enemy\.type\)/);
+  assert.match(gameSource, /markHostileDiscovered\(enemy\.type,\s*true\)/);
+  assert.match(gameSource, /discovered/);
+  assert.match(gameSource, /defeated/);
+});
+
+test('Hostile Codex is reachable from title and planet atlas and can return to its origin', () => {
+  assert.match(gameSource, /function showHostileCodex\(/);
+  assert.match(gameSource, /id="hostileCodexButton"/);
+  assert.match(gameSource, /id="planetCodexButton"/);
+  assert.match(gameSource, /function closeHostileCodex\(/);
+  assert.match(gameSource, /data-hostile-codex/);
+});
+
+test('regular enemy species names are removed while elite and hero rank labels remain', () => {
+  assert.doesNotMatch(gameSource, /ctx\.fillText\(uniqueName/);
+  assert.match(gameSource, /const rankLabel = enemy\.hero \? 'HERO' : \(enemy\.elite \? 'ELITE' : ''\)/);
+  assert.match(gameSource, /ctx\.fillText\(rankLabel/);
+});

@@ -220,6 +220,55 @@
     'verdant-9': [['skitter',1],['hunter',1],['splitter',2],['flanker',4],['siphon',6],['ricochet',8],['sentinel',10],['sniper',14]]
   };
 
+  const HOSTILE_CATALOG = {
+    skitter: { name: 'Rift Skitter', role: 'Pursuit unit', description: 'A fast close-range attacker that pressures the pilot with relentless movement.' },
+    hunter: { name: 'Rift Hunter', role: 'Pursuit unit', description: 'A durable tracker that closes distance and maintains steady pressure.' },
+    artillery: { name: 'Rift Artillery', role: 'Ranged unit', description: 'A slow firing platform that threatens the arena from a distance.' },
+    sentinel: { name: 'Bastion Sentinel', role: 'Heavy unit', description: 'A heavily armoured hostile built to hold space and punish careless approaches.' },
+    splitter: { name: 'Rift Splitter', role: 'Spawner unit', description: 'A resilient organism that breaks apart into smaller fragments when defeated.' },
+    lancer: { name: 'Rift Lancer', role: 'Charge unit', description: 'A high-impact attacker that commits to a long, telegraphed dash.' },
+    siphon: { name: 'Rift Siphon', role: 'Drain unit', description: 'A specialist that locks on with a draining beam and rewards a successful escape.' },
+    sniper: { name: 'Rift Sniper', role: 'Precision unit', description: 'A long-range marksman that forces the pilot to keep moving.' },
+    flanker: { name: 'Rift Flanker', role: 'Flanking unit', description: 'A mobile attacker that approaches from changing angles.' },
+    ricochet: { name: 'Ricochet', role: 'Bouncing unit', description: 'A swift hostile whose movement and attacks create unpredictable angles.' },
+    cindermaw: { name: 'Cindermaw', role: 'Volatile pursuer', description: 'A volcanic hunter that leaves a dangerous blast when it falls.' },
+    embercoil: { name: 'Embercoil', role: 'Hazard skirmisher', description: 'A fast magma-born skirmisher that sends ricocheting fire threats across the arena.' },
+    aegisWarden: { name: 'Aegis Warden', role: 'Shielded heavy', description: 'A glacier guardian protected by a regenerating shield and a cryogenic pulse.' },
+    phaseWraith: { name: 'Phase Wraith', role: 'Evasive unit', description: 'A phase-shifting hunter that evades attacks and repositions unpredictably.' },
+    mini: { name: 'Splitter Fragment', role: 'Swarm fragment', description: 'A small, fast fragment released when a Rift Splitter is destroyed.' }
+  };
+
+  const PLANET_NAMES = {
+    'nova-prime': 'NOVA PRIME',
+    pyraxis: 'PYRAXIS',
+    glaciera: 'GLACIERA',
+    'verdant-9': 'VERDANT-9'
+  };
+
+  function planetEnemyCatalog() {
+    return Object.entries(PLANET_ENEMY_TABLES).map(([planetId, roster]) => ({
+      id: planetId,
+      name: PLANET_NAMES[planetId] || planetId.toUpperCase(),
+      enemies: roster.map(([type, unlockStage]) => ({
+        id: type,
+        name: HOSTILE_CATALOG[type].name,
+        role: HOSTILE_CATALOG[type].role,
+        description: HOSTILE_CATALOG[type].description,
+        unlockStage
+      })).concat(
+        roster.some(([type]) => type === 'splitter')
+          ? [{
+              id: 'mini',
+              name: HOSTILE_CATALOG.mini.name,
+              role: HOSTILE_CATALOG.mini.role,
+              description: HOSTILE_CATALOG.mini.description,
+              unlockStage: roster.find(([type]) => type === 'splitter')[1]
+            }]
+          : []
+      )
+    }));
+  }
+
   function planetEnemyTypes(planetId, stage) {
     const table = PLANET_ENEMY_TABLES[planetId] || PLANET_ENEMY_TABLES['nova-prime'];
     const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
@@ -439,6 +488,7 @@
     normalizeVector,
     campaignProgression,
     planetEnemyTypes,
+    planetEnemyCatalog,
     bossEncounterForStage,
     bossEncounterCount,
     stageDuration,
