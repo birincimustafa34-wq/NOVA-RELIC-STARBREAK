@@ -331,6 +331,91 @@
     return { ...profile };
   }
 
+
+  const PLANETARY_BOSSES = {
+    pyraxis: {
+      midboss: { kind: 'calderaWarden', name: 'CALDERA WARDEN', color: '#ff8755', hp: 1420, radius: 44 },
+      major: { kind: 'pyraxis', name: 'CALDERA EMPEROR', color: '#ff7146', hp: 2500, radius: 58 }
+    },
+    glaciera: {
+      midboss: { kind: 'auroraSentinel', name: 'AURORA SENTINEL PRIME', color: '#91eaff', hp: 1540, radius: 44 },
+      major: { kind: 'glaciera', name: 'PERMAFROST REGENT', color: '#71e6ff', hp: 2600, radius: 58 }
+    },
+    'verdant-9': {
+      midboss: { kind: 'rootboundStalker', name: 'ROOTBOUND STALKER', color: '#a9e97e', hp: 1680, radius: 46 },
+      major: { kind: 'verdant', name: 'VERDANT COLOSSUS', color: '#7fe28f', hp: 2700, radius: 60 }
+    }
+  };
+
+  const PLANET_BOSS_ATTACKS = {
+    pyraxis: {
+      midboss: {
+        count: [3, 5], damage: [8.5, 10], speed: [188, 206], radius: [4.5, 4.8],
+        life: [3.4, 3.6], warning: [0.88, 0.86], cooldown: [2.8, 2.55],
+        spread: [0.24, 0.2], color: '#ff8754', shape: 'magma'
+      },
+      major: {
+        count: [3, 5, 7], damage: [12, 14, 16], speed: [205, 225, 245], radius: [5, 5.5, 6],
+        life: [3.6, 3.8, 4], warning: [0.98, 0.94, 0.9], cooldown: [3, 2.75, 2.5],
+        spread: [0.22, 0.19, 0.17], color: '#ff8754', shape: 'magma'
+      }
+    },
+    glaciera: {
+      midboss: {
+        count: [3, 4], damage: [7.5, 9], speed: [205, 220], radius: [4.5, 4.8],
+        life: [3.4, 3.6], warning: [0.94, 0.9], cooldown: [2.9, 2.65],
+        spread: [0.22, 0.19], color: '#9ceaff', shape: 'ice', chillDuration: [1.55, 1.7]
+      },
+      major: {
+        count: [3, 4, 5], damage: [10, 12, 14], speed: [220, 240, 260], radius: [4.8, 5.3, 5.8],
+        life: [3.4, 3.7, 4], warning: [1.02, 0.98, 0.94], cooldown: [3.05, 2.8, 2.55],
+        spread: [0.22, 0.19, 0.17], color: '#9ceaff', shape: 'ice', chillDuration: [1.7, 1.9, 2.1]
+      }
+    },
+    'verdant-9': {
+      midboss: {
+        count: [3, 4], damage: [7, 8.5], speed: [190, 205], radius: [4.5, 4.8],
+        life: [3.4, 3.6], warning: [0.92, 0.88], cooldown: [2.85, 2.6],
+        spread: [0.23, 0.2], color: '#a9e97e', shape: 'spore', rootDuration: [0.55, 0.65]
+      },
+      major: {
+        count: [3, 4, 5], damage: [9, 11, 13], speed: [205, 225, 245], radius: [4.7, 5.2, 5.7],
+        life: [3.5, 3.8, 4], warning: [0.96, 0.93, 0.9], cooldown: [3, 2.75, 2.5],
+        spread: [0.23, 0.2, 0.18], color: '#a9e97e', shape: 'spore', rootDuration: [0.62, 0.72, 0.82]
+      }
+    }
+  };
+
+  function planetBossProfile(planetId, encounter = 'major') {
+    if (encounter !== 'midboss' && encounter !== 'major') return null;
+    const profile = PLANETARY_BOSSES[planetId]?.[encounter];
+    return profile ? { ...profile } : null;
+  }
+
+  function planetBossAttackProfile(planetId, encounter = 'major', phase = 1) {
+    if (encounter !== 'midboss' && encounter !== 'major') return null;
+    const profile = PLANET_BOSS_ATTACKS[planetId]?.[encounter];
+    if (!profile) return null;
+    const maximumPhase = encounter === 'major' ? 3 : 2;
+    const index = Math.min(maximumPhase - 1, Math.max(0, Number.isFinite(phase) ? Math.floor(phase) - 1 : 0));
+    const at = (values, fallback = 0) => Array.isArray(values) ? values[Math.min(index, values.length - 1)] : fallback;
+    return {
+      count: at(profile.count),
+      damage: at(profile.damage),
+      speed: at(profile.speed),
+      radius: at(profile.radius),
+      life: at(profile.life),
+      warning: at(profile.warning),
+      cooldown: at(profile.cooldown),
+      spread: at(profile.spread),
+      color: profile.color,
+      shape: profile.shape,
+      chillStacks: planetId === 'glaciera' ? 1 : 0,
+      chillDuration: at(profile.chillDuration),
+      rootDuration: at(profile.rootDuration)
+    };
+  }
+
   function weatherEventEnabled(stage, waveMode) {
     return Number.isFinite(stage) && stage >= 2 && waveMode === 'assault';
   }
@@ -650,6 +735,8 @@
     relayShieldProfile,
     relayCanShieldTarget,
     planetaryWeatherProfile,
+    planetBossProfile,
+    planetBossAttackProfile,
     weatherEventEnabled,
     applyChillStacks,
     chillMovementMultiplier,

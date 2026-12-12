@@ -1,6 +1,15 @@
-## NOVA//RELIC — STARBREAK 2.0.4: ASCENSION CAMPAIGN
+## NOVA//RELIC — STARBREAK 2.0.5: ASCENSION CAMPAIGN
 
-**A 25-stage cosmic campaign with ten boss encounters.** Five mid-bosses and five sector-ending bosses now guard the route to the final stage.
+**A 25-stage cosmic campaign with ten Nova Prime boss encounters and three planet-exclusive boss ecosystems.** Pyraxis, Glaciera and Verdant-9 now field their own mid-bosses and campaign finales.
+
+## 2.0.5 — Planetary bosses and mid-boss encounters
+
+- Pyraxis now fields the Caldera Warden mid-boss and Caldera Emperor finale. Their warned magma fan expands from three to seven shards as the fight changes phase.
+- Glaciera now fields Aurora Sentinel Prime and the Permafrost Regent. Their readable icicle fans apply one Chill stack on direct contact.
+- Verdant-9 now fields the Rootbound Stalker and Verdant Colossus. Their spore fans apply a short Root only on a direct hit.
+- Planet boss attack counts, damage, speed and warning windows are bounded by testable profiles. Boss volleys use the existing projectile cap and do not add a second ambient boss pulse.
+- Nova Prime keeps its five existing mid-bosses and five sector bosses unchanged; boss schedule, relic rewards and campaign lengths are preserved.
+- Updated release label and cache keys to 2.0.5.
 
 ## 2.0.4 — Planetary weather and environmental hazards
 

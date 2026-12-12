@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.5 — Planetary Bosses and Mid-Boss Encounters
+
+- Added the Caldera Warden and Caldera Emperor to Pyraxis, with warned magma fan volleys that scale from three to seven shards across phases.
+- Added Aurora Sentinel Prime and the Permafrost Regent to Glaciera; their icicle volleys apply one Chill stack on direct hit.
+- Added Rootbound Stalker and Verdant Colossus to Verdant-9; their spore volleys apply a brief Root on direct hit.
+- Added bounded attack profiles, planet-specific silhouettes and visible fan telegraphs. Existing enemy projectile caps remain in force.
+- Preserved Nova Prime's five mid-bosses, five sector bosses, boss reward flow and all campaign stage schedules.
+
+
 ## 2.0.4 — Planetary Weather and Environmental Hazards
 
 - Added planet-specific environmental weather for Pyraxis, Glaciera and Verdant-9; Nova Prime retains its existing anomaly rotation.
