@@ -1226,3 +1226,63 @@ test('Rift Relay runtime caps its presence and gives the ally a readable tempora
   assert.match(gameSource, /RELAY LINK \/\/ BREAK LINK/);
   assert.match(gameSource, /RELAY SHIELD BROKEN/);
 });
+
+// Planetary hazard and weather expansion — Stage 6.
+test('planetary weather profiles preserve Nova Prime anomalies and add distinct world events', () => {
+  assert.equal(Rules.planetaryWeatherProfile('nova-prime').type, 'anomaly');
+  assert.equal(Rules.planetaryWeatherProfile('pyraxis').type, 'ashfall');
+  assert.equal(Rules.planetaryWeatherProfile('glaciera').type, 'frostfront');
+  assert.equal(Rules.planetaryWeatherProfile('verdant-9').type, 'sporecloud');
+  assert.equal(Rules.planetaryWeatherProfile('unknown-world').type, 'anomaly');
+});
+
+test('environmental weather is restricted to active assault stages after the introduction stage', () => {
+  assert.equal(Rules.weatherEventEnabled(1, 'assault'), false);
+  assert.equal(Rules.weatherEventEnabled(2, 'assault'), true);
+  assert.equal(Rules.weatherEventEnabled(25, 'assault'), true);
+  assert.equal(Rules.weatherEventEnabled(8, 'clearing'), false);
+  assert.equal(Rules.weatherEventEnabled(8, 'breather'), false);
+  assert.equal(Rules.weatherEventEnabled(NaN, 'assault'), false);
+});
+
+test('Pyraxis ashfall uses a small number of warned, bounded and lingering impact sites', () => {
+  const profile = Rules.planetaryWeatherProfile('pyraxis');
+  assert.equal(profile.count, 3);
+  assert.equal(profile.warning, 0.96);
+  assert.equal(profile.radius, 52);
+  assert.equal(profile.impactDamage, 16);
+  assert.equal(profile.burnDamage, 2);
+  assert.equal(profile.burnDuration, 1.25);
+  assert.equal(profile.poolDuration, 2.2);
+  assert.equal(profile.poolTickDamage, 5);
+  assert.equal(profile.cooldownMin, 12);
+  assert.equal(profile.cooldownMax, 16);
+});
+
+test('Glaciera and Verdant-9 environmental zones apply different bounded status effects', () => {
+  const frost = Rules.planetaryWeatherProfile('glaciera');
+  assert.equal(frost.count, 2);
+  assert.equal(frost.radius, 68);
+  assert.equal(frost.chillStacks, 1);
+  assert.ok(frost.chillDuration >= 1.5 && frost.chillDuration <= 2.2);
+  assert.ok(frost.driftSpeed > 0 && frost.driftSpeed <= 30);
+
+  const spores = Rules.planetaryWeatherProfile('verdant-9');
+  assert.equal(spores.count, 2);
+  assert.equal(spores.radius, 74);
+  assert.equal(spores.rootDuration, 0.65);
+  assert.ok(spores.rootDelay >= 0.4 && spores.rootDelay <= 0.6);
+  assert.ok(spores.driftSpeed > 0 && spores.driftSpeed <= 25);
+});
+
+test('Stage 6 weather events keep impact, frost and spore hazards capped and visibly telegraphed', () => {
+  assert.match(gameSource, /weather\.type === 'ashfall'/);
+  assert.match(gameSource, /weather\.type === 'frostfront'/);
+  assert.match(gameSource, /weather\.type === 'sporecloud'/);
+  assert.match(gameSource, /ASHFALL IMPACT/);
+  assert.match(gameSource, /CRYO FRONT/);
+  assert.match(gameSource, /SPORE CLOUD/);
+  assert.match(gameSource, /weather\.impacts\.length/);
+  assert.match(gameSource, /weather\.zones\.length/);
+});
+
