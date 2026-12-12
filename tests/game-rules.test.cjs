@@ -878,7 +878,7 @@ test('Pyraxis and Glaciera have exclusive enemy species with staged unlocks', ()
   assert.deepEqual(pyraxisEarly, ['cindermaw']);
   assert.deepEqual(pyraxis, ['cindermaw', 'embercoil']);
   assert.deepEqual(glacieraEarly, ['aegisWarden']);
-  assert.deepEqual(glaciera, ['aegisWarden', 'phaseWraith']);
+  assert.deepEqual(glaciera, ['aegisWarden', 'phaseWraith', 'shardcaster']);
   assert.ok(nova.includes('flanker') && nova.includes('ricochet'));
   assert.ok(verdant.includes('flanker') && verdant.includes('splitter'));
   assert.ok(!pyraxis.some(type => nova.includes(type)));
