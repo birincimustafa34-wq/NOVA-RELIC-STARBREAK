@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.3 — Rift Relay Tactical Support
+
+- Added the Rift Relay to Nova Prime at stage 9 without changing the other planetary rosters.
+- Added a visible 0.82-second ally-link warning, a 300-pixel target range, a 2.75-second temporary shield, and a 5.1-second support cooldown.
+- Capped active Rift Relays at one; support shields are temporary, breakable, and cannot overwrite native Aegis or Hero shields.
+- Added a dedicated Canvas silhouette, target-link telegraph, recipient shield ring, Hostile Codex metadata and regression coverage.
+
 ## 2.0.2 — Prismatic Pyre Cooldown & Performance
 
 - Rebalanced Pyre ranks: 40s, 30s, 20s and 15s automatic volley intervals across the first four ranks.
