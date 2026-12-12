@@ -1167,3 +1167,44 @@ test('Verdant-9 runtime caps specialist spawns and gives root effects readable c
   assert.match(gameSource, /shape: 'thorn'/);
   assert.match(gameSource, /shape: 'spore'/);
 });
+
+// Nova Prime tactical roster expansion — Stage 5.
+test('Rift Relay unlocks on Nova Prime stage nine and remains exclusive to that world', () => {
+  assert.equal(Rules.planetEnemyTypes('nova-prime', 8).includes('relay'), false);
+  assert.equal(Rules.planetEnemyTypes('nova-prime', 9).includes('relay'), true);
+  assert.equal(Rules.planetEnemyTypes('pyraxis', 18).includes('relay'), false);
+  assert.equal(Rules.planetEnemyTypes('glaciera', 15).includes('relay'), false);
+  assert.equal(Rules.planetEnemyTypes('verdant-9', 20).includes('relay'), false);
+
+  const entry = Rules.planetEnemyCatalog().find(planet => planet.id === 'nova-prime')
+    .enemies.find(enemy => enemy.id === 'relay');
+  assert.equal(entry.role, 'Shield support');
+  assert.equal(entry.unlockStage, 9);
+});
+
+test('Rift Relay shield profile keeps its warning, duration, reach and shield bounded', () => {
+  assert.deepEqual(Rules.relayShieldProfile(1), {
+    warning: 0.82, duration: 2.75, cooldown: 5.1, range: 300, shield: 18
+  });
+  assert.deepEqual(Rules.relayShieldProfile(9), {
+    warning: 0.82, duration: 2.75, cooldown: 5.1, range: 300, shield: 20
+  });
+  assert.deepEqual(Rules.relayShieldProfile(25), {
+    warning: 0.82, duration: 2.75, cooldown: 5.1, range: 300, shield: 26
+  });
+  assert.equal(Rules.relayShieldProfile(NaN).shield, 18);
+});
+
+test('Rift Relay only links to a live, unshielded ally inside its range', () => {
+  const ally = { id: 'ally-1', type: 'hunter', dead: false, shieldMax: 0, hero: false };
+  assert.equal(Rules.relayCanShieldTarget(ally, 'relay-1', 300, 300), true);
+  assert.equal(Rules.relayCanShieldTarget(ally, 'relay-1', 300.01, 300), false);
+  assert.equal(Rules.relayCanShieldTarget({ ...ally, dead: true }, 'relay-1', 120, 300), false);
+  assert.equal(Rules.relayCanShieldTarget(ally, 'ally-1', 120, 300), false);
+  assert.equal(Rules.relayCanShieldTarget({ ...ally, type: 'relay' }, 'relay-1', 120, 300), false);
+  assert.equal(Rules.relayCanShieldTarget({ ...ally, shieldMax: 12 }, 'relay-1', 120, 300), false);
+  assert.equal(Rules.relayCanShieldTarget({ ...ally, hero: true }, 'relay-1', 120, 300), false);
+  assert.equal(Rules.relayCanShieldTarget({ ...ally, relayShielded: true }, 'relay-1', 120, 300), false);
+  assert.equal(Rules.relayCanShieldTarget(ally, 'relay-1', NaN, 300), false);
+});
+
