@@ -127,8 +127,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 2.0.0', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.4/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.4/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.5/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.5/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -656,8 +656,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.4/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.4/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.5/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.5/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1075,8 +1075,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 6 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=planetary-weather-stage6-20261212'));
-  assert.ok(indexSource.includes('game.js?v=planetary-weather-stage6-20261212'));
+  assert.ok(indexSource.includes('game-rules.js?v=planetary-bosses-stage7-20261212'));
+  assert.ok(indexSource.includes('game.js?v=planetary-bosses-stage7-20261212'));
 });
 
 
@@ -1286,3 +1286,64 @@ test('Stage 6 weather events keep impact, frost and spore hazards capped and vis
   assert.match(gameSource, /weather\.zones\.length/);
 });
 
+
+
+// Planetary bosses and mid-boss encounters — Stage 7.
+test('Pyraxis, Glaciera and Verdant-9 receive distinct mid-boss and finale profiles', () => {
+  assert.equal(Rules.planetBossProfile('nova-prime', 'midboss'), null);
+  assert.equal(Rules.planetBossProfile('unknown-world', 'major'), null);
+
+  for (const planetId of ['pyraxis', 'glaciera', 'verdant-9']) {
+    const mid = Rules.planetBossProfile(planetId, 'midboss');
+    const major = Rules.planetBossProfile(planetId, 'major');
+    assert.ok(mid && major, planetId);
+    assert.notEqual(mid.kind, major.kind, planetId);
+    assert.ok(mid.name && major.name, planetId);
+    assert.ok(mid.hp > 0 && mid.hp < 2400, planetId);
+    assert.ok(major.hp >= 2400 && major.hp <= 3000, planetId);
+    assert.ok(mid.radius >= 40 && mid.radius <= 48, planetId);
+    assert.ok(major.radius >= 54 && major.radius <= 62, planetId);
+  }
+
+  const pyraxis = Rules.planetBossProfile('pyraxis', 'major');
+  pyraxis.hp = 1;
+  assert.ok(Rules.planetBossProfile('pyraxis', 'major').hp > 1);
+});
+
+test('planet boss attacks are capped and preserve each world\'s distinct counterplay', () => {
+  const magma = Rules.planetBossAttackProfile('pyraxis', 'major', 3);
+  assert.equal(magma.shape, 'magma');
+  assert.equal(magma.count, 7);
+  assert.ok(magma.warning >= 0.75 && magma.warning <= 1.1);
+  assert.ok(magma.damage > 0 && magma.damage <= 18);
+  assert.ok(magma.speed > 150 && magma.speed <= 270);
+
+  const ice = Rules.planetBossAttackProfile('glaciera', 'major', 3);
+  assert.equal(ice.shape, 'ice');
+  assert.equal(ice.count, 5);
+  assert.equal(ice.chillStacks, 1);
+  assert.ok(ice.chillDuration >= 1.4 && ice.chillDuration <= 2.2);
+
+  const spores = Rules.planetBossAttackProfile('verdant-9', 'major', 3);
+  assert.equal(spores.shape, 'spore');
+  assert.equal(spores.count, 5);
+  assert.ok(spores.rootDuration >= 0.5 && spores.rootDuration <= 0.9);
+
+  for (const planetId of ['pyraxis', 'glaciera', 'verdant-9']) {
+    const mid = Rules.planetBossAttackProfile(planetId, 'midboss', 2);
+    assert.ok(mid.count >= 3 && mid.count <= 5, planetId);
+    assert.ok(mid.damage > 0 && mid.damage <= 12, planetId);
+    assert.ok(mid.warning >= 0.75 && mid.warning <= 1.1, planetId);
+  }
+});
+
+test('planetary mid-bosses and finale bosses use bounded, visible attack profiles in gameplay', () => {
+  assert.match(gameSource, /Rules\.planetBossProfile\(game\.planetId,\s*'midboss'\)/);
+  assert.match(gameSource, /Rules\.planetBossProfile\(game\.planetId,\s*'major'\)/);
+  assert.match(gameSource, /Rules\.planetBossAttackProfile\(herald\.planetId,\s*'midboss'/);
+  assert.match(gameSource, /Rules\.planetBossAttackProfile\(boss\.planetId,\s*'major'/);
+  assert.match(gameSource, /a\.type === 'planetary'/);
+  assert.match(gameSource, /PLANETARY BOSS \/\/ FOLLOW THE FAN/);
+  assert.match(gameSource, /bullet\.shape === 'magma'/);
+  assert.match(gameSource, /PYRAXIS|GLACIERA|VERDANT-9/);
+});
