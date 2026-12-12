@@ -127,8 +127,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 2.0.0', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.7/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.7/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.8/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.8/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -182,7 +182,7 @@ test('transient ring effects are capped to prevent unbounded visual-state growth
 
 test('Rift Siphon is limited to Sector 4 and capped at two active units', () => {
   assert.match(gameSource, /wave >= 6 && game\.spawnedThisWave % 9 === 6 && activeSiphons < 2/);
-  assert.match(gameSource, /const activeSiphons = game\.enemies\.filter\(enemy => !enemy\.dead && enemy\.type === 'siphon'\)\.length/);
+  assert.match(gameSource, /const activeSiphons = activeTypes\.siphon \|\| 0/);
 });
 
 test('a defeated Rift Siphon guarantees a Pulse Cell and collecting it restores pulse', () => {
@@ -340,7 +340,7 @@ test('active enemy roster counts live archetypes and rank classes in one safe pa
   ]);
 
   assert.deepEqual({ ...roster.byType }, { skitter: 1, phaseWraith: 1, relay: 1 });
-  assert.equal(roster.elite, 1);
+  assert.equal(roster.elite, 2);
   assert.equal(roster.hero, 1);
   assert.equal(Object.getPrototypeOf(roster.byType), null);
   assert.deepEqual({ ...Rules.activeEnemyRoster(null).byType }, {});
@@ -712,8 +712,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.7/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.7/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.8/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.8/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1131,8 +1131,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 6 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=relic-progression-stage9-20261213'));
-  assert.ok(indexSource.includes('game.js?v=relic-progression-stage9-20261213'));
+  assert.ok(indexSource.includes('game-rules.js?v=release-polish-stage10-20261213'));
+  assert.ok(indexSource.includes('game.js?v=release-polish-stage10-20261213'));
 });
 
 
@@ -1673,7 +1673,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /relic-progression-stage9-20261213/);
+  assert.match(indexSource, /release-polish-stage10-20261213/);
   assert.match(indexSource, /archivePanel/);
   assert.match(indexSource, /ASCENSION UPDATE 2\.0\.8/);
 });
