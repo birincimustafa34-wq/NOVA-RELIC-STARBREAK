@@ -86,6 +86,22 @@
     return Math.min(deviceDpr, maxDpr, pixelBudgetDpr);
   }
 
+  function activeEnemyRoster(enemies) {
+    const byType = Object.create(null);
+    let elite = 0;
+    let hero = 0;
+    if (!Array.isArray(enemies)) return { byType, elite, hero };
+    for (const enemy of enemies) {
+      if (!enemy || enemy.dead) continue;
+      if (typeof enemy.type === 'string' && enemy.type) {
+        byType[enemy.type] = (byType[enemy.type] || 0) + 1;
+      }
+      if (enemy.elite) elite++;
+      if (enemy.hero) hero++;
+    }
+    return { byType, elite, hero };
+  }
+
   function xpThreshold(level) {
     return 80 + Math.max(0, level - 1) * 35;
   }
@@ -112,6 +128,23 @@
   function bossEncounterCount() {
     return 10;
   }
+
+  const MISSION_ROTATION_OFFSETS = { 'nova-prime': 0, pyraxis: 1, glaciera: 2, 'verdant-9': 1 };
+
+  function stageMissionProfile(stage, planetId = 'nova-prime', campaignLength = 25) {
+    if (!Number.isInteger(stage) || !Number.isInteger(campaignLength) || campaignLength < 1 ||
+        campaignLength > 25 || stage < 1 || stage > campaignLength) return null;
+    if (bossEncounterForStage(stage, campaignLength)) return null;
+    const reward = Math.min(260, 140 + stage * 8);
+    if (stage === 1) return { type: 'survival', title: 'SURVIVE THE RIFT', target: 0, reward };
+    const offset = MISSION_ROTATION_OFFSETS[planetId];
+    if (!Number.isInteger(offset)) return null;
+    const type = ['elimination', 'salvage', 'defense'][(stage - 2 + offset) % 3];
+    if (type === 'elimination') return { type, title: 'HOSTILE ELIMINATION', target: Math.min(14, 7 + Math.floor((stage - 2) / 4)), reward };
+    if (type === 'salvage') return { type, title: 'DATA RECOVERY', target: Math.min(5, 3 + Math.floor((stage - 2) / 6)), reward };
+    return { type, title: 'RELAY DEFENSE', targetSeconds: Math.min(18, 12 + Math.floor((stage - 2) / 5) * 2), beaconHp: 100, beaconRadius: 64, controlRadius: 190, beaconDamage: 3.5, damageInterval: 1.05, reward };
+  }
+
 
   function stageDuration(stage) {
     const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
@@ -303,6 +336,121 @@
     if (!Number.isFinite(distance) || distance < 0 || !Number.isFinite(range) || range < 0 || distance > range) return false;
     if ((target.shieldMax || 0) > 0 || target.hero === true || target.relayShielded === true) return false;
     return true;
+  }
+
+
+  const PLANETARY_WEATHER = {
+    'nova-prime': { type: 'anomaly', cooldownMin: 11, cooldownMax: 16 },
+    pyraxis: {
+      type: 'ashfall', count: 3, warning: 0.96, stagger: 0.42, radius: 52,
+      impactDamage: 16, enemyDamage: 54, burnDamage: 2, burnDuration: 1.25,
+      poolDuration: 2.2, poolTickDamage: 5, poolTickInterval: 0.65,
+      cooldownMin: 12, cooldownMax: 16
+    },
+    glaciera: {
+      type: 'frostfront', count: 2, warning: 0.9, radius: 68, duration: 3.7,
+      driftSpeed: 22, chillStacks: 1, chillDuration: 1.85, touchCooldown: 1.6,
+      cooldownMin: 13, cooldownMax: 17
+    },
+    'verdant-9': {
+      type: 'sporecloud', count: 2, warning: 0.92, radius: 74, duration: 4.4,
+      driftSpeed: 18, rootDelay: 0.48, rootDuration: 0.65, rootCooldown: 1.55,
+      cooldownMin: 13, cooldownMax: 18
+    }
+  };
+
+  function planetaryWeatherProfile(planetId) {
+    const profile = PLANETARY_WEATHER[planetId] || PLANETARY_WEATHER['nova-prime'];
+    return { ...profile };
+  }
+
+
+  const PLANETARY_BOSSES = {
+    pyraxis: {
+      midboss: { kind: 'calderaWarden', name: 'CALDERA WARDEN', color: '#ff8755', hp: 1420, radius: 44 },
+      major: { kind: 'pyraxis', name: 'CALDERA EMPEROR', color: '#ff7146', hp: 2500, radius: 58 }
+    },
+    glaciera: {
+      midboss: { kind: 'auroraSentinel', name: 'AURORA SENTINEL PRIME', color: '#91eaff', hp: 1540, radius: 44 },
+      major: { kind: 'glaciera', name: 'PERMAFROST REGENT', color: '#71e6ff', hp: 2600, radius: 58 }
+    },
+    'verdant-9': {
+      midboss: { kind: 'rootboundStalker', name: 'ROOTBOUND STALKER', color: '#a9e97e', hp: 1680, radius: 46 },
+      major: { kind: 'verdant', name: 'VERDANT COLOSSUS', color: '#7fe28f', hp: 2700, radius: 60 }
+    }
+  };
+
+  const PLANET_BOSS_ATTACKS = {
+    pyraxis: {
+      midboss: {
+        count: [3, 5], damage: [8.5, 10], speed: [188, 206], radius: [4.5, 4.8],
+        life: [3.4, 3.6], warning: [0.88, 0.86], cooldown: [2.8, 2.55],
+        spread: [0.24, 0.2], color: '#ff8754', shape: 'magma'
+      },
+      major: {
+        count: [3, 5, 7], damage: [12, 14, 16], speed: [205, 225, 245], radius: [5, 5.5, 6],
+        life: [3.6, 3.8, 4], warning: [0.98, 0.94, 0.9], cooldown: [3, 2.75, 2.5],
+        spread: [0.22, 0.19, 0.17], color: '#ff8754', shape: 'magma'
+      }
+    },
+    glaciera: {
+      midboss: {
+        count: [3, 4], damage: [7.5, 9], speed: [205, 220], radius: [4.5, 4.8],
+        life: [3.4, 3.6], warning: [0.94, 0.9], cooldown: [2.9, 2.65],
+        spread: [0.22, 0.19], color: '#9ceaff', shape: 'ice', chillDuration: [1.55, 1.7]
+      },
+      major: {
+        count: [3, 4, 5], damage: [10, 12, 14], speed: [220, 240, 260], radius: [4.8, 5.3, 5.8],
+        life: [3.4, 3.7, 4], warning: [1.02, 0.98, 0.94], cooldown: [3.05, 2.8, 2.55],
+        spread: [0.22, 0.19, 0.17], color: '#9ceaff', shape: 'ice', chillDuration: [1.7, 1.9, 2.1]
+      }
+    },
+    'verdant-9': {
+      midboss: {
+        count: [3, 4], damage: [7, 8.5], speed: [190, 205], radius: [4.5, 4.8],
+        life: [3.4, 3.6], warning: [0.92, 0.88], cooldown: [2.85, 2.6],
+        spread: [0.23, 0.2], color: '#a9e97e', shape: 'spore', rootDuration: [0.55, 0.65]
+      },
+      major: {
+        count: [3, 4, 5], damage: [9, 11, 13], speed: [205, 225, 245], radius: [4.7, 5.2, 5.7],
+        life: [3.5, 3.8, 4], warning: [0.96, 0.93, 0.9], cooldown: [3, 2.75, 2.5],
+        spread: [0.23, 0.2, 0.18], color: '#a9e97e', shape: 'spore', rootDuration: [0.62, 0.72, 0.82]
+      }
+    }
+  };
+
+  function planetBossProfile(planetId, encounter = 'major') {
+    if (encounter !== 'midboss' && encounter !== 'major') return null;
+    const profile = PLANETARY_BOSSES[planetId]?.[encounter];
+    return profile ? { ...profile } : null;
+  }
+
+  function planetBossAttackProfile(planetId, encounter = 'major', phase = 1) {
+    if (encounter !== 'midboss' && encounter !== 'major') return null;
+    const profile = PLANET_BOSS_ATTACKS[planetId]?.[encounter];
+    if (!profile) return null;
+    const maximumPhase = encounter === 'major' ? 3 : 2;
+    const index = Math.min(maximumPhase - 1, Math.max(0, Number.isFinite(phase) ? Math.floor(phase) - 1 : 0));
+    const at = (values, fallback = 0) => Array.isArray(values) ? values[Math.min(index, values.length - 1)] : fallback;
+    return {
+      count: at(profile.count),
+      damage: at(profile.damage),
+      speed: at(profile.speed),
+      radius: at(profile.radius),
+      life: at(profile.life),
+      warning: at(profile.warning),
+      cooldown: at(profile.cooldown),
+      spread: at(profile.spread),
+      color: profile.color,
+      shape: profile.shape,
+      chillStacks: planetId === 'glaciera' ? 1 : 0,
+      chillDuration: at(profile.chillDuration),
+      rootDuration: at(profile.rootDuration)
+    };
+  }
+
+  function weatherEventEnabled(stage, waveMode) {
+    return Number.isFinite(stage) && stage >= 2 && waveMode === 'assault';
   }
 
   const MAX_CHILL_STACKS = 4;
@@ -606,6 +754,215 @@
     return elite ? 350 : 100;
   }
 
+
+  const PROGRESSION_VERSION = 1;
+  const DEFAULT_PROGRESSION_PLANETS = ['nova-prime', 'pyraxis', 'glaciera', 'verdant-9'];
+  const RELIC_CATEGORY_KEYS = {
+    weapon: ['overclock', 'prism', 'drones', 'critical', 'longshot', 'pyre', 'chain', 'pulse', 'fireDamage'],
+    defense: ['hull', 'aegis', 'aegisOrbit'],
+    mobility: ['phase', 'phaseEcho'],
+    utility: ['magnet']
+  };
+  const RELIC_RANK_CAPS = {
+    overclock: 7, prism: 4, drones: 2, phase: 5, hull: 6, magnet: 5,
+    critical: 4, longshot: 5, pyre: 8, chain: 3, pulse: 3, aegis: 4,
+    phaseEcho: 3, fireDamage: 5, aegisOrbit: 2
+  };
+
+  function progressionPlanetIds(planetIds = DEFAULT_PROGRESSION_PLANETS) {
+    if (!Array.isArray(planetIds)) return [...DEFAULT_PROGRESSION_PLANETS];
+    return [...new Set(planetIds.filter(id => typeof id === 'string' && /^[a-z0-9-]{1,40}$/.test(id)))];
+  }
+
+  function progressionCount(value, maximum = 1000000000) {
+    const number = typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN;
+    if (!Number.isFinite(number)) return 0;
+    return Math.min(maximum, Math.max(0, Math.floor(number)));
+  }
+
+  function emptyProgressionProfile(planetIds = DEFAULT_PROGRESSION_PLANETS) {
+    const ids = progressionPlanetIds(planetIds);
+    return {
+      version: PROGRESSION_VERSION,
+      totals: {
+        runs: 0, victories: 0, defeats: 0, bestScore: 0, highestStage: 0,
+        totalKills: 0, bossesDefeated: 0, missionClears: 0, missionFailures: 0
+      },
+      planets: Object.fromEntries(ids.map(id => [id, {
+        runs: 0, victories: 0, bestScore: 0, bestStage: 0, totalKills: 0
+      }])),
+      recentRuns: []
+    };
+  }
+
+  function normalizeRelicRanks(upgrades) {
+    if (!upgrades || typeof upgrades !== 'object' || Array.isArray(upgrades)) return {};
+    const ranks = {};
+    for (const key of Object.keys(UPGRADES)) {
+      const rank = progressionCount(upgrades[key], RELIC_RANK_CAPS[key] || 0);
+      if (rank > 0) ranks[key] = rank;
+    }
+    return ranks;
+  }
+
+  function relicBuildProfile(upgrades) {
+    const ranks = normalizeRelicRanks(upgrades);
+    const categoryCounts = { weapon: 0, defense: 0, mobility: 0, utility: 0 };
+    const categoryFor = {};
+    for (const [category, keys] of Object.entries(RELIC_CATEGORY_KEYS)) {
+      for (const key of keys) {
+        categoryFor[key] = category;
+        categoryCounts[category] += ranks[key] || 0;
+      }
+    }
+    const totalRanks = Object.values(categoryCounts).reduce((sum, count) => sum + count, 0);
+    const ordered = Object.entries(UPGRADES)
+      .filter(([key]) => (ranks[key] || 0) > 0)
+      .map(([key, value]) => ({ key, label: value.label || key, rank: ranks[key], category: categoryFor[key] || 'utility' }))
+      .sort((a, b) => b.rank - a.rank || a.label.localeCompare(b.label));
+    if (!totalRanks) {
+      return {
+        name: 'UNFORGED FRAME', focus: 'none', categoryCounts, strength: 'No active relic focus',
+        tradeoff: 'No relics integrated yet', upgrades: []
+      };
+    }
+    const priority = ['weapon', 'defense', 'mobility', 'utility'];
+    const focus = [...priority].sort((a, b) => categoryCounts[b] - categoryCounts[a] || priority.indexOf(a) - priority.indexOf(b))[0];
+    const weapon = categoryCounts.weapon;
+    const defense = categoryCounts.defense;
+    const mobility = categoryCounts.mobility;
+    let name;
+    if (weapon >= 4 && ranks.pyre > 0 && ranks.fireDamage > 0) name = 'PRISMATIC ARTILLERY';
+    else if (weapon >= 3 && ranks.overclock > 0 && (ranks.chain > 0 || ranks.drones > 0)) name = 'ARC OVERDRIVE';
+    else if (defense >= 3 && (ranks.aegis > 0 || ranks.aegisOrbit > 0)) name = 'AEGIS BULWARK';
+    else if (mobility >= 2 && (ranks.phase > 0 || ranks.phaseEcho > 0)) name = 'PHASE STRIKER';
+    else name = ({
+      weapon: 'WEAPON SPECIALIST',
+      defense: 'DEFENSE WARDEN',
+      mobility: 'PHASE RUNNER',
+      utility: 'SALVAGE ENGINE'
+    })[focus];
+    const strength = ({
+      weapon: 'Weapon pressure and target control',
+      defense: 'Layered hull and shield protection',
+      mobility: 'Dash uptime and phase pressure',
+      utility: 'Salvage collection and resource flow'
+    })[focus];
+    const leastInvested = [...priority]
+      .filter(category => category !== focus)
+      .sort((a, b) => categoryCounts[a] - categoryCounts[b] || priority.indexOf(a) - priority.indexOf(b))[0];
+    const tradeoff = 'Less investment in ' + leastInvested;
+    return { name, focus, categoryCounts, strength, tradeoff, upgrades: ordered };
+  }
+
+  function normalizeProgressionProfile(raw, planetIds = DEFAULT_PROGRESSION_PLANETS) {
+    const ids = progressionPlanetIds(planetIds);
+    const empty = emptyProgressionProfile(ids);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.version !== PROGRESSION_VERSION) return empty;
+    const totals = raw.totals && typeof raw.totals === 'object' && !Array.isArray(raw.totals) ? raw.totals : {};
+    const planets = raw.planets && typeof raw.planets === 'object' && !Array.isArray(raw.planets) ? raw.planets : {};
+    const safeTotals = {
+      runs: progressionCount(totals.runs),
+      victories: progressionCount(totals.victories),
+      defeats: progressionCount(totals.defeats),
+      bestScore: progressionCount(totals.bestScore),
+      highestStage: progressionCount(totals.highestStage, 25),
+      totalKills: progressionCount(totals.totalKills),
+      bossesDefeated: progressionCount(totals.bossesDefeated),
+      missionClears: progressionCount(totals.missionClears),
+      missionFailures: progressionCount(totals.missionFailures)
+    };
+    const safePlanets = Object.fromEntries(ids.map(id => {
+      const value = planets[id] && typeof planets[id] === 'object' && !Array.isArray(planets[id]) ? planets[id] : {};
+      return [id, {
+        runs: progressionCount(value.runs),
+        victories: progressionCount(value.victories),
+        bestScore: progressionCount(value.bestScore),
+        bestStage: progressionCount(value.bestStage, 25),
+        totalKills: progressionCount(value.totalKills)
+      }];
+    }));
+    const recentRuns = [];
+    if (Array.isArray(raw.recentRuns)) {
+      for (const entry of raw.recentRuns) {
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry) || !ids.includes(entry.planetId)) continue;
+        const upgrades = normalizeRelicRanks(entry.build?.ranks || entry.upgrades || {});
+        const build = relicBuildProfile(upgrades);
+        recentRuns.push({
+          planetId: entry.planetId,
+          victory: entry.victory === true,
+          score: progressionCount(entry.score),
+          stage: progressionCount(entry.stage, 25),
+          kills: progressionCount(entry.kills),
+          bossesDefeated: progressionCount(entry.bossesDefeated),
+          missionClears: progressionCount(entry.missionClears),
+          missionFailures: progressionCount(entry.missionFailures),
+          build: { name: build.name, focus: build.focus, ranks: upgrades },
+          timestamp: progressionCount(entry.timestamp, 9007199254740991)
+        });
+        if (recentRuns.length === 5) break;
+      }
+    }
+    return { version: PROGRESSION_VERSION, totals: safeTotals, planets: safePlanets, recentRuns };
+  }
+
+  function recordProgressionRun(profile, run, planetIds = DEFAULT_PROGRESSION_PLANETS) {
+    const ids = progressionPlanetIds(planetIds);
+    const next = normalizeProgressionProfile(profile, ids);
+    if (!ids.length || !run || typeof run !== 'object' || Array.isArray(run)) return next;
+    const planetId = ids.includes(run.planetId) ? run.planetId : ids[0];
+    const victory = run.victory === true;
+    const score = progressionCount(run.score);
+    const stage = progressionCount(run.stage, 25);
+    const kills = progressionCount(run.kills);
+    const bossesDefeated = progressionCount(run.bossesDefeated);
+    const missionClears = progressionCount(run.missionClears);
+    const missionFailures = progressionCount(run.missionFailures);
+    const totals = next.totals;
+    totals.runs++;
+    if (victory) totals.victories++;
+    else totals.defeats++;
+    totals.bestScore = Math.max(totals.bestScore, score);
+    totals.highestStage = Math.max(totals.highestStage, stage);
+    totals.totalKills += kills;
+    totals.bossesDefeated += bossesDefeated;
+    totals.missionClears += missionClears;
+    totals.missionFailures += missionFailures;
+    const world = next.planets[planetId];
+    world.runs++;
+    if (victory) world.victories++;
+    world.bestScore = Math.max(world.bestScore, score);
+    world.bestStage = Math.max(world.bestStage, stage);
+    world.totalKills += kills;
+    const upgrades = normalizeRelicRanks(run.upgrades || {});
+    const build = relicBuildProfile(upgrades);
+    next.recentRuns.unshift({
+      planetId, victory, score, stage, kills, bossesDefeated, missionClears, missionFailures,
+      build: { name: build.name, focus: build.focus, ranks: upgrades },
+      timestamp: progressionCount(run.timestamp, 9007199254740991)
+    });
+    next.recentRuns = next.recentRuns.slice(0, 5);
+    return next;
+  }
+
+  function progressionCommendations(profile, planetIds = DEFAULT_PROGRESSION_PLANETS) {
+    const ids = progressionPlanetIds(planetIds);
+    const data = normalizeProgressionProfile(profile, ids);
+    const clearedWorlds = ids.filter(id => data.planets[id]?.victories > 0).length;
+    const milestones = [
+      { id: 'first-clear', name: 'FIRST LIGHT', description: 'Clear any planetary campaign', progress: data.totals.victories, target: 1 },
+      { id: 'world-tour', name: 'WORLDWALKER', description: 'Clear every planetary campaign', progress: clearedWorlds, target: ids.length || 1 },
+      { id: 'boss-breaker', name: 'RIFT BREAKER', description: 'Defeat ten boss encounters', progress: data.totals.bossesDefeated, target: 10 },
+      { id: 'mission-specialist', name: 'CONTRACT ACE', description: 'Secure ten mission contracts', progress: data.totals.missionClears, target: 10 },
+      { id: 'veteran-pilot', name: 'VETERAN PILOT', description: 'Complete twenty-five runs', progress: data.totals.runs, target: 25 }
+    ];
+    return milestones.map(item => ({
+      ...item,
+      progress: Math.min(item.target, item.progress),
+      unlocked: item.progress >= item.target
+    }));
+  }
+
   function upgrade(key) {
     const value = UPGRADES[key];
     if (!value) throw new Error(`Unknown upgrade: ${key}`);
@@ -619,6 +976,10 @@
     planetEnemyCatalog,
     relayShieldProfile,
     relayCanShieldTarget,
+    planetaryWeatherProfile,
+    planetBossProfile,
+    planetBossAttackProfile,
+    weatherEventEnabled,
     applyChillStacks,
     chillMovementMultiplier,
     rootMovementMultiplier,
@@ -633,6 +994,7 @@
     sporeWeaverProjectileProfile,
     bossEncounterForStage,
     bossEncounterCount,
+    stageMissionProfile,
     stageDuration,
     magnetPullStrength,
     magnetPullSpeed,
@@ -656,6 +1018,7 @@
     fullScreenBeamRange,
     crossDirections,
     renderPixelRatio,
+    activeEnemyRoster,
     xpThreshold,
     spawnInterval,
     enemyStats,
@@ -670,6 +1033,11 @@
     registerHit,
     killScore,
     upgrade,
+    emptyProgressionProfile,
+    normalizeProgressionProfile,
+    recordProgressionRun,
+    progressionCommendations,
+    relicBuildProfile,
     enemyTypes: Object.keys(ENEMIES),
     upgradeTypes: Object.keys(UPGRADES)
   };

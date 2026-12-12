@@ -127,6 +127,9 @@
     score: 0,
     best: loadBest(),
     kills: 0,
+    bossesDefeated: 0,
+    missionClears: 0,
+    missionFailures: 0,
     shards: 0,
     combo: 1,
     comboCount: 0,
@@ -154,6 +157,7 @@
     bossWasSpawned: false,
     bossRewardRemaining: 0,
     bossRewardTarget: null,
+    mission: null,
     upgradeContext: 'level',
     upgradeSelectionLocked: false,
     messageTimer: 0,
@@ -176,6 +180,42 @@
   function saveBest() {
     try { localStorage.setItem('novaRelicBest', String(game.best)); }
     catch (_) { /* Private mode or blocked storage: current run still works. */ }
+  }
+
+
+  const PILOT_PROGRESS_KEY = 'novaRelicProgression';
+  const PILOT_PLANET_IDS = PLANETS.map(planet => planet.id);
+
+  function loadProgressionProfile() {
+    try {
+      const raw = localStorage.getItem(PILOT_PROGRESS_KEY);
+      return Rules.normalizeProgressionProfile(raw ? JSON.parse(raw) : null, PILOT_PLANET_IDS);
+    } catch (_) {
+      return Rules.emptyProgressionProfile(PILOT_PLANET_IDS);
+    }
+  }
+
+  function saveProgressionProfile() {
+    try { localStorage.setItem(PILOT_PROGRESS_KEY, JSON.stringify(progressionProfileState)); }
+    catch (_) { /* Private mode or blocked storage keeps this session's archive in memory. */ }
+  }
+
+  let progressionProfileState = loadProgressionProfile();
+
+  function buildReportMarkup(build) {
+    const labels = build.upgrades.slice(0, 5).map(item =>
+      '<span class="tag">' + item.label.toUpperCase() + ' ×' + item.rank + '</span>'
+    ).join('');
+    const remainder = build.upgrades.length > 5
+      ? '<span class="tag">+' + (build.upgrades.length - 5) + ' MORE SYSTEMS</span>'
+      : '';
+    return [
+      '<div class="resultBuild">',
+      '<div class="eyebrow">BUILD PROFILE // ' + build.name + '</div>',
+      '<p>' + build.strength + ' · ' + build.tradeoff + '</p>',
+      '<div class="tagRow">' + (labels || '<span class="tag">NO RELICS INTEGRATED</span>') + remainder + '</div>',
+      '</div>'
+    ].join('');
   }
 
   const HOSTILE_CODEX_KEY = 'novaRelicCodex';
@@ -471,14 +511,62 @@
   function showHostileCodex(returnTo = 'title') {
     hostileCodexReturnTo = returnTo === 'atlas' ? 'atlas' : 'title';
     game.phase = 'title';
-    modalContent.classList.remove('planetPanel');
+    modalContent.classList.remove('planetPanel', 'archivePanel');
     modalContent.classList.add('codexPanel');
     setOverlay(renderHostileCodexMarkup());
     $('codexCloseButton').addEventListener('click', closeHostileCodex);
   }
 
-  function showTitle() {
+
+  function showPilotArchive() {
     modalContent.classList.remove('planetPanel', 'codexPanel');
+    modalContent.classList.add('archivePanel');
+    game.phase = 'title';
+    overlay.classList.add('visible');
+    hud.style.display = 'none';
+    $('bossHud').style.display = 'none';
+    $('pauseMini').style.display = 'none';
+    touchControls.style.display = 'none';
+
+    const totals = progressionProfileState.totals;
+    const commendations = Rules.progressionCommendations(progressionProfileState, PILOT_PLANET_IDS);
+    const worldCards = PLANETS.map(planet => {
+      const record = progressionProfileState.planets[planet.id];
+      return '<div class="controlItem"><b>' + planet.name + '</b><span>' +
+        formatScore(record.bestScore) + ' BEST · ' + record.victories + '/' + record.runs +
+        ' CLEARS/RUNS · STAGE ' + record.bestStage + '/' + planet.stages +
+        ' · ' + record.totalKills + ' ELIMINATIONS</span></div>';
+    }).join('');
+    const medals = commendations.map(item =>
+      '<span class="tag" title="' + item.description + '">' + item.name + ' · ' +
+      (item.unlocked ? 'UNLOCKED' : item.progress + '/' + item.target) + '</span>'
+    ).join('');
+    const recent = progressionProfileState.recentRuns.length
+      ? progressionProfileState.recentRuns.map(run => {
+        const planet = getPlanetConfig(run.planetId);
+        return '<div class="controlItem"><b>' + planet.name + ' · ' +
+          (run.victory ? 'CAMPAIGN CLEARED' : 'RUN ENDED') + '</b><span>STAGE ' +
+          run.stage + ' · ' + formatScore(run.score) + ' SCORE · ' + run.kills +
+          ' ELIMINATIONS · ' + run.build.name + '</span></div>';
+      }).join('')
+      : '<div class="controlItem"><b>NO RUNS RECORDED</b><span>Your first campaign result will appear here.</span></div>';
+
+    setOverlay([
+      '<div class="eyebrow">PILOT ARCHIVE // LOCAL RECORD</div>',
+      '<h2 class="modalTitle">Your campaigns leave a trace.</h2>',
+      '<p class="modalSub">Progress, world records and recent relic builds are saved in this browser. Commendations are milestones only; they never add combat stats or make a new run stronger.</p>',
+      '<div class="resultStat"><div><span>TOTAL RUNS</span><b>' + totals.runs + '</b></div><div><span>CAMPAIGN CLEARS</span><b>' + totals.victories + '</b></div><div><span>BOSSES DEFEATED</span><b>' + totals.bossesDefeated + '</b></div></div>',
+      '<h3 class="archiveHeading">WORLD RECORDS</h3><div class="controlGrid">' + worldCards + '</div>',
+      '<h3 class="archiveHeading">COMMENDATIONS</h3><div class="tagRow archiveMedals">' + medals + '</div>',
+      '<h3 class="archiveHeading">RECENT RUNS & BUILDS</h3><div class="controlGrid">' + recent + '</div>',
+      '<div class="buttonRow"><button class="secondaryBtn" id="archiveBack" type="button">BACK TO TITLE</button></div>',
+      '<p class="archivePrivacy">LOCAL SAVE · NO ACCOUNT · NO NETWORK UPLOAD</p>'
+    ].join(''));
+    $('archiveBack').addEventListener('click', showTitle);
+  }
+
+  function showTitle() {
+    modalContent.classList.remove('planetPanel', 'codexPanel', 'archivePanel');
     game.phase = 'title';
     overlay.classList.add('visible');
     hud.style.display = 'none';
@@ -490,7 +578,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.3</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.8</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -498,12 +586,13 @@
         <div class="controlItem"><b>RELIC PULSE</b><span>Q · charge by dealing damage</span></div>
       </div>
       <div class="buttonRow"><button class="primaryBtn" id="startButton" type="button">EXPLORE WORLDS ↗</button><button class="secondaryBtn" id="howButton" type="button">MISSION BRIEF</button><button class="secondaryBtn" id="settingsButton" type="button">SETTINGS</button></div>
-      <div class="buttonRow codexLaunch"><button class="secondaryBtn" id="hostileCodexButton" type="button">HOSTILE CODEX</button></div>
-      <p style="font-size:9px;color:#7287b2;letter-spacing:.14em;margin:20px 0 0">PERSONAL BEST · ${formatScore(game.best)} · RUNS ARE STORED LOCALLY</p>`;
+      <div class="buttonRow codexLaunch"><button class="secondaryBtn" id="hostileCodexButton" type="button">HOSTILE CODEX</button><button class="secondaryBtn" id="pilotArchiveButton" type="button">PILOT ARCHIVE</button></div>
+      <p style="font-size:9px;color:#7287b2;letter-spacing:.14em;margin:20px 0 0">PERSONAL BEST · ${formatScore(game.best)} · ${progressionProfileState.totals.runs} RUNS ARCHIVED LOCALLY</p>`;
     $('startButton').addEventListener('click', showPlanetSelect);
     $('howButton').addEventListener('click', showBrief);
     $('settingsButton').addEventListener('click', showSettings);
     $('hostileCodexButton').addEventListener('click', () => showHostileCodex('title'));
+    $('pilotArchiveButton').addEventListener('click', showPilotArchive);
   }
 
   function planetCardMarkup(planet, index) {
@@ -572,6 +661,8 @@
         <div class="controlItem"><b>RELIC PULSE</b><span>Q / PULSE. Charge it by dealing damage; detonates around your ship.</span></div>
         <div class="controlItem"><b>EVOLVE</b><span>Collect cyan motes. Every level grants one of three upgrades.</span></div>
         <div class="controlItem"><b>THREATS</b><span>Amber artillery shots, meteor warning circles, and Rift Lancer lock-ons are telegraphed. Move before they land.</span></div>
+        <div class="controlItem"><b>PILOT ARCHIVE</b><span>Every completed run records its world result, mission contracts and relic build locally. Commendations track milestones but provide no combat bonuses.</span></div>
+        <div class="controlItem"><b>MISSION CONTRACTS</b><span>Stage 01 teaches survival. Other non-boss stages rotate elimination targets, purple data recovery, and relay defense. For defense, hold inside the marked ring while hostiles can damage the beacon. Complete a contract for bonus score; failure never blocks campaign progress. Boss stages keep their own encounters.</span></div>
         <div class="controlItem"><b>ANOMALIES</b><span>Ion Storm lanes warn before lightning strikes. Gravity Wake slows hostiles and draws salvage. Rift Bloom rings expand around a rotating safe arc.</span></div>
         <div class="controlItem"><b>RIFT SIPHON</b><span>Stage 04 drain-beams are locked before firing. Dash out of the tether, punish its recovery window, and collect Pulse Cells.</span></div>
         <div class="controlItem"><b>RIFT HERALD</b><span>A shard commander intercepts you after Stage 03. Break its two attack patterns to continue.</span></div>
@@ -631,7 +722,7 @@
 
   function startRun(planetId = game.planetId) {
     game.planetId = PLANETS.some(planet => planet.id === planetId) ? planetId : PLANETS[0].id;
-    modalContent.classList.remove('planetPanel');
+    modalContent.classList.remove('planetPanel', 'archivePanel', 'codexPanel');
     makeBackdrop();
     runtimeFault = null;
     sound('level');
@@ -645,12 +736,17 @@
     game.elapsed = 0;
     game.score = 0;
     game.kills = 0;
+    game.bossesDefeated = 0;
+    game.missionClears = 0;
+    game.missionFailures = 0;
     game.shards = 0;
     game.combo = 1;
     game.comboCount = 0;
     game.comboTimer = 0;
     game.survivalPointsTimer = 0;
     game.player = createPlayer();
+    game.mission = null;
+    beginStageMission();
     game.enemies = [];
     game.bullets = [];
     game.enemyBullets = [];
@@ -726,6 +822,7 @@
 
   function endRun(victory) {
     if (game.phase !== 'playing') return;
+    if (game.mission?.active) completeStageMission(false, victory ? 'CAMPAIGN CLOSED' : 'PILOT LOST');
     game.phase = victory ? 'victory' : 'defeat';
     input.mouse.down = false;
     input.touchFire = false;
@@ -744,13 +841,25 @@
       game.best = game.score;
       saveBest();
     }
+    const build = Rules.relicBuildProfile(game.player?.upgrades || {});
+    progressionProfileState = Rules.recordProgressionRun(progressionProfileState, {
+      planetId: game.planetId, victory, score: game.score, stage: game.wave, kills: game.kills,
+      bossesDefeated: game.bossesDefeated, missionClears: game.missionClears,
+      missionFailures: game.missionFailures, upgrades: game.player?.upgrades || {}, timestamp: Date.now()
+    }, PILOT_PLANET_IDS);
+    saveProgressionProfile();
+    const buildReport = buildReportMarkup(build);
+    const contractText = game.missionClears + ' SECURED · ' + game.missionFailures + ' FAILED';
     setOverlay(`
       <div class="eyebrow">${victory ? 'ANOMALY CONTAINED // SIGNAL RESTORED' : 'PILOT LINK LOST // FRAME DISABLED'}</div>
       <h2 class="titleLogo" style="font-size:clamp(34px,6vw,54px);color:${victory ? '#8cf8ff' : '#ff9ab2'}">${victory ? 'STARBREAK' : 'RIFTBOUND'}</h2>
       <p class="subtitle">${victory ? 'The relay wakes. Five relic shards lock into the core, and the signal finally has an answer.' : 'The frame goes dark, but the salvage log survives. Recalibrate and take another route through the rift.'}</p>
       <div class="resultStat"><div><span>FINAL SCORE</span><b>${formatScore(game.score)}</b></div><div><span>BEST SCORE</span><b>${formatScore(game.best)}</b></div><div><span>ELIMINATIONS</span><b>${game.kills}</b></div></div>
-      <div class="buttonRow"><button class="primaryBtn" id="againButton" type="button">${victory ? 'RUN IT AGAIN ↗' : 'RETRY SEQUENCE ↗'}</button><button class="secondaryBtn" id="resultTitle" type="button">MAIN MENU</button></div>`);
+      ${buildReport}
+      <p class="buildFooter">MISSION CONTRACTS · ${contractText} · BOSSES DEFEATED · ${game.bossesDefeated}</p>
+      <div class="buttonRow"><button class="primaryBtn" id="againButton" type="button">${victory ? 'RUN IT AGAIN ↗' : 'RETRY SEQUENCE ↗'}</button><button class="secondaryBtn" id="resultArchive" type="button">PILOT ARCHIVE</button><button class="secondaryBtn" id="resultTitle" type="button">MAIN MENU</button></div>`);
     $('againButton').addEventListener('click', startRun);
+    $('resultArchive').addEventListener('click', showPilotArchive);
     $('resultTitle').addEventListener('click', showTitle);
   }
 
@@ -939,14 +1048,16 @@
     let types = Rules.planetEnemyTypes(game.planetId, wave);
     if (!types.length) types = ['skitter', 'hunter'];
     if (wave === 1 && game.spawnedThisWave % 4 === 3) types = [types[0]];
-    const activeEmbercoils = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'embercoil').length;
-    const activeWraiths = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'phaseWraith').length;
-    const activeShardcasters = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'shardcaster').length;
-    const activeMortars = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'magmaMortar').length;
-    const activeFissureSowers = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'fissureSower').length;
-    const activeThornbacks = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'thornback').length;
-    const activeSporeWeavers = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'sporeWeaver').length;
-    const activeRelays = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'relay').length;
+    const activeRoster = Rules.activeEnemyRoster(game.enemies);
+    const activeTypes = activeRoster.byType;
+    const activeEmbercoils = activeTypes.embercoil || 0;
+    const activeWraiths = activeTypes.phaseWraith || 0;
+    const activeShardcasters = activeTypes.shardcaster || 0;
+    const activeMortars = activeTypes.magmaMortar || 0;
+    const activeFissureSowers = activeTypes.fissureSower || 0;
+    const activeThornbacks = activeTypes.thornback || 0;
+    const activeSporeWeavers = activeTypes.sporeWeaver || 0;
+    const activeRelays = activeTypes.relay || 0;
     if (types.includes('embercoil') && activeEmbercoils >= 2) types = types.filter(type => type !== 'embercoil');
     if (types.includes('phaseWraith') && activeWraiths >= 3) types = types.filter(type => type !== 'phaseWraith');
     if (types.includes('shardcaster') && activeShardcasters >= 2) types = types.filter(type => type !== 'shardcaster');
@@ -956,7 +1067,7 @@
     if (types.includes('sporeWeaver') && activeSporeWeavers >= 2) types = types.filter(type => type !== 'sporeWeaver');
     if (types.includes('relay') && activeRelays >= 1) types = types.filter(type => type !== 'relay');
     if (!types.length) return;
-    const activeSiphons = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'siphon').length;
+    const activeSiphons = activeTypes.siphon || 0;
     if (types.includes('siphon') && wave >= 6 && game.spawnedThisWave % 9 === 6 && activeSiphons < 2) types = ['siphon'];
     else if (types.includes('splitter') && wave >= 4 && game.spawnedThisWave % 5 === 4) types = ['splitter'];
     const type = types[Math.floor(Math.random() * types.length)];
@@ -967,13 +1078,7 @@
     else if (side === 1) { x = W + margin; y = rand(0, H); }
     else if (side === 2) { x = rand(0, W); y = H + margin; }
     else { x = -margin; y = rand(0, H); }
-    let activeEliteCount = 0, activeHeroCount = 0;
-    for (const existing of game.enemies) {
-      if (existing.dead) continue;
-      if (existing.elite) activeEliteCount++;
-      if (existing.hero) activeHeroCount++;
-    }
-    const rank = Rules.enemyRankForSpawn(wave, game.spawnedThisWave, activeEliteCount, activeHeroCount);
+    const rank = Rules.enemyRankForSpawn(wave, game.spawnedThisWave, activeRoster.elite, activeRoster.hero);
     const stats = Rules.enemyStats(type, wave, rank, getPlanetConfig().difficulty);
     const ricochetAngle = angleTo({ x, y }, game.player) + rand(-0.7, 0.7);
     game.enemies.push({
@@ -1010,12 +1115,14 @@
   function spawnHerald() {
     const stage = game.wave;
     const index = Math.max(0, Math.min(4, Math.floor((stage - 3) / 5)));
-    const template = MID_BOSS_ROSTER[index];
+    const planetaryTemplate = Rules.planetBossProfile(game.planetId, 'midboss');
+    const template = planetaryTemplate || MID_BOSS_ROSTER[index];
     const hp = Math.round(template.hp * Rules.campaignProgression(stage, getPlanetConfig().difficulty).hp);
     game.herald = {
       kind: template.kind, name: template.name, color: template.color,
+      planetId: planetaryTemplate ? game.planetId : null,
       x: W * 0.5, y: Math.max(120, H * 0.22), previousX: W * 0.5, previousY: Math.max(120, H * 0.22),
-      hp, maxHp: hp, radius: 40 + index * 1.2, phase: 1, attackTimer: 1.35,
+      hp, maxHp: hp, radius: template.radius || (40 + index * 1.2), phase: 1, attackTimer: 1.35,
       attack: null, attackCycle: 0, spin: 0, hurtFlash: 0, defeated: false,
       splitTriggered: false, fragments: [], dashTimer: 0, dashVX: 0, dashVY: 0,
       contactTimer: 0, contactDamage: 24, moveOffset: rand(0, Math.PI * 2)
@@ -1032,14 +1139,16 @@
   function spawnBoss() {
     game.bossWasSpawned = true;
     const sectorIndex = Math.max(0, Math.min(4, Math.floor(game.wave / 5) - 1));
-    const template = MAJOR_BOSS_ROSTER[sectorIndex];
+    const planetaryTemplate = Rules.planetBossProfile(game.planetId, 'major');
+    const template = planetaryTemplate || MAJOR_BOSS_ROSTER[sectorIndex];
     const stageScale = 1 + Math.max(0, game.wave - 1) * 0.025;
-    const sectorScale = 1 + sectorIndex * 0.08;
+    const sectorScale = planetaryTemplate ? 1 : (1 + sectorIndex * 0.08);
     const hp = Math.round(template.hp * stageScale * sectorScale * getPlanetConfig().difficulty);
     game.boss = {
       kind: template.kind, name: template.name, color: template.color,
+      planetId: planetaryTemplate ? game.planetId : null,
       x: W * 0.5, y: Math.max(135, H * 0.24), previousX: W * 0.5, previousY: Math.max(135, H * 0.24),
-      vx: 0, hp, maxHp: hp, radius: 54 + sectorIndex * 1.5, phase: 1,
+      vx: 0, hp, maxHp: hp, radius: template.radius || (54 + sectorIndex * 1.5), phase: 1,
       attackTimer: 1.95, attack: null, pulseTimer: 0.4, beamAngle: 0,
       beamHitTimer: 0, hurtFlash: 0, spin: 0, defeated: false,
       attackCycle: 0, contactTimer: 0, contactDamage: 30, chargeTimer: 0,
@@ -1062,11 +1171,11 @@
     game.meteors.push({ x, y, timer: 1.18, radius: 88, hit: false });
   }
 
-  function spawnPickup(x, y, type = 'xp', amount = 1) {
+  function spawnPickup(x, y, type = 'xp', amount = 1, lifetime = 16) {
     const radius = type === 'xp' ? 5 : 9;
     const safeX = clamp(x, radius + 2, W - radius - 2);
     const safeY = clamp(y, radius + 2, H - radius - 2);
-    game.pickups.push({ x: safeX, y: safeY, vx: rand(-28, 28), vy: rand(-28, 28), type, amount, radius, life: 16, spin: Math.random() * 6.28 });
+    game.pickups.push({ x: safeX, y: safeY, vx: rand(-28, 28), vy: rand(-28, 28), type, amount, radius, life: lifetime, spin: Math.random() * 6.28 });
     if (game.pickups.length > 100) game.pickups.shift();
   }
 
@@ -1231,6 +1340,14 @@
       }
     }
     game.kills++;
+    const mission = game.mission;
+    if (mission?.active && mission.type === 'elimination') {
+      mission.progress = Math.min(mission.target, mission.progress + 1);
+      if (mission.progress >= mission.target) secureMissionObjective();
+    } else if (mission?.active && mission.type === 'salvage' && mission.cacheDrops < mission.target) {
+      spawnPickup(enemy.x + rand(-5, 5), enemy.y + rand(-5, 5), 'data', 1, 50);
+      mission.cacheDrops++;
+    }
     game.comboCount++;
     game.comboTimer = 4;
     game.combo = Math.min(5, 1 + Math.floor((game.comboCount - 1) / 5));
@@ -1267,6 +1384,7 @@
       boss.defeated = true;
       game.score += 2500 * game.combo;
       game.kills++;
+      game.bossesDefeated++;
       game.shards = Math.min(5, game.shards + 1);
       addBurst(boss.x, boss.y, boss.color || '#ff92c2', 90, 360);
       game.boss = null;
@@ -1286,6 +1404,7 @@
     herald.defeated = true;
     game.score += 1800 * game.combo;
     game.kills++;
+    game.bossesDefeated++;
     addBurst(herald.x, herald.y, herald.color || '#bca4ff', 72, 320);
     spawnPickup(herald.x, herald.y, 'shield', 35);
     spawnPickup(herald.x + 18, herald.y, 'xp', 35);
@@ -1700,6 +1819,103 @@
     }
   }
 
+  function beginStageMission() {
+    const profile = Rules.stageMissionProfile(game.wave, game.planetId, getCampaignStageCount());
+    if (!profile) { game.mission = null; return; }
+    game.mission = { ...profile, progress: 0, cacheDrops: 0, active: true, resolved: false, success: false,
+      beaconX: W * 0.5, beaconY: H * 0.5, beaconHealth: profile.beaconHp || 0, beaconDamageTimer: profile.damageInterval || 0 };
+  }
+
+  function completeStageMission(success, reason = '') {
+    const mission = game.mission;
+    if (!mission || mission.resolved) return false;
+    mission.active = false; mission.resolved = true; mission.success = success === true;
+    if (mission.success) game.missionClears++;
+    else game.missionFailures++;
+    for (const pickup of game.pickups) if (pickup.type === 'data') pickup.life = 0;
+    if (mission.success) {
+      game.score += mission.reward;
+      showToast(`MISSION SECURED // +${mission.reward}`);
+      if (game.player) addBurst(game.player.x, game.player.y, '#9ceeff', 12, 115);
+    } else showToast(reason ? `MISSION FAILED // ${reason}` : 'MISSION FAILED // CONTRACT EXPIRED');
+    updateHUD(true);
+    return true;
+  }
+
+  function sealStageGate() {
+    if (game.waveMode !== 'assault') return;
+    const mission = game.mission;
+    if (mission?.active) {
+      const reason = mission.type === 'defense' && mission.beaconHealth <= 0 ? 'RELAY LOST' : 'TIME WINDOW CLOSED';
+      completeStageMission(mission.type === 'survival', reason);
+    }
+    game.waveTimer = 0; game.waveMode = 'clearing';
+    showToast('SPAWN GATE SEALED · CLEAR THE FIELD');
+  }
+
+  function secureMissionObjective() {
+    if (!completeStageMission(true)) return;
+    if (game.waveMode === 'assault') {
+      game.waveTimer = 0; game.waveMode = 'clearing';
+      showToast('OBJECTIVE SECURED // CLEAR REMAINING HOSTILES');
+    }
+  }
+
+  function updateStageMission(dt) {
+    const mission = game.mission;
+    if (!mission || !mission.active || mission.type !== 'defense' || game.waveMode !== 'assault') return;
+    const player = game.player;
+    if (!player) return;
+    let underAttack = false;
+    for (const enemy of game.enemies) {
+      if (enemy.dead) continue;
+      if (Math.hypot(enemy.x - mission.beaconX, enemy.y - mission.beaconY) <= mission.beaconRadius + enemy.radius) {
+        underAttack = true;
+        break;
+      }
+    }
+    if (underAttack) {
+      mission.beaconDamageTimer = (mission.beaconDamageTimer ?? mission.damageInterval) - dt;
+      if (mission.beaconDamageTimer <= 0) {
+        mission.beaconHealth = Math.max(0, mission.beaconHealth - mission.beaconDamage);
+        mission.beaconDamageTimer += mission.damageInterval;
+      }
+    } else {
+      mission.beaconDamageTimer = mission.damageInterval;
+    }
+    if (mission.beaconHealth <= 0) {
+      completeStageMission(false, 'RELAY DESTROYED');
+      addBurst(mission.beaconX, mission.beaconY, '#ff8d9d', 24, 170);
+      return;
+    }
+    const distance = Math.hypot(player.x - mission.beaconX, player.y - mission.beaconY);
+    if (distance <= mission.controlRadius) mission.progress = Math.min(mission.targetSeconds, mission.progress + dt);
+    else mission.progress = Math.max(0, mission.progress - dt * 0.3);
+    if (mission.progress >= mission.targetSeconds) secureMissionObjective();
+  }
+
+  function drawMissionBeacon() {
+    const mission = game.mission;
+    if (!mission || mission.type !== 'defense' || mission.resolved || !mission.active) return;
+    const pulse = 1 + Math.sin(worldClock * 3.4) * 0.035;
+    const color = mission.beaconHealth > 55 ? '#86efff' : (mission.beaconHealth > 25 ? '#ffd18a' : '#ff899e');
+    glowCircle(mission.beaconX, mission.beaconY, mission.beaconRadius * 2.25, hexToRgba(color, 0.3), 0.18);
+    ctx.save();
+    ctx.strokeStyle = hexToRgba(color, 0.42); ctx.lineWidth = 1.5; ctx.setLineDash([8, 9]);
+    ctx.beginPath(); ctx.arc(mission.beaconX, mission.beaconY, mission.controlRadius, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = hexToRgba(color, 0.9); ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(mission.beaconX, mission.beaconY, mission.beaconRadius * pulse, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = hexToRgba(color, 0.16); ctx.beginPath(); ctx.arc(mission.beaconX, mission.beaconY, mission.beaconRadius * 0.72, 0, Math.PI * 2); ctx.fill();
+    ctx.translate(mission.beaconX, mission.beaconY); ctx.rotate(worldClock * 0.38);
+    ctx.strokeStyle = color; ctx.lineWidth = 2.2; polygon(ctx, 0, 0, 22, 4, Math.PI / 4); ctx.stroke();
+    ctx.fillStyle = '#efffff'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = color; ctx.font = '800 9px ui-monospace,monospace'; ctx.textAlign = 'center';
+    ctx.fillText('DEFEND RELAY', mission.beaconX, mission.beaconY + mission.beaconRadius + 19);
+  }
+
+
+
   function beginNextStage() {
     if (game.wave >= getCampaignStageCount()) {
       endRun(true);
@@ -1710,6 +1926,7 @@
     game.spawnTimer = 0.9;
     game.waveTimer = Rules.stageDuration(game.wave);
     game.waveMode = 'assault';
+    beginStageMission();
     showToast(`${getPlanetConfig().name} · STAGE ${String(game.wave).padStart(2, '0')} / ${getCampaignStageCount()} · PRESSURE RISING`);
     updateHUD(true);
   }
@@ -1724,11 +1941,7 @@
         spawnEnemy();
         game.spawnTimer = Rules.spawnInterval(game.wave, getPlanetConfig().spawnRate) * rand(0.76, 1.28);
       }
-      if (game.waveTimer <= 0) {
-        game.waveTimer = 0;
-        game.waveMode = 'clearing';
-        showToast('SPAWN GATE SEALED · CLEAR THE FIELD');
-      }
+      if (game.waveTimer <= 0) sealStageGate();
     } else if (game.waveMode === 'clearing') {
       if (game.enemies.every(e => e.dead)) {
         const encounter = Rules.bossEncounterForStage(game.wave, getCampaignStageCount());
@@ -2287,13 +2500,14 @@
       else if (boss.kind === 'gravity' && boss.phase >= 2) { boss.attack={type:'gravity',state:'tell',timer:0.85}; boss.attackTimer=3.0; }
       else if (boss.kind === 'hydra') { boss.attack={type:'hydra',state:'tell',timer:0.82,bursts:0}; boss.attackTimer=2.6; }
       else if (boss.kind === 'cartographer') { const tx=p.x+(p.vx||0)*0.65,ty=p.y+(p.vy||0)*0.65; boss.attack={type:'cartograph',state:'tell',timer:0.96,angle:angleTo(boss,{x:tx,y:ty})}; boss.attackTimer=2.3; }
+      else if (boss.planetId) { const profile=Rules.planetBossAttackProfile(boss.planetId,'major',boss.phase); boss.attack={type:'planetary',state:'tell',timer:profile.warning,angle:angleTo(boss,p)}; boss.attackTimer=profile.cooldown; }
       else if (boss.phase===1) { boss.attack={type:'radial',state:'tell',timer:0.86}; boss.attackTimer=2.15; }
       else if (boss.phase===2) { boss.attack={type:'beam',state:'tell',timer:0.95,angle:angleTo(boss,p)}; boss.attackTimer=1.9; }
       else { boss.attack={type:'lattice',state:'tell',timer:0.9,angle:angleTo(boss,p)+Math.PI/4}; boss.attackTimer=1.55; }
     }
     if (boss.attack) {
       const a=boss.attack; a.timer-=dt;
-      if(a.type==='charge' && a.state==='tell' && a.timer<=0){a.state='active';a.timer=0.48;boss.chargeVX=Math.cos(a.angle)*780;boss.chargeVY=Math.sin(a.angle)*780;sound('boss');}
+      if(a.type==='planetary' && a.state==='tell' && a.timer<=0){const profile=Rules.planetBossAttackProfile(boss.planetId,'major',boss.phase);for(let i=0;i<profile.count;i++){const angle=a.angle+(i-(profile.count-1)/2)*profile.spread;addEnemyBullet({x:boss.x,y:boss.y,vx:Math.cos(angle)*profile.speed,vy:Math.sin(angle)*profile.speed,damage:profile.damage,radius:profile.radius,life:profile.life,color:profile.color,shape:profile.shape,chillStacks:profile.chillStacks,chillDuration:profile.chillDuration,rootDuration:profile.rootDuration});}boss.attack=null;sound('boss');} else if(a.type==='charge' && a.state==='tell' && a.timer<=0){a.state='active';a.timer=0.48;boss.chargeVX=Math.cos(a.angle)*780;boss.chargeVY=Math.sin(a.angle)*780;sound('boss');}
       else if(a.type==='charge' && a.state==='active'){
         boss.x=clamp(boss.x+boss.chargeVX*dt,boss.radius,W-boss.radius);boss.y=clamp(boss.y+boss.chargeVY*dt,boss.radius,H-boss.radius);
         if(a.timer<=0||boss.x===boss.radius||boss.x===W-boss.radius||boss.y===boss.radius||boss.y===H-boss.radius){addBurst(boss.x,boss.y,boss.color,26,230);boss.attack=null;}
@@ -2308,7 +2522,7 @@
       else if((a.type==='beam'||a.type==='lattice')&&a.state==='tell'&&a.timer<=0){a.state='active';a.timer=a.type==='lattice'?1.3:1.05;boss.beamHitTimer=0;sound('boss');}
       else if((a.type==='beam'||a.type==='lattice')&&a.state==='active'){a.angle+=dt*(a.type==='lattice'?0.92:0.72);boss.beamAngle=a.angle;boss.beamHitTimer-=dt;const hit=playerNearBeam(p,boss,a.angle,820,a.type==='lattice'?30:43)||(a.type==='lattice'&&playerNearBeam(p,boss,a.angle+Math.PI/2,820,30));if(boss.beamHitTimer<=0&&hit){hitPlayer(a.type==='lattice'?16:18,boss.x,boss.y);boss.beamHitTimer=a.type==='lattice'?0.42:0.46;}if(a.timer<=0)boss.attack=null;}
     }
-    if(boss.pulseTimer<=0&&boss.phase>=2&&!boss.attack&&boss.kind!=='gravity'){boss.pulseTimer=boss.phase===3?2.05:2.65;const angle=angleTo(boss,p),spread=boss.phase===3?2:1;for(let i=-spread;i<=spread;i++){const a=angle+i*(boss.phase===3?0.16:0.19);addEnemyBullet({x:boss.x,y:boss.y,vx:Math.cos(a)*(boss.phase===3?305:275),vy:Math.sin(a)*(boss.phase===3?305:275),damage:16,radius:5,life:3.5,color:boss.color||'#c18cff'});}}
+    if(boss.pulseTimer<=0&&boss.phase>=2&&!boss.attack&&boss.kind!=='gravity'&&!boss.planetId){boss.pulseTimer=boss.phase===3?2.05:2.65;const angle=angleTo(boss,p),spread=boss.phase===3?2:1;for(let i=-spread;i<=spread;i++){const a=angle+i*(boss.phase===3?0.16:0.19);addEnemyBullet({x:boss.x,y:boss.y,vx:Math.cos(a)*(boss.phase===3?305:275),vy:Math.sin(a)*(boss.phase===3?305:275),damage:16,radius:5,life:3.5,color:boss.color||'#c18cff'});}}
     if (boss.contactTimer <= 0 && Rules.segmentCircleHit(
       p.previousX - boss.previousX, p.previousY - boss.previousY,
       p.x - boss.x, p.y - boss.y, 0, 0, p.radius + boss.radius + 2
@@ -2338,9 +2552,12 @@
     else if(herald.kind==='splitter'){const tx=W*0.5+Math.sin(worldClock*1.18+(herald.moveOffset||0))*Math.min(W*0.29,290);const ty=Math.max(104,H*0.2+Math.sin(worldClock*1.42+(herald.moveOffset||0)*0.6)*Math.min(H*0.1,62));herald.x+=(tx-herald.x)*Math.min(1,dt*2.15);herald.y+=(ty-herald.y)*Math.min(1,dt*1.85);}
     else if(herald.kind==='lancer'){herald.chargeTimer=Math.max(0,(herald.chargeTimer||0)-dt);if(!herald.attack&&herald.chargeTimer<=0){const tx=p.x+(p.vx||0)*0.4,ty=p.y+(p.vy||0)*0.4;herald.attack={type:'charge',state:'tell',timer:0.78,angle:angleTo(herald,{x:tx,y:ty})};herald.chargeTimer=2.9;}if(herald.attack?.type==='charge'){const a=herald.attack;a.timer-=dt;if(a.state==='tell'&&a.timer<=0){a.state='active';a.timer=0.34;herald.dashVX=Math.cos(a.angle)*700;herald.dashVY=Math.sin(a.angle)*700;sound('boss');}else if(a.state==='active'){herald.x=clamp(herald.x+herald.dashVX*dt,herald.radius,W-herald.radius);herald.y=clamp(herald.y+herald.dashVY*dt,herald.radius,H-herald.radius);if(Math.hypot(p.x-herald.x,p.y-herald.y)<herald.radius+p.radius+4)hitPlayer(18,herald.x,herald.y);if(a.timer<=0){fireLancerCrossBurst({x:herald.x,y:herald.y});herald.attack=null;}}}else{const dx=p.x-herald.x,dy=p.y-herald.y,d=Math.max(1,Math.hypot(dx,dy));if(d>215){herald.x+=dx/d*82*dt;herald.y+=dy/d*82*dt;}const lateral=Math.sin(worldClock*1.45+(herald.moveOffset||0))*34*dt;herald.x+=-dy/d*lateral;herald.y+=dx/d*lateral;}}
     else{const tx=W*0.5+Math.sin(worldClock*(herald.phase===1?0.92:1.28)+(herald.moveOffset||0))*Math.min(W*0.3,310);const ty=Math.max(104,H*0.21+Math.sin(worldClock*1.38+(herald.moveOffset||0)*0.68)*Math.min(H*0.11,68));herald.x+=(tx-herald.x)*Math.min(1,dt*2.25);herald.y+=(ty-herald.y)*Math.min(1,dt*1.9);}
-    herald.attackTimer-=dt;if(herald.kind!=='lancer'&&!herald.attack&&herald.attackTimer<=0){const shard=herald.phase===2&&herald.attackCycle%2===1;herald.attack={type:herald.kind==='prism'?'prism':(herald.kind==='stalker'?'stalker':(shard?'shards':'fan')),state:'tell',timer:herald.kind==='stalker'?0.5:(herald.kind==='prism'?0.76:(shard?0.82:0.64)),angle:angleTo(herald,p)};herald.attackCycle++;herald.attackTimer=herald.kind==='stalker'?1.35:(herald.phase===1?2.0:1.62);}
+    herald.attackTimer-=dt;if(herald.kind!=='lancer'&&!herald.attack&&herald.attackTimer<=0){
+      if(herald.planetId){const profile=Rules.planetBossAttackProfile(herald.planetId,'midboss',herald.phase);herald.attack={type:'planetary',state:'tell',timer:profile.warning,angle:angleTo(herald,p)};herald.attackTimer=profile.cooldown;}
+      else{const shard=herald.phase===2&&herald.attackCycle%2===1;herald.attack={type:herald.kind==='prism'?'prism':(herald.kind==='stalker'?'stalker':(shard?'shards':'fan')),state:'tell',timer:herald.kind==='stalker'?0.5:(herald.kind==='prism'?0.76:(shard?0.82:0.64)),angle:angleTo(herald,p)};herald.attackCycle++;herald.attackTimer=herald.kind==='stalker'?1.35:(herald.phase===1?2.0:1.62);}
+    }
     if(herald.attack&&herald.kind!=='lancer'){const a=herald.attack;a.timer-=dt;if(a.state==='tell'&&a.timer<=0){
-      if(a.type==='fan'){const count=herald.phase===1?3:5;for(let i=0;i<count;i++){const angle=a.angle+(i-(count-1)/2)*0.18,speed=herald.phase===1?220:260;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,damage:12,radius:5,life:3.4,color:'#c5a4ff'});}}
+      if(a.type==='planetary'){const profile=Rules.planetBossAttackProfile(herald.planetId,'midboss',herald.phase);for(let i=0;i<profile.count;i++){const angle=a.angle+(i-(profile.count-1)/2)*profile.spread;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*profile.speed,vy:Math.sin(angle)*profile.speed,damage:profile.damage,radius:profile.radius,life:profile.life,color:profile.color,shape:profile.shape,chillStacks:profile.chillStacks,chillDuration:profile.chillDuration,rootDuration:profile.rootDuration});}} else if(a.type==='fan'){const count=herald.phase===1?3:5;for(let i=0;i<count;i++){const angle=a.angle+(i-(count-1)/2)*0.18,speed=herald.phase===1?220:260;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,damage:12,radius:5,life:3.4,color:'#c5a4ff'});}}
       else if(a.type==='stalker'){for(let i=-1;i<=1;i++){const angle=a.angle+i*0.11;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*300,vy:Math.sin(angle)*300,damage:13,radius:4.5,life:3,color:'#df92ff'});}}
       else if(a.type==='prism'){for(let i=0;i<9;i++){const angle=i*Math.PI*2/9+worldClock*0.18;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*220,vy:Math.sin(angle)*220,damage:12,radius:5,life:3.3,color:'#81eaff'});}}
       else{for(let i=0;i<12;i++){const angle=i/12*Math.PI*2+worldClock*0.22;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*195,vy:Math.sin(angle)*195,damage:11,radius:5,life:3.8,color:'#9e8aff'});}}herald.attack=null;sound('boss');}}
@@ -2357,10 +2574,10 @@
     const tint=herald.color||(herald.phase===1?'#a995ff':'#e1a4ff');glowCircle(herald.x,herald.y,herald.kind==='lancer'?104:92,hexToRgba(tint,0.34),0.22);
     ctx.save();ctx.translate(herald.x,herald.y);ctx.rotate(herald.spin*(herald.kind==='stalker'?0.8:0.5));
     ctx.strokeStyle='rgba(202,177,255,.62)';ctx.lineWidth=2;ctx.setLineDash([7,8]);ctx.beginPath();ctx.arc(0,0,54+Math.sin(worldClock*3)*3,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle=herald.hurtFlash>0?'#ffffff':(herald.kind==='lancer'?'#315b84':(herald.kind==='prism'?'#315d75':'#55428e'));ctx.strokeStyle=tint;ctx.lineWidth=2.6;const sides=herald.kind==='prism'?9:(herald.kind==='splitter'?8:6);polygon(ctx,0,0,38,sides,Math.PI/6);ctx.fill();ctx.stroke();ctx.fillStyle=tint;polygon(ctx,0,0,23,4,Math.PI/4);ctx.fill();
+    ctx.fillStyle=herald.hurtFlash>0?'#ffffff':(herald.kind==='lancer'?'#315b84':(herald.kind==='prism'?'#315d75':'#55428e'));ctx.strokeStyle=tint;ctx.lineWidth=2.6;const sides=herald.kind==='prism'?9:(herald.kind==='splitter'?8:(herald.kind==='calderaWarden'?5:(herald.kind==='auroraSentinel'?8:(herald.kind==='rootboundStalker'?7:6))));polygon(ctx,0,0,38,sides,Math.PI/6);ctx.fill();ctx.stroke();ctx.fillStyle=tint;polygon(ctx,0,0,23,4,Math.PI/4);ctx.fill();
     ctx.fillStyle='#f4eaff';ctx.shadowColor=tint;ctx.shadowBlur=20;ctx.beginPath();ctx.arc(0,0,7+Math.sin(worldClock*4)*1.2,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
-    const orbitCount=herald.kind==='prism'?6:3;for(let i=0;i<orbitCount;i++){const a=worldClock*0.8+i/orbitCount*Math.PI*2;ctx.fillStyle=tint;polygon(ctx,Math.cos(a)*54,Math.sin(a)*54,8,4,a);ctx.fill();}ctx.restore();
-    if(herald.attack?.state==='tell'){const a=herald.attack.angle;ctx.save();ctx.translate(herald.x,herald.y);ctx.rotate(a);ctx.strokeStyle='rgba(206,179,255,.68)';ctx.fillStyle='rgba(171,143,255,.08)';ctx.lineWidth=2;ctx.setLineDash([8,7]);ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(470,-95);ctx.lineTo(470,95);ctx.lineTo(0,18);ctx.closePath();ctx.fill();ctx.stroke();ctx.setLineDash([]);ctx.restore();ctx.fillStyle='#e4d7ff';ctx.font='800 9px ui-monospace,monospace';ctx.textAlign='center';const label=herald.attack.type==='charge'?'LANCER PRIME // CHARGE LOCK':(herald.attack.type==='prism'?'PRISM FAN ALIGNMENT':(herald.attack.type==='stalker'?'ECHO STALKER // TRACKING':(herald.attack.type==='shards'?'SHARD BURST CHARGING':'SHARD FAN LOCK')));ctx.fillText(label,herald.x,herald.y+76);}
+    const orbitCount=herald.kind==='prism'?6:(herald.kind==='calderaWarden'?5:(herald.kind==='auroraSentinel'?4:(herald.kind==='rootboundStalker'?7:3)));for(let i=0;i<orbitCount;i++){const a=worldClock*0.8+i/orbitCount*Math.PI*2;ctx.fillStyle=tint;polygon(ctx,Math.cos(a)*54,Math.sin(a)*54,8,4,a);ctx.fill();}ctx.restore();
+    if(herald.attack?.state==='tell'){const a=herald.attack.angle;ctx.save();ctx.translate(herald.x,herald.y);ctx.rotate(a);ctx.strokeStyle='rgba(206,179,255,.68)';ctx.fillStyle='rgba(171,143,255,.08)';ctx.lineWidth=2;ctx.setLineDash([8,7]);ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(470,-95);ctx.lineTo(470,95);ctx.lineTo(0,18);ctx.closePath();ctx.fill();ctx.stroke();ctx.setLineDash([]);ctx.restore();ctx.fillStyle='#e4d7ff';ctx.font='800 9px ui-monospace,monospace';ctx.textAlign='center';const label=herald.attack.type==='planetary'?'PLANETARY BOSS // FOLLOW THE FAN':(herald.attack.type==='charge'?'LANCER PRIME // CHARGE LOCK':(herald.attack.type==='prism'?'PRISM FAN ALIGNMENT':(herald.attack.type==='stalker'?'ECHO STALKER // TRACKING':(herald.attack.type==='shards'?'SHARD BURST CHARGING':'SHARD FAN LOCK'))));ctx.fillText(label,herald.x,herald.y+76);}
   }
 
   function playerNearBeam(player, boss, angle, length, width) {
@@ -2500,7 +2717,68 @@
     game.enemyBullets = game.enemyBullets.filter(b => b.life > 0 && b.x > -80 && b.x < W + 80 && b.y > -80 && b.y < H + 80);
   }
 
+  function createWeatherPoint(radius, minimumDistance = 118) {
+    const p = game.player;
+    let x = clamp(p.x + rand(-230, 230), radius + 22, W - radius - 22);
+    let y = clamp(p.y + rand(-180, 180), radius + 22, H - radius - 22);
+    const dx = x - p.x, dy = y - p.y;
+    if (Math.hypot(dx, dy) < minimumDistance) {
+      const angle = Math.atan2(dy, dx) || rand(-Math.PI, Math.PI);
+      x = clamp(p.x + Math.cos(angle) * minimumDistance, radius + 22, W - radius - 22);
+      y = clamp(p.y + Math.sin(angle) * minimumDistance, radius + 22, H - radius - 22);
+    }
+    return { x, y };
+  }
+
+  function startPlanetaryWeather(profile) {
+    if (profile.type === 'ashfall') {
+      const impacts = [];
+      for (let i = 0; i < profile.count; i++) {
+        const point = createWeatherPoint(profile.radius, 124);
+        impacts.push({
+          ...point, state: 'warning', tell: profile.warning + i * profile.stagger,
+          pool: 0, tickTimer: 0, hitTargets: []
+        });
+      }
+      game.weather = {
+        type: 'ashfall', profile, impacts,
+        life: profile.warning + (profile.count - 1) * profile.stagger + profile.poolDuration + 0.3
+      };
+      showToast('ASHFALL FORMING · LEAVE THE MARKED ZONES');
+      sound('storm');
+      return true;
+    }
+
+    if (profile.type === 'frostfront' || profile.type === 'sporecloud') {
+      const zones = [];
+      for (let i = 0; i < profile.count; i++) {
+        const point = createWeatherPoint(profile.radius, 112);
+        const angle = rand(0, Math.PI * 2);
+        const speed = rand(profile.driftSpeed * 0.58, profile.driftSpeed);
+        zones.push({
+          ...point,
+          vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+          state: 'warning', tell: profile.warning + i * 0.38,
+          life: profile.duration, touchCooldown: 0, contactTimer: 0,
+          rootCooldown: 0
+        });
+      }
+      game.weather = {
+        type: profile.type, profile, zones,
+        life: profile.warning + (profile.count - 1) * 0.38 + profile.duration + 0.3
+      };
+      showToast(profile.type === 'frostfront'
+        ? 'CRYO FRONT APPROACHING · KEEP MOVING'
+        : 'SPORE CLOUDS GATHERING · DO NOT LINGER');
+      sound(profile.type === 'frostfront' ? 'storm' : 'gravity');
+      return true;
+    }
+    return false;
+  }
+
   function startWeatherEvent() {
+    const profile = Rules.planetaryWeatherProfile(game.planetId);
+    if (startPlanetaryWeather(profile)) return;
     const weatherRoll = Math.random();
     if (weatherRoll < 0.5) {
       const strikes = [];
@@ -2533,8 +2811,100 @@
     }
   }
 
+  function updateAshfallWeather(weather, dt) {
+    const profile = weather.profile;
+    const p = game.player;
+    for (const impact of weather.impacts) {
+      if (impact.state === 'warning') {
+        impact.tell -= dt;
+        if (impact.tell <= 0) {
+          impact.state = 'active';
+          impact.pool = profile.poolDuration;
+          impact.tickTimer = profile.poolTickInterval;
+          addBurst(impact.x, impact.y, '#ff9a54', 18, 190);
+          game.rings.push({
+            x: impact.x, y: impact.y, radius: 8, maxRadius: profile.radius,
+            life: 0.34, maxLife: 0.34, color: '#ffaf65'
+          });
+          if (Math.hypot(p.x - impact.x, p.y - impact.y) <= profile.radius + p.radius) {
+            const canIgnite = p.invuln <= 0;
+            hitPlayer(profile.impactDamage, impact.x, impact.y);
+            if (canIgnite && game.phase === 'playing') ignitePlayer(profile.burnDamage, profile.burnDuration);
+          }
+          for (const enemy of game.enemies) {
+            if (!enemy.dead && Math.hypot(enemy.x - impact.x, enemy.y - impact.y) <= profile.radius + enemy.radius) {
+              damageEnemy(enemy, profile.enemyDamage);
+            }
+          }
+        }
+      } else if (impact.state === 'active') {
+        impact.pool -= dt;
+        impact.tickTimer -= dt;
+        if (impact.tickTimer <= 0) {
+          impact.tickTimer = profile.poolTickInterval;
+          if (Math.hypot(p.x - impact.x, p.y - impact.y) <= profile.radius + p.radius && p.fireHazardCooldown <= 0) {
+            hitPlayer(profile.poolTickDamage, impact.x, impact.y);
+            p.fireHazardCooldown = 0.58;
+          }
+        }
+        if (impact.pool <= 0) impact.state = 'done';
+      }
+    }
+  }
+
+  function updateDriftingWeatherZones(weather, dt) {
+    const profile = weather.profile;
+    const p = game.player;
+    const boundX = Math.max(profile.radius + 26, W - profile.radius - 26);
+    const boundY = Math.max(profile.radius + 26, H - profile.radius - 26);
+    for (const zone of weather.zones) {
+      if (zone.state === 'warning') {
+        zone.tell -= dt;
+        if (zone.tell <= 0) {
+          zone.state = 'active';
+          addBurst(zone.x, zone.y, weather.type === 'frostfront' ? '#a9efff' : '#a9ee89', 10, 105);
+        }
+        continue;
+      }
+      if (zone.state !== 'active') continue;
+      zone.life -= dt;
+      zone.x += zone.vx * dt;
+      zone.y += zone.vy * dt;
+      if (zone.x < profile.radius + 26 || zone.x > boundX) {
+        zone.vx *= -1;
+        zone.x = clamp(zone.x, profile.radius + 26, boundX);
+      }
+      if (zone.y < profile.radius + 26 || zone.y > boundY) {
+        zone.vy *= -1;
+        zone.y = clamp(zone.y, profile.radius + 26, boundY);
+      }
+
+      const inside = Math.hypot(p.x - zone.x, p.y - zone.y) <= profile.radius + p.radius;
+      if (weather.type === 'frostfront') {
+        zone.touchCooldown = Math.max(0, zone.touchCooldown - dt);
+        if (inside && zone.touchCooldown <= 0) {
+          applyPlayerChill(profile.chillStacks, profile.chillDuration);
+          zone.touchCooldown = profile.touchCooldown;
+        }
+      } else {
+        zone.rootCooldown = Math.max(0, zone.rootCooldown - dt);
+        if (inside) {
+          zone.contactTimer += dt;
+          if (zone.contactTimer >= profile.rootDelay && zone.rootCooldown <= 0) {
+            applyPlayerRoot(profile.rootDuration);
+            zone.rootCooldown = profile.rootCooldown;
+            zone.contactTimer = 0;
+          }
+        } else {
+          zone.contactTimer = 0;
+        }
+      }
+      if (zone.life <= 0) zone.state = 'done';
+    }
+  }
+
   function updateWeather(dt) {
-    if (game.wave < 2 || game.wave >= 5 || game.waveMode !== 'assault') {
+    if (!Rules.weatherEventEnabled(game.wave, game.waveMode)) {
       game.weather = null;
       return;
     }
@@ -2547,7 +2917,11 @@
     }
     const weather = game.weather;
     weather.life -= dt;
-    if (weather.type === 'ion') {
+    if (weather.type === 'ashfall') {
+      updateAshfallWeather(weather, dt);
+    } else if (weather.type === 'frostfront' || weather.type === 'sporecloud') {
+      updateDriftingWeatherZones(weather, dt);
+    } else if (weather.type === 'ion') {
       for (const strike of weather.strikes) {
         if (strike.state === 'waiting') {
           strike.delay -= dt;
@@ -2647,9 +3021,15 @@
         }
       }
     }
-    if (weather.life <= 0 || (weather.type === 'ion' && weather.strikes.every(strike => strike.state === 'done')) || (weather.type === 'bloom' && weather.state === 'expand' && weather.radius > weather.maxRadius)) {
+    const planetaryZonesDone = (weather.type === 'ashfall' && weather.impacts.every(impact => impact.state === 'done')) ||
+      ((weather.type === 'frostfront' || weather.type === 'sporecloud') && weather.zones.every(zone => zone.state === 'done'));
+    if (weather.life <= 0 || planetaryZonesDone ||
+        (weather.type === 'ion' && weather.strikes.every(strike => strike.state === 'done')) ||
+        (weather.type === 'bloom' && weather.state === 'expand' && weather.radius > weather.maxRadius)) {
+      const profile = Rules.planetaryWeatherProfile(game.planetId);
+      const campaignDelay = Math.min(7, Math.max(0, game.wave - 4) * 0.28);
       game.weather = null;
-      game.weatherCooldown = rand(11, 16);
+      game.weatherCooldown = rand(profile.cooldownMin || 11, profile.cooldownMax || 16) + campaignDelay;
     }
   }
 
@@ -2710,6 +3090,72 @@
       ctx.shadowBlur = 0; ctx.fillStyle = '#caffea'; ctx.font = '800 10px ui-monospace,monospace'; ctx.textAlign = 'center';
       ctx.fillText(weather.state === 'tell' ? 'RIFT BLOOM · OPENING INCOMING' : 'FOLLOW THE OPEN ARC', 0, -radius - 18);
       ctx.restore();
+    } else if (weather.type === 'ashfall') {
+      for (let i = 0; i < Math.min(weather.impacts.length, 3); i++) {
+        const impact = weather.impacts[i];
+        ctx.save();
+        if (impact.state === 'warning') {
+          const pulse = 0.42 + Math.sin(worldClock * 18) * 0.2;
+          ctx.fillStyle = 'rgba(255,107,54,.08)';
+          ctx.strokeStyle = pulse > 0.5 ? 'rgba(255,178,105,.8)' : 'rgba(255,145,82,.58)';
+          ctx.lineWidth = 2.2; ctx.setLineDash([7, 6]);
+          ctx.beginPath(); ctx.arc(impact.x, impact.y, 52, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#ffd0a4'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
+          ctx.fillText('ASHFALL IMPACT', impact.x, impact.y - 62);
+        } else if (impact.state === 'active') {
+          ctx.fillStyle = 'rgba(255,92,43,.18)'; ctx.strokeStyle = 'rgba(255,176,102,.88)';
+          ctx.lineWidth = 2; ctx.shadowColor = '#ff6a38'; ctx.shadowBlur = 11;
+          ctx.beginPath(); ctx.arc(impact.x, impact.y, 52, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,224,167,.62)';
+          ctx.beginPath(); ctx.arc(impact.x, impact.y, 27 + Math.sin(worldClock * 8) * 3, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    } else if (weather.type === 'frostfront') {
+      for (let i = 0; i < Math.min(weather.zones.length, 2); i++) {
+        const zone = weather.zones[i];
+        ctx.save(); ctx.translate(zone.x, zone.y);
+        if (zone.state === 'warning') {
+          ctx.strokeStyle = 'rgba(177,239,255,.8)'; ctx.fillStyle = 'rgba(122,223,255,.07)';
+          ctx.lineWidth = 2; ctx.setLineDash([7, 7]);
+          ctx.beginPath(); ctx.arc(0, 0, 68, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.setLineDash([]); ctx.fillStyle = '#d3f8ff'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
+          ctx.fillText('CRYO FRONT', 0, -80);
+        } else if (zone.state === 'active') {
+          glowCircle(0, 0, 88, 'rgba(125,225,255,ALPHA)', 0.15);
+          ctx.strokeStyle = 'rgba(174,241,255,.78)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(0, 0, 68, 42, worldClock * 0.3, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(220,251,255,.56)'; ctx.setLineDash([4, 8]);
+          ctx.beginPath(); ctx.arc(0, 0, 50, worldClock, worldClock + Math.PI * 1.5); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+      }
+    } else if (weather.type === 'sporecloud') {
+      for (let i = 0; i < Math.min(weather.zones.length, 2); i++) {
+        const zone = weather.zones[i];
+        ctx.save(); ctx.translate(zone.x, zone.y);
+        if (zone.state === 'warning') {
+          ctx.strokeStyle = 'rgba(190,255,142,.82)'; ctx.fillStyle = 'rgba(135,225,101,.08)';
+          ctx.lineWidth = 2; ctx.setLineDash([6, 7]);
+          ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.setLineDash([]); ctx.fillStyle = '#ddffc2'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
+          ctx.fillText('SPORE CLOUD', 0, -86);
+        } else if (zone.state === 'active') {
+          glowCircle(0, 0, 98, 'rgba(126,231,111,ALPHA)', 0.12);
+          ctx.fillStyle = 'rgba(145,224,120,.12)';
+          ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(196,255,155,.66)'; ctx.lineWidth = 1.8; ctx.setLineDash([5, 8]);
+          ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+          for (let mote = 0; mote < 5; mote++) {
+            const angle = worldClock * 0.45 + mote * Math.PI * 2 / 5;
+            ctx.fillStyle = 'rgba(212,255,166,.78)';
+            ctx.beginPath(); ctx.arc(Math.cos(angle) * (32 + mote * 5), Math.sin(angle) * (28 + mote * 4), 3, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
     }
   }
 
@@ -2774,7 +3220,16 @@
       if (pickup.y < minPickupY) { pickup.y = minPickupY; pickup.vy = Math.max(0, pickup.vy); }
       else if (pickup.y > maxPickupY) { pickup.y = maxPickupY; pickup.vy = Math.min(0, pickup.vy); }
       if (d < p.radius + pickup.radius + 4) {
-        if (pickup.type === 'xp') {
+        if (pickup.type === 'data') {
+          const mission = game.mission;
+          if (mission?.active && mission.type === 'salvage') {
+            mission.progress = Math.min(mission.target, mission.progress + 1);
+            game.score += 20;
+            floatText(p.x, p.y - 20, 'DATA RECOVERED', '#e5b9ff', 9);
+            addBurst(p.x, p.y, '#cda8ff', 9, 90);
+            if (mission.progress >= mission.target) secureMissionObjective();
+          }
+        } else if (pickup.type === 'xp') {
           gainXP(pickup.amount);
           floatText(p.x, p.y - 20, `+${pickup.amount} RELIC`, '#8ef7ff', 9);
         } else if (pickup.type === 'repair') {
@@ -2911,6 +3366,8 @@
     if (game.phase !== 'playing') return;
     updateEnemies(dt);
     if (game.phase !== 'playing') return;
+    updateStageMission(dt);
+    if (game.phase !== 'playing') return;
     updateHerald(dt);
     if (game.phase !== 'playing') return;
     updateBoss(dt);
@@ -2935,6 +3392,19 @@
     const p = game.player;
     if (!p) return;
     $('worldHudName').textContent = getPlanetConfig().name;
+    const missionHud = $('missionHud');
+    const mission = game.mission;
+    if (!mission) {
+      missionHud.style.display = 'none';
+      missionHud.textContent = '';
+    } else {
+      missionHud.style.display = 'block';
+      if (mission.resolved) missionHud.textContent = mission.success ? 'MISSION OBJECTIVE · SECURED' : 'MISSION OBJECTIVE · FAILED';
+      else if (mission.type === 'survival') missionHud.textContent = 'MISSION OBJECTIVE · SURVIVE THE RIFT';
+      else if (mission.type === 'elimination') missionHud.textContent = `MISSION OBJECTIVE · ELIMINATE ${mission.progress} / ${mission.target}`;
+      else if (mission.type === 'salvage') missionHud.textContent = `MISSION OBJECTIVE · RECOVER DATA ${mission.progress} / ${mission.target}`;
+      else missionHud.textContent = `MISSION OBJECTIVE · HOLD ${Math.ceil(Math.max(0, mission.targetSeconds - mission.progress))}s · RELAY ${Math.ceil(mission.beaconHealth)}%`;
+    }
     $('waveText').textContent = `${String(game.wave).padStart(2, '0')} / ${getCampaignStageCount()}`;
     $('scoreText').textContent = formatScore(game.score);
     $('bestText').textContent = formatScore(game.best);
@@ -3485,20 +3955,42 @@
     ctx.beginPath(); ctx.arc(0, 0, 72 + Math.sin(worldClock * 2.4) * 3, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = boss.hurtFlash > 0 ? '#fff0fb' : (boss.phase === 1 ? '#7d315f' : (boss.phase === 2 ? '#4d3a86' : '#24556e'));
     ctx.strokeStyle = phaseColor; ctx.lineWidth = 3;
-    const sides = boss.kind === 'hydra' ? 10 : (boss.kind === 'cartographer' ? 6 : 8);
+    const sides = boss.kind === 'hydra' ? 10 : (boss.kind === 'cartographer' ? 6 : (boss.kind === 'pyraxis' ? 7 : (boss.kind === 'glaciera' ? 8 : (boss.kind === 'verdant' ? 9 : 8))));
     polygon(ctx, 0, 0, 56, sides, Math.PI / 8 + Math.sin(worldClock) * 0.04); ctx.fill(); ctx.stroke();
     ctx.fillStyle = boss.phase === 1 ? '#ff9dc5' : (boss.phase === 2 ? '#d6bdff' : '#a8faff');
     polygon(ctx, 0, 0, 35, 6, -Math.PI / 6); ctx.fill();
     ctx.fillStyle = '#100e28'; ctx.beginPath(); ctx.arc(0, 0, 15 + Math.sin(worldClock * 4) * 2, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#f6eaff'; ctx.shadowColor = phaseColor; ctx.shadowBlur = 18; ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
-    const orbitCount = boss.kind === 'hydra' ? 6 : (boss.kind === 'gravity' ? 3 : 4);
+    const orbitCount = boss.kind === 'hydra' ? 6 : (boss.kind === 'gravity' ? 3 : (boss.kind === 'pyraxis' ? 5 : (boss.kind === 'glaciera' ? 4 : (boss.kind === 'verdant' ? 7 : 4))));
     for (let i = 0; i < orbitCount; i++) {
       const a = i / orbitCount * Math.PI * 2 - worldClock * (boss.kind === 'starbreaker' ? 1.1 : 0.6);
       ctx.fillStyle = baseColor; ctx.beginPath(); ctx.arc(Math.cos(a) * 77, Math.sin(a) * 77, boss.kind === 'hydra' ? 7 : 5, 0, Math.PI * 2); ctx.fill();
     }
+    if (boss.kind === 'pyraxis') {
+      ctx.strokeStyle = '#ffe1a6'; ctx.lineWidth = 2;
+      polygon(ctx, 0, -20, 23, 3, Math.PI); ctx.stroke();
+    } else if (boss.kind === 'glaciera') {
+      ctx.strokeStyle = '#e4fbff'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-28, 0); ctx.lineTo(28, 0); ctx.moveTo(0, -28); ctx.lineTo(0, 28); ctx.stroke();
+    } else if (boss.kind === 'verdant') {
+      ctx.strokeStyle = '#d9ffc0'; ctx.lineWidth = 1.6;
+      for (let leaf = 0; leaf < 4; leaf++) { ctx.save(); ctx.rotate(leaf * Math.PI / 2); ctx.beginPath(); ctx.ellipse(0, -24, 5, 13, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+    }
     ctx.restore();
 
     const attack = boss.attack;
+    if (attack?.type === 'planetary') {
+      const profile = Rules.planetBossAttackProfile(boss.planetId, 'major', boss.phase);
+      const halfAngle = profile.spread * (profile.count - 1) / 2;
+      ctx.save(); ctx.translate(boss.x, boss.y); ctx.rotate(attack.angle);
+      ctx.fillStyle = hexToRgba(profile.color, attack.state === 'tell' ? 0.11 : 0.18);
+      ctx.strokeStyle = hexToRgba(profile.color, attack.state === 'tell' ? 0.72 : 0.95);
+      ctx.lineWidth = attack.state === 'tell' ? 2 : 3;
+      ctx.setLineDash(attack.state === 'tell' ? [10, 8] : []);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 760, -halfAngle, halfAngle); ctx.closePath();
+      ctx.fill(); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+      if (attack.state === 'tell') { ctx.fillStyle = '#f4faff'; ctx.font = '800 9px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('PLANETARY BOSS // FOLLOW THE FAN', boss.x, boss.y + 108); }
+    }
     if (attack?.type === 'radial' && attack.state === 'tell') {
       ctx.save(); ctx.strokeStyle = `rgba(255,133,190,${0.35 + Math.sin(worldClock * 28) * 0.24})`; ctx.lineWidth = 2; ctx.setLineDash([7, 8]); ctx.beginPath(); ctx.arc(boss.x, boss.y, 105 + Math.sin(worldClock * 8) * 7, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
     }
@@ -3677,6 +4169,11 @@
         ctx.fillStyle = color; ctx.strokeStyle = '#eaffd8'; ctx.lineWidth = 1.1;
         ctx.beginPath(); ctx.ellipse(0, 0, bullet.radius * 1.35, bullet.radius * 0.92, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(-bullet.radius * 0.6, 0); ctx.lineTo(-bullet.radius * 1.8, -bullet.radius * 0.8); ctx.moveTo(-bullet.radius * 0.6, 0); ctx.lineTo(-bullet.radius * 1.8, bullet.radius * 0.8); ctx.stroke(); ctx.restore();
+      } else if (bullet.shape === 'magma') {
+        ctx.save(); ctx.translate(bullet.x, bullet.y); ctx.rotate(Math.atan2(bullet.vy, bullet.vx));
+        ctx.fillStyle = color; ctx.strokeStyle = '#ffe0a6'; ctx.lineWidth = 1.2;
+        polygon(ctx, 0, 0, bullet.radius * 1.8, 4, Math.PI / 4); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-bullet.radius * 1.5, 0); ctx.lineTo(-bullet.radius * 2.7, 0); ctx.stroke(); ctx.restore();
       } else if (bullet.shape === 'ice') {
         ctx.save(); ctx.translate(bullet.x, bullet.y); ctx.rotate(Math.atan2(bullet.vy, bullet.vx));
         ctx.fillStyle = color; ctx.strokeStyle = '#efffff'; ctx.lineWidth = 1.2;
@@ -3694,12 +4191,15 @@
   function drawPickups() {
     for (const pickup of game.pickups) {
       const blink = 0.8 + Math.sin(worldClock * 7 + pickup.spin) * 0.2;
-      const color = pickup.type === 'xp' ? '#8ffaff' : pickup.type === 'repair' ? '#94ffb5' : (pickup.type === 'shield' ? '#9deaff' : (pickup.type === 'pulse' ? '#aaffd7' : (pickup.type === 'ember' ? '#ff8bdf' : '#ffd28b')));
+      const color = pickup.type === 'data' ? '#d9b1ff' : (pickup.type === 'xp' ? '#8ffaff' : pickup.type === 'repair' ? '#94ffb5' : (pickup.type === 'shield' ? '#9deaff' : (pickup.type === 'pulse' ? '#aaffd7' : (pickup.type === 'ember' ? '#ff8bdf' : '#ffd28b'))));
       glowCircle(pickup.x, pickup.y, 22, hexToRgba(color, 0.55), 0.2 * blink);
       ctx.save(); ctx.translate(pickup.x, pickup.y); ctx.rotate(pickup.spin * 0.35);
       ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.fillStyle = hexToRgba(color, 0.22);
       if (pickup.type === 'xp') {
         ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(6, 0); ctx.lineTo(0, 7); ctx.lineTo(-6, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (pickup.type === 'data') {
+        polygon(ctx, 0, 0, 9, 4, Math.PI / 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff2ff'; ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, Math.PI * 2); ctx.fill();
       } else if (pickup.type === 'repair') {
         ctx.fillRect(-2.5, -7, 5, 14); ctx.fillRect(-7, -2.5, 14, 5); ctx.strokeRect(-7, -7, 14, 14);
       } else if (pickup.type === 'shield') {
@@ -3791,6 +4291,7 @@
     ctx.save();
     if (settings.shake && screenShake > 0 && !reducedMotion) ctx.translate(rand(-screenShake, screenShake), rand(-screenShake, screenShake));
     drawBackground(frameDt);
+    drawMissionBeacon();
     drawWeather();
     drawMeteors();
     for (const enemy of game.enemies) if (!enemy.dead) drawEnemy(enemy);
@@ -3900,7 +4401,7 @@
       const rect = zone.getBoundingClientRect();
       const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
       let dx = event.clientX - cx, dy = event.clientY - cy;
-      const max = 42; const len = Math.hypot(dx, dy);
+      const max = Math.max(16, (rect.width - knob.offsetWidth) / 2 - 3); const len = Math.hypot(dx, dy);
       if (len > max) { dx = dx / len * max; dy = dy / len * max; }
       input.touchMove.x = dx / max; input.touchMove.y = dy / max;
       knob.style.transform = `translate(${dx}px,${dy}px)`;
@@ -3944,6 +4445,8 @@
     $('pauseButton').addEventListener('click', pauseRun);
     document.addEventListener('visibilitychange', () => { if (document.hidden && game.phase === 'playing') pauseRun(); });
     window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', resize, { passive: true });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', resize, { passive: true });
     bindTouchControls();
   }
 

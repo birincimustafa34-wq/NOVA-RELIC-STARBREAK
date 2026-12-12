@@ -1,5 +1,49 @@
 # Changelog
 
+## 2.0.8 — Release Polish, Mobile Controls and Runtime Efficiency
+
+- Replaced repeated enemy-array filters and the separate rank-count scan in spawn selection with one testable active-roster pass; all spawn caps and rank behavior are preserved.
+- Added dynamic viewport handling and orientation/visual-viewport resize refreshes for mobile browser chrome changes.
+- Resized the touch joystick travel from its actual rendered dimensions and added tighter control layouts for narrow and short screens.
+- Removed the viewport zoom restriction and added accessible names/roles for the canvas, pause action and touch controls.
+- Preserved existing combat, campaign, enemy, projectile and particle budgets; no ads, Y8 SDK, telemetry, account or remote runtime assets added.
+- Automated checks do not replace physical-device playtesting or FPS benchmarking; neither was performed for this release.
+
+## 2.0.7 — Relic Builds, Pilot Archive and Replay Records
+
+- Added descriptive relic-build profiles for weapon, defense, mobility and salvage focus, including named upgrade combinations. Build labels summarize the chosen upgrades and add no hidden stat bonuses.
+- Added a persistent Pilot Archive with lifetime totals, per-world best score and stage, boss defeats, mission outcomes, five recent runs and their relic builds.
+- Added milestone commendations for campaign clears, world tours, boss encounters, mission contracts and run history. Commendations are cosmetic records only and never increase combat power.
+- Added versioned, validated local progression storage with bounded values and a five-entry run history. Storage failures or blocked browser storage leave the current run playable.
+- Added build reports to victory/defeat screens and a Pilot Archive entry on the title screen.
+- All progression stays in browser localStorage; no account, telemetry, server sync or runtime network calls were introduced.
+
+## 2.0.6 — Mission Varieties, Objectives and Campaign
+
+- Added deterministic stage mission contracts: survival, hostile elimination, data recovery and relay defense.
+- Elimination objectives track defeated hostiles; salvage objectives drop a bounded number of guaranteed data caches; defense objectives track relay integrity and time spent inside the control zone.
+- Added HUD progress, relay visuals and data-cache visuals. Successful objectives grant a stage-scaled bonus.
+- Failed or unfinished objectives cannot stall a campaign: the assault gate closes at the normal stage timer and remaining enemies are cleared as before.
+- Existing boss stages, reward flow, planetary boss rosters and campaign lengths remain unchanged.
+
+
+## 2.0.5 — Planetary Bosses and Mid-Boss Encounters
+
+- Added the Caldera Warden and Caldera Emperor to Pyraxis, with warned magma fan volleys that scale from three to seven shards across phases.
+- Added Aurora Sentinel Prime and the Permafrost Regent to Glaciera; their icicle volleys apply one Chill stack on direct hit.
+- Added Rootbound Stalker and Verdant Colossus to Verdant-9; their spore volleys apply a brief Root on direct hit.
+- Added bounded attack profiles, planet-specific silhouettes and visible fan telegraphs. Existing enemy projectile caps remain in force.
+- Preserved Nova Prime's five mid-bosses, five sector bosses, boss reward flow and all campaign stage schedules.
+
+
+## 2.0.4 — Planetary Weather and Environmental Hazards
+
+- Added planet-specific environmental weather for Pyraxis, Glaciera and Verdant-9; Nova Prime retains its existing anomaly rotation.
+- Pyraxis Ashfall marks three staggered impact sites before damaging nearby units and leaving short-lived ember pools.
+- Glaciera Cryo Front zones drift slowly and apply one Chill stack on contact with a cooldown.
+- Verdant-9 Spore Clouds drift and apply a brief Root only after the pilot remains inside the cloud.
+- Weather events continue during assault stages from stage 2 onward, with a bounded stage-based cooldown increase; no event overlaps another and all new hazard counts remain capped.
+
 ## 2.0.3 — Rift Relay Tactical Support
 
 - Added the Rift Relay to Nova Prime at stage 9 without changing the other planetary rosters.

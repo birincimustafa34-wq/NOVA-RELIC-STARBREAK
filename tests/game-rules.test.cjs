@@ -127,8 +127,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 2.0.0', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.3/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.3/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.8/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.8/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -182,7 +182,7 @@ test('transient ring effects are capped to prevent unbounded visual-state growth
 
 test('Rift Siphon is limited to Sector 4 and capped at two active units', () => {
   assert.match(gameSource, /wave >= 6 && game\.spawnedThisWave % 9 === 6 && activeSiphons < 2/);
-  assert.match(gameSource, /const activeSiphons = game\.enemies\.filter\(enemy => !enemy\.dead && enemy\.type === 'siphon'\)\.length/);
+  assert.match(gameSource, /const activeSiphons = activeTypes\.siphon \|\| 0/);
 });
 
 test('a defeated Rift Siphon guarantees a Pulse Cell and collecting it restores pulse', () => {
@@ -327,6 +327,62 @@ test('adaptive canvas resolution preserves normal detail and caps oversized back
 
 test('particle budget is a strict hard cap', () => {
   assert.match(gameSource, /if \(game\.particles\.length >= 450\) return/);
+});
+
+test('active enemy roster counts live archetypes and rank classes in one safe pass', () => {
+  const roster = Rules.activeEnemyRoster([
+    { type: 'skitter', elite: true },
+    { type: 'skitter', dead: true, elite: true },
+    { type: 'phaseWraith', hero: true },
+    { type: 'relay' },
+    null,
+    { dead: false, elite: true }
+  ]);
+
+  assert.deepEqual({ ...roster.byType }, { skitter: 1, phaseWraith: 1, relay: 1 });
+  assert.equal(roster.elite, 2);
+  assert.equal(roster.hero, 1);
+  assert.equal(Object.getPrototypeOf(roster.byType), null);
+  assert.deepEqual({ ...Rules.activeEnemyRoster(null).byType }, {});
+});
+
+test('enemy spawn selection reuses the one-pass roster snapshot', () => {
+  const start = gameSource.indexOf('function spawnEnemy()');
+  const end = gameSource.indexOf('function spawnHerald()', start);
+  const spawnSource = gameSource.slice(start, end);
+
+  assert.ok(start >= 0 && end > start);
+  assert.match(spawnSource, /Rules\.activeEnemyRoster\(game\.enemies\)/);
+  assert.doesNotMatch(spawnSource, /game\.enemies\.filter\(/);
+  assert.match(spawnSource, /activeRoster\.elite, activeRoster\.hero/);
+});
+
+test('small-screen touch controls stay within responsive viewport layouts', () => {
+  assert.match(indexSource, /height:100dvh/);
+  assert.match(indexSource, /@media\(max-width:380px\)/);
+  assert.match(indexSource, /@media\(max-height:560px\) and \(max-width:760px\)/);
+  assert.doesNotMatch(indexSource, /maximum-scale=1/);
+  assert.match(gameSource, /rect\.width - knob\.offsetWidth/);
+  assert.match(gameSource, /window\.visualViewport/);
+});
+
+test('touch controls and canvas expose accessible descriptions', () => {
+  assert.match(indexSource, /id="gameCanvas" role="img" aria-label=/);
+  assert.match(indexSource, /id="touchControls" role="group" aria-label=/);
+  assert.match(indexSource, /id="joyZone" role="group" aria-label=/);
+  assert.match(indexSource, /aria-label="Phase dash"/);
+  assert.match(indexSource, /aria-label="Relic pulse"/);
+  assert.match(indexSource, /aria-label="Fire weapon"/);
+});
+
+test('release page keeps runtime scripts local and updates both cache keys', () => {
+  const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
+  assert.deepEqual(scriptSources, [
+    'game-rules.js?v=release-polish-stage10-20261213',
+    'game.js?v=release-polish-stage10-20261213'
+  ]);
+  assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.8/);
 });
 
 
@@ -656,8 +712,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.3/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.3/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.8/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.8/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1074,9 +1130,9 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 });
 
 
-test('Stage 5 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=rift-relay-stage5-20261212'));
-  assert.ok(indexSource.includes('game.js?v=rift-relay-stage5-20261212'));
+test('Stage 6 deployment uses fresh cache keys for the gameplay scripts', () => {
+  assert.ok(indexSource.includes('game-rules.js?v=release-polish-stage10-20261213'));
+  assert.ok(indexSource.includes('game.js?v=release-polish-stage10-20261213'));
 });
 
 
@@ -1225,4 +1281,399 @@ test('Rift Relay runtime caps its presence and gives the ally a readable tempora
   assert.match(gameSource, /enemy\.relayShieldTimer = Math\.max/);
   assert.match(gameSource, /RELAY LINK \/\/ BREAK LINK/);
   assert.match(gameSource, /RELAY SHIELD BROKEN/);
+});
+
+// Planetary hazard and weather expansion — Stage 6.
+test('planetary weather profiles preserve Nova Prime anomalies and add distinct world events', () => {
+  assert.equal(Rules.planetaryWeatherProfile('nova-prime').type, 'anomaly');
+  assert.equal(Rules.planetaryWeatherProfile('pyraxis').type, 'ashfall');
+  assert.equal(Rules.planetaryWeatherProfile('glaciera').type, 'frostfront');
+  assert.equal(Rules.planetaryWeatherProfile('verdant-9').type, 'sporecloud');
+  assert.equal(Rules.planetaryWeatherProfile('unknown-world').type, 'anomaly');
+});
+
+test('environmental weather is restricted to active assault stages after the introduction stage', () => {
+  assert.equal(Rules.weatherEventEnabled(1, 'assault'), false);
+  assert.equal(Rules.weatherEventEnabled(2, 'assault'), true);
+  assert.equal(Rules.weatherEventEnabled(25, 'assault'), true);
+  assert.equal(Rules.weatherEventEnabled(8, 'clearing'), false);
+  assert.equal(Rules.weatherEventEnabled(8, 'breather'), false);
+  assert.equal(Rules.weatherEventEnabled(NaN, 'assault'), false);
+});
+
+test('Pyraxis ashfall uses a small number of warned, bounded and lingering impact sites', () => {
+  const profile = Rules.planetaryWeatherProfile('pyraxis');
+  assert.equal(profile.count, 3);
+  assert.equal(profile.warning, 0.96);
+  assert.equal(profile.radius, 52);
+  assert.equal(profile.impactDamage, 16);
+  assert.equal(profile.burnDamage, 2);
+  assert.equal(profile.burnDuration, 1.25);
+  assert.equal(profile.poolDuration, 2.2);
+  assert.equal(profile.poolTickDamage, 5);
+  assert.equal(profile.cooldownMin, 12);
+  assert.equal(profile.cooldownMax, 16);
+});
+
+test('Glaciera and Verdant-9 environmental zones apply different bounded status effects', () => {
+  const frost = Rules.planetaryWeatherProfile('glaciera');
+  assert.equal(frost.count, 2);
+  assert.equal(frost.radius, 68);
+  assert.equal(frost.chillStacks, 1);
+  assert.ok(frost.chillDuration >= 1.5 && frost.chillDuration <= 2.2);
+  assert.ok(frost.driftSpeed > 0 && frost.driftSpeed <= 30);
+
+  const spores = Rules.planetaryWeatherProfile('verdant-9');
+  assert.equal(spores.count, 2);
+  assert.equal(spores.radius, 74);
+  assert.equal(spores.rootDuration, 0.65);
+  assert.ok(spores.rootDelay >= 0.4 && spores.rootDelay <= 0.6);
+  assert.ok(spores.driftSpeed > 0 && spores.driftSpeed <= 25);
+});
+
+test('Stage 6 weather events keep impact, frost and spore hazards capped and visibly telegraphed', () => {
+  assert.match(gameSource, /weather\.type === 'ashfall'/);
+  assert.match(gameSource, /weather\.type === 'frostfront'/);
+  assert.match(gameSource, /weather\.type === 'sporecloud'/);
+  assert.match(gameSource, /ASHFALL IMPACT/);
+  assert.match(gameSource, /CRYO FRONT/);
+  assert.match(gameSource, /SPORE CLOUD/);
+  assert.match(gameSource, /weather\.impacts\.length/);
+  assert.match(gameSource, /weather\.zones\.length/);
+});
+
+
+
+// Planetary bosses and mid-boss encounters — Stage 7.
+test('Pyraxis, Glaciera and Verdant-9 receive distinct mid-boss and finale profiles', () => {
+  assert.equal(Rules.planetBossProfile('nova-prime', 'midboss'), null);
+  assert.equal(Rules.planetBossProfile('unknown-world', 'major'), null);
+
+  for (const planetId of ['pyraxis', 'glaciera', 'verdant-9']) {
+    const mid = Rules.planetBossProfile(planetId, 'midboss');
+    const major = Rules.planetBossProfile(planetId, 'major');
+    assert.ok(mid && major, planetId);
+    assert.notEqual(mid.kind, major.kind, planetId);
+    assert.ok(mid.name && major.name, planetId);
+    assert.ok(mid.hp > 0 && mid.hp < 2400, planetId);
+    assert.ok(major.hp >= 2400 && major.hp <= 3000, planetId);
+    assert.ok(mid.radius >= 40 && mid.radius <= 48, planetId);
+    assert.ok(major.radius >= 54 && major.radius <= 62, planetId);
+  }
+
+  const pyraxis = Rules.planetBossProfile('pyraxis', 'major');
+  pyraxis.hp = 1;
+  assert.ok(Rules.planetBossProfile('pyraxis', 'major').hp > 1);
+});
+
+test('planet boss attacks are capped and preserve each world\'s distinct counterplay', () => {
+  const magma = Rules.planetBossAttackProfile('pyraxis', 'major', 3);
+  assert.equal(magma.shape, 'magma');
+  assert.equal(magma.count, 7);
+  assert.ok(magma.warning >= 0.75 && magma.warning <= 1.1);
+  assert.ok(magma.damage > 0 && magma.damage <= 18);
+  assert.ok(magma.speed > 150 && magma.speed <= 270);
+
+  const ice = Rules.planetBossAttackProfile('glaciera', 'major', 3);
+  assert.equal(ice.shape, 'ice');
+  assert.equal(ice.count, 5);
+  assert.equal(ice.chillStacks, 1);
+  assert.ok(ice.chillDuration >= 1.4 && ice.chillDuration <= 2.2);
+
+  const spores = Rules.planetBossAttackProfile('verdant-9', 'major', 3);
+  assert.equal(spores.shape, 'spore');
+  assert.equal(spores.count, 5);
+  assert.ok(spores.rootDuration >= 0.5 && spores.rootDuration <= 0.9);
+
+  for (const planetId of ['pyraxis', 'glaciera', 'verdant-9']) {
+    const mid = Rules.planetBossAttackProfile(planetId, 'midboss', 2);
+    assert.ok(mid.count >= 3 && mid.count <= 5, planetId);
+    assert.ok(mid.damage > 0 && mid.damage <= 12, planetId);
+    assert.ok(mid.warning >= 0.75 && mid.warning <= 1.1, planetId);
+  }
+});
+
+test('planetary mid-bosses and finale bosses use bounded, visible attack profiles in gameplay', () => {
+  assert.match(gameSource, /Rules\.planetBossProfile\(game\.planetId,\s*'midboss'\)/);
+  assert.match(gameSource, /Rules\.planetBossProfile\(game\.planetId,\s*'major'\)/);
+  assert.match(gameSource, /Rules\.planetBossAttackProfile\(herald\.planetId,\s*'midboss'/);
+  assert.match(gameSource, /Rules\.planetBossAttackProfile\(boss\.planetId,\s*'major'/);
+  assert.match(gameSource, /a\.type\s*===\s*'planetary'/);
+  assert.match(gameSource, /PLANETARY BOSS \/\/ FOLLOW THE FAN/);
+  assert.match(gameSource, /bullet\.shape === 'magma'/);
+  assert.match(gameSource, /PYRAXIS|GLACIERA|VERDANT-9/);
+});
+
+
+// Mission varieties and campaign objectives — Stage 8.
+test('stage mission profiles rotate bounded objectives across planets and leave boss stages untouched', () => {
+  const opening = Rules.stageMissionProfile(1, 'nova-prime', 25);
+  assert.equal(opening.type, 'survival');
+  assert.ok(opening.reward >= 100 && opening.reward <= 300);
+
+  for (const planetId of ['nova-prime', 'pyraxis', 'glaciera', 'verdant-9']) {
+    assert.equal(Rules.stageMissionProfile(3, planetId, 20), null);
+    assert.equal(Rules.stageMissionProfile(5, planetId, 20), null);
+    for (let stage = 2; stage <= 12; stage++) {
+      const profile = Rules.stageMissionProfile(stage, planetId, 20);
+      if (Rules.bossEncounterForStage(stage, 20)) {
+        assert.equal(profile, null, planetId + ':' + stage);
+        continue;
+      }
+      assert.ok(profile, planetId + ':' + stage);
+      assert.ok(['elimination', 'salvage', 'defense'].includes(profile.type), planetId + ':' + stage);
+      assert.ok(profile.title && profile.reward > 0, planetId + ':' + stage);
+      if (profile.type === 'elimination') assert.ok(profile.target >= 6 && profile.target <= 14);
+      if (profile.type === 'salvage') assert.ok(profile.target >= 3 && profile.target <= 5);
+      if (profile.type === 'defense') {
+        assert.ok(profile.targetSeconds >= 10 && profile.targetSeconds <= 18);
+        assert.equal(profile.beaconHp, 100);
+        assert.ok(profile.controlRadius > profile.beaconRadius);
+        assert.ok(profile.beaconDamage > 0 && profile.beaconDamage <= 5);
+      }
+    }
+  }
+});
+
+test('mission profiles return independent copies and reject invalid campaign coordinates', () => {
+  assert.equal(Rules.stageMissionProfile(0, 'nova-prime', 25), null);
+  assert.equal(Rules.stageMissionProfile(3, 'unknown-world', 25), null);
+  assert.equal(Rules.stageMissionProfile(26, 'nova-prime', 25), null);
+  const first = Rules.stageMissionProfile(2, 'nova-prime', 25);
+  const second = Rules.stageMissionProfile(2, 'nova-prime', 25);
+  assert.notEqual(first, second);
+  first.reward = -100;
+  assert.ok(second.reward > 0);
+});
+
+test('mission gameplay starts and resolves elimination, salvage and relay defense objectives', () => {
+  assert.match(gameSource, /function beginStageMission\(/);
+  assert.match(gameSource, /Rules\.stageMissionProfile\(game\.wave,\s*game\.planetId/);
+  assert.match(gameSource, /function updateStageMission\(dt\)/);
+  assert.match(gameSource, /mission\.type === 'elimination'/);
+  assert.match(gameSource, /mission\.type === 'salvage'/);
+  assert.match(gameSource, /mission\.type === 'defense'/);
+  assert.match(gameSource, /function completeStageMission\(/);
+  assert.match(gameSource, /pickup\.type === 'data'/);
+  assert.match(gameSource, /function drawMissionBeacon\(/);
+  assert.match(gameSource, /MISSION OBJECTIVE/);
+  assert.match(indexSource, /id="missionHud"/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.0\.8/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.8/);
+});
+
+
+test('Stage 8 mission helpers are top-level and the next-stage function remains intact', () => {
+  const helperIndex = gameSource.indexOf('function beginStageMission()');
+  const stageIndex = gameSource.indexOf('function beginNextStage()');
+  assert.ok(helperIndex >= 0 && stageIndex > helperIndex);
+  assert.match(gameSource, /function beginNextStage\(\) \{\s*if \(game\.wave >= getCampaignStageCount\(\)\)/);
+  assert.match(gameSource, /function startRun\([\s\S]*?beginStageMission\(\)/);
+});
+
+test('relay defense damage is globally tick-limited and salvage caches survive the stage window', () => {
+  assert.match(gameSource, /let underAttack = false/);
+  assert.match(gameSource, /mission\.beaconDamageTimer/);
+  assert.doesNotMatch(gameSource, /enemy\.missionAttackTimer/);
+  assert.match(gameSource, /'data', 1, 50\)/);
+  assert.match(gameSource, /pickup\.type === 'data'\) pickup\.life = 0/);
+});
+
+
+test('field manual explains the new mission contracts and their non-blocking failure rule', () => {
+  assert.match(gameSource, /MISSION CONTRACTS/);
+  assert.match(gameSource, /failure never blocks campaign progress/i);
+  assert.match(gameSource, /Boss stages keep their own encounters/);
+});
+
+
+// Relic builds, replayability and persistent progression — Stage 9.
+const STAGE9_PLANETS = ['nova-prime', 'pyraxis', 'glaciera', 'verdant-9'];
+
+test('relic build profiles identify focused synergies without changing upgrade ranks', () => {
+  const profile = Rules.relicBuildProfile({
+    overclock: 2,
+    chain: 1,
+    critical: 1,
+    hull: 0,
+    unknownRelic: 99
+  });
+  assert.equal(profile.name, 'ARC OVERDRIVE');
+  assert.equal(profile.focus, 'weapon');
+  assert.deepEqual(profile.upgrades.map(item => item.key), ['overclock', 'chain', 'critical']);
+  assert.match(profile.strength, /weapon/i);
+  assert.match(profile.tradeoff, /defense/i);
+  assert.equal(profile.upgrades[0].rank, 2);
+});
+
+test('an empty relic loadout is reported honestly as an unforged frame', () => {
+  const profile = Rules.relicBuildProfile({});
+  assert.equal(profile.name, 'UNFORGED FRAME');
+  assert.equal(profile.focus, 'none');
+  assert.deepEqual(profile.upgrades, []);
+  assert.match(profile.tradeoff, /no relics/i);
+});
+
+test('progression profile validation rejects future schemas and clamps malformed counters', () => {
+  const empty = Rules.emptyProgressionProfile(STAGE9_PLANETS);
+  assert.deepEqual(Rules.normalizeProgressionProfile({ version: 99 }, STAGE9_PLANETS), empty);
+
+  const normalized = Rules.normalizeProgressionProfile({
+    version: 1,
+    totals: { runs: -5, victories: 4.8, defeats: 'bad', bestScore: 999999999999, highestStage: 400 },
+    planets: {
+      'nova-prime': { runs: 3, victories: 2, bestScore: 900, bestStage: 12 },
+      'unknown-world': { runs: 800, victories: 800 }
+    },
+    recentRuns: [{ planetId: 'unknown-world', score: 999 }]
+  }, STAGE9_PLANETS);
+  assert.equal(normalized.totals.runs, 0);
+  assert.equal(normalized.totals.victories, 4);
+  assert.equal(normalized.totals.defeats, 0);
+  assert.equal(normalized.totals.bestScore, 1000000000);
+  assert.equal(normalized.totals.highestStage, 25);
+  assert.equal(normalized.planets['nova-prime'].runs, 3);
+  assert.equal(normalized.planets['unknown-world'], undefined);
+  assert.deepEqual(normalized.recentRuns, []);
+});
+
+test('completed runs update lifetime and per-planet records with a saved relic build', () => {
+  const initial = Rules.emptyProgressionProfile(STAGE9_PLANETS);
+  const updated = Rules.recordProgressionRun(initial, {
+    planetId: 'pyraxis',
+    victory: true,
+    score: 12500,
+    stage: 18,
+    kills: 44,
+    bossesDefeated: 3,
+    missionClears: 5,
+    missionFailures: 1,
+    upgrades: { overclock: 2, chain: 1 },
+    timestamp: 123456
+  }, STAGE9_PLANETS);
+
+  assert.equal(updated.totals.runs, 1);
+  assert.equal(updated.totals.victories, 1);
+  assert.equal(updated.totals.defeats, 0);
+  assert.equal(updated.totals.bestScore, 12500);
+  assert.equal(updated.totals.highestStage, 18);
+  assert.equal(updated.totals.totalKills, 44);
+  assert.equal(updated.totals.bossesDefeated, 3);
+  assert.equal(updated.totals.missionClears, 5);
+  assert.equal(updated.totals.missionFailures, 1);
+  assert.equal(updated.planets.pyraxis.runs, 1);
+  assert.equal(updated.planets.pyraxis.victories, 1);
+  assert.equal(updated.planets.pyraxis.bestScore, 12500);
+  assert.equal(updated.recentRuns[0].build.name, 'ARC OVERDRIVE');
+  assert.equal(updated.recentRuns[0].timestamp, 123456);
+});
+
+test('failed runs count toward experience but never erase existing best records', () => {
+  let profile = Rules.emptyProgressionProfile(STAGE9_PLANETS);
+  profile = Rules.recordProgressionRun(profile, {
+    planetId: 'glaciera', victory: true, score: 8000, stage: 15, kills: 70,
+    bossesDefeated: 5, missionClears: 8, missionFailures: 0, upgrades: {}
+  }, STAGE9_PLANETS);
+  profile = Rules.recordProgressionRun(profile, {
+    planetId: 'glaciera', victory: false, score: 2200, stage: 7, kills: 19,
+    bossesDefeated: 1, missionClears: 2, missionFailures: 3, upgrades: { hull: 1 }
+  }, STAGE9_PLANETS);
+
+  assert.equal(profile.totals.runs, 2);
+  assert.equal(profile.totals.victories, 1);
+  assert.equal(profile.totals.defeats, 1);
+  assert.equal(profile.totals.bestScore, 8000);
+  assert.equal(profile.planets.glaciera.bestStage, 15);
+  assert.equal(profile.planets.glaciera.totalKills, 89);
+  assert.equal(profile.planets.glaciera.bestScore, 8000);
+});
+
+test('recent run and build history remains bounded to five entries', () => {
+  let profile = Rules.emptyProgressionProfile(STAGE9_PLANETS);
+  for (let i = 1; i <= 8; i++) {
+    profile = Rules.recordProgressionRun(profile, {
+      planetId: 'nova-prime', victory: false, score: i * 100, stage: i,
+      kills: i, bossesDefeated: 0, missionClears: 0, missionFailures: 0,
+      upgrades: { overclock: i }, timestamp: i
+    }, STAGE9_PLANETS);
+  }
+  assert.equal(profile.totals.runs, 8);
+  assert.equal(profile.recentRuns.length, 5);
+  assert.equal(profile.recentRuns[0].score, 800);
+  assert.equal(profile.recentRuns[4].score, 400);
+});
+
+test('commendations unlock from recorded milestones without granting combat stats', () => {
+  let profile = Rules.emptyProgressionProfile(STAGE9_PLANETS);
+  profile = Rules.recordProgressionRun(profile, {
+    planetId: 'nova-prime', victory: true, score: 9000, stage: 25, kills: 120,
+    bossesDefeated: 10, missionClears: 10, missionFailures: 0, upgrades: {}
+  }, STAGE9_PLANETS);
+  const commendations = Rules.progressionCommendations(profile, STAGE9_PLANETS);
+  assert.equal(commendations.find(item => item.id === 'first-clear').unlocked, true);
+  assert.equal(commendations.find(item => item.id === 'boss-breaker').unlocked, true);
+  assert.equal(commendations.find(item => item.id === 'mission-specialist').unlocked, true);
+  assert.equal(commendations.find(item => item.id === 'world-tour').unlocked, false);
+  assert.equal(profile.totals.runs, 1);
+  assert.equal(Rules.upgrade('overclock').fireRate, 0.88);
+});
+
+test('Stage 9 stores progression locally and exposes the archive and build report', () => {
+  assert.match(gameSource, /novaRelicProgression/);
+  assert.match(gameSource, /function loadProgressionProfile\(/);
+  assert.match(gameSource, /function saveProgressionProfile\(/);
+  assert.match(gameSource, /Rules\.recordProgressionRun\(/);
+  assert.match(gameSource, /Rules\.relicBuildProfile\(/);
+  assert.match(gameSource, /function showPilotArchive\(/);
+  assert.match(gameSource, /id="pilotArchiveButton"/);
+  assert.match(gameSource, /BUILD PROFILE/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.8/);
+});
+
+
+test('defense, mobility and salvage builds receive stable descriptive identities', () => {
+  const before = Rules.upgrade('overclock');
+  const defense = Rules.relicBuildProfile({ hull: 2, aegis: 1, aegisOrbit: 1 });
+  const mobility = Rules.relicBuildProfile({ phase: 1, phaseEcho: 1 });
+  const salvage = Rules.relicBuildProfile({ magnet: 3 });
+
+  assert.equal(defense.name, 'AEGIS BULWARK');
+  assert.equal(defense.focus, 'defense');
+  assert.equal(mobility.name, 'PHASE STRIKER');
+  assert.equal(mobility.focus, 'mobility');
+  assert.equal(salvage.name, 'SALVAGE ENGINE');
+  assert.equal(salvage.focus, 'utility');
+  assert.deepEqual(Rules.upgrade('overclock'), before);
+});
+
+test('recording a run never mutates a previously saved profile', () => {
+  const saved = Rules.emptyProgressionProfile(STAGE9_PLANETS);
+  const before = JSON.stringify(saved);
+  const next = Rules.recordProgressionRun(saved, {
+    planetId: 'verdant-9',
+    victory: false,
+    score: 3400,
+    stage: 9,
+    kills: 24,
+    bossesDefeated: 2,
+    missionClears: 3,
+    missionFailures: 1,
+    upgrades: { overclock: 2, chain: 1 },
+    timestamp: 987654
+  }, STAGE9_PLANETS);
+
+  assert.equal(JSON.stringify(saved), before);
+  assert.equal(next.totals.runs, 1);
+  assert.equal(next.planets['verdant-9'].runs, 1);
+  assert.equal(next.recentRuns[0].build.name, 'ARC OVERDRIVE');
+});
+
+test('Pilot Archive uses the Stage 9 cache key and reports boss and contract counters', () => {
+  assert.match(gameSource, /game\.bossesDefeated\+\+/);
+  assert.match(gameSource, /game\.missionClears\+\+/);
+  assert.match(gameSource, /game\.missionFailures\+\+/);
+  assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
+  assert.match(indexSource, /release-polish-stage10-20261213/);
+  assert.match(indexSource, /archivePanel/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.8/);
 });
