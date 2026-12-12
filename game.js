@@ -573,6 +573,7 @@
         <div class="controlItem"><b>RELIC PULSE</b><span>Q / PULSE. Charge it by dealing damage; detonates around your ship.</span></div>
         <div class="controlItem"><b>EVOLVE</b><span>Collect cyan motes. Every level grants one of three upgrades.</span></div>
         <div class="controlItem"><b>THREATS</b><span>Amber artillery shots, meteor warning circles, and Rift Lancer lock-ons are telegraphed. Move before they land.</span></div>
+        <div class="controlItem"><b>MISSION CONTRACTS</b><span>Stage 01 teaches survival. Other non-boss stages rotate elimination targets, purple data recovery, and relay defense. For defense, hold inside the marked ring while hostiles can damage the beacon. Complete a contract for bonus score; failure never blocks campaign progress. Boss stages keep their own encounters.</span></div>
         <div class="controlItem"><b>ANOMALIES</b><span>Ion Storm lanes warn before lightning strikes. Gravity Wake slows hostiles and draws salvage. Rift Bloom rings expand around a rotating safe arc.</span></div>
         <div class="controlItem"><b>RIFT SIPHON</b><span>Stage 04 drain-beams are locked before firing. Dash out of the tether, punish its recovery window, and collect Pulse Cells.</span></div>
         <div class="controlItem"><b>RIFT HERALD</b><span>A shard commander intercepts you after Stage 03. Break its two attack patterns to continue.</span></div>

@@ -1422,3 +1422,10 @@ test('relay defense damage is globally tick-limited and salvage caches survive t
   assert.match(gameSource, /'data', 1, 50\)/);
   assert.match(gameSource, /pickup\.type === 'data'\) pickup\.life = 0/);
 });
+
+
+test('field manual explains the new mission contracts and their non-blocking failure rule', () => {
+  assert.match(gameSource, /MISSION CONTRACTS/);
+  assert.match(gameSource, /failure never blocks campaign progress/i);
+  assert.match(gameSource, /Boss stages keep their own encounters/);
+});
