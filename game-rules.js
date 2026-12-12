@@ -15,6 +15,8 @@
     ricochet:  { hp: 48, speed: 128, radius: 12, damage: 11, score: 145, xp: 26, color: 'orange' },
     cindermaw: { hp: 82, speed: 104, radius: 18, damage: 17, score: 170, xp: 34, color: 'ember' },
     embercoil: { hp: 66, speed: 148, radius: 13, damage: 13, score: 185, xp: 36, color: 'ember' },
+    magmaMortar: { hp: 96, speed: 38, radius: 19, damage: 15, score: 225, xp: 43, color: 'magma' },
+    fissureSower: { hp: 88, speed: 62, radius: 17, damage: 12, score: 235, xp: 45, color: 'magma' },
     aegisWarden: { hp: 126, speed: 43, radius: 22, damage: 18, score: 210, xp: 39, color: 'glacier', shieldHp: 82, shieldRegen: 22 },
     phaseWraith: { hp: 72, speed: 112, radius: 14, damage: 16, score: 205, xp: 38, color: 'phase' },
     shardcaster: { hp: 76, speed: 68, radius: 15, damage: 14, score: 215, xp: 41, color: 'glacierShard' }
@@ -216,7 +218,7 @@
 
   const PLANET_ENEMY_TABLES = {
     'nova-prime': [['skitter',1],['hunter',1],['artillery',2],['sentinel',3],['lancer',3],['splitter',4],['siphon',6],['sniper',7],['flanker',11],['ricochet',16]],
-    pyraxis: [['cindermaw',1],['embercoil',4]],
+    pyraxis: [['cindermaw',1],['magmaMortar',3],['embercoil',4],['fissureSower',7]],
     glaciera: [['aegisWarden',1],['phaseWraith',3],['shardcaster',5]],
     'verdant-9': [['skitter',1],['hunter',1],['splitter',2],['flanker',4],['siphon',6],['ricochet',8],['sentinel',10],['sniper',14]]
   };
@@ -234,6 +236,8 @@
     ricochet: { name: 'Ricochet', role: 'Bouncing unit', description: 'A swift hostile whose movement and attacks create unpredictable angles.' },
     cindermaw: { name: 'Cindermaw', role: 'Volatile pursuer', description: 'A volcanic hunter that leaves a dangerous blast when it falls.' },
     embercoil: { name: 'Embercoil', role: 'Hazard skirmisher', description: 'A fast magma-born skirmisher that sends ricocheting fire threats across the arena.' },
+    magmaMortar: { name: 'Magma Mortar', role: 'Siege artillery', description: 'A durable volcanic gun platform that holds range and fires a slow, telegraphed molten shell.' },
+    fissureSower: { name: 'Fissure Sower', role: 'Area denial', description: 'A mobile Pyraxis hostile that marks a future position before opening a short-lived magma fissure.' },
     aegisWarden: { name: 'Aegis Warden', role: 'Shielded heavy', description: 'A glacier guardian protected by a regenerating shield and a cryogenic pulse.' },
     phaseWraith: { name: 'Phase Wraith', role: 'Evasive seeker', description: 'A phase-shifting hunter that evades incoming fire, repositions, and launches a lightly guided cryo seeker.' },
     shardcaster: { name: 'Shardcaster', role: 'Cryo skirmisher', description: 'A mobile crystal artillery unit that sidesteps before releasing a readable three-icicle fan.' },
@@ -350,6 +354,16 @@
       chillStacks: 1,
       chillDuration: 2
     };
+  }
+
+  function magmaMortarProjectileProfile(enemyDamage) {
+    const resolvedDamage = Number.isFinite(enemyDamage) ? Math.max(0, enemyDamage) : 15;
+    return { damage: Number(Math.min(42, resolvedDamage * 0.48).toFixed(1)), speed: 190, radius: 6, life: 4, warning: 0.82 };
+  }
+
+  function volcanicFissureProfile(stage) {
+    const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
+    return { warning: 0.9, duration: 2.45, cooldown: 0.38, radius: 54, damage: Math.min(18, 8 + Math.floor((resolvedStage - 1) / 4)) };
   }
 
   function enemyStats(type, wave, rank = 'normal', difficultyScale = 1) {
@@ -573,6 +587,8 @@
     phaseWraithProjectileProfile,
     steerProjectile,
     shardcasterProjectileProfile,
+    magmaMortarProjectileProfile,
+    volcanicFissureProfile,
     bossEncounterForStage,
     bossEncounterCount,
     stageDuration,
