@@ -113,6 +113,23 @@
     return 10;
   }
 
+  const MISSION_ROTATION_OFFSETS = { 'nova-prime': 0, pyraxis: 1, glaciera: 2, 'verdant-9': 1 };
+
+  function stageMissionProfile(stage, planetId = 'nova-prime', campaignLength = 25) {
+    if (!Number.isInteger(stage) || !Number.isInteger(campaignLength) || campaignLength < 1 ||
+        campaignLength > 25 || stage < 1 || stage > campaignLength) return null;
+    if (bossEncounterForStage(stage, campaignLength)) return null;
+    const reward = Math.min(260, 140 + stage * 8);
+    if (stage === 1) return { type: 'survival', title: 'SURVIVE THE RIFT', target: 0, reward };
+    const offset = MISSION_ROTATION_OFFSETS[planetId];
+    if (!Number.isInteger(offset)) return null;
+    const type = ['elimination', 'salvage', 'defense'][(stage - 2 + offset) % 3];
+    if (type === 'elimination') return { type, title: 'HOSTILE ELIMINATION', target: Math.min(14, 7 + Math.floor((stage - 2) / 4)), reward };
+    if (type === 'salvage') return { type, title: 'DATA RECOVERY', target: Math.min(5, 3 + Math.floor((stage - 2) / 6)), reward };
+    return { type, title: 'RELAY DEFENSE', targetSeconds: Math.min(18, 12 + Math.floor((stage - 2) / 5) * 2), beaconHp: 100, beaconRadius: 64, controlRadius: 190, beaconDamage: 3.5, damageInterval: 1.05, reward };
+  }
+
+
   function stageDuration(stage) {
     const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
     return Math.max(26, Number((38 - (resolvedStage - 1) * 0.45).toFixed(2)));
@@ -752,6 +769,7 @@
     sporeWeaverProjectileProfile,
     bossEncounterForStage,
     bossEncounterCount,
+    stageMissionProfile,
     stageDuration,
     magnetPullStrength,
     magnetPullSpeed,

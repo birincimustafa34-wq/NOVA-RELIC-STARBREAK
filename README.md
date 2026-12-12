@@ -1,6 +1,14 @@
-## NOVA//RELIC — STARBREAK 2.0.5: ASCENSION CAMPAIGN
+## NOVA//RELIC — STARBREAK 2.0.6: CAMPAIGN OBJECTIVES
 
 **A 25-stage cosmic campaign with ten Nova Prime boss encounters and three planet-exclusive boss ecosystems.** Pyraxis, Glaciera and Verdant-9 now field their own mid-bosses and campaign finales.
+
+## 2.0.6 — Mission varieties, objectives and campaign
+
+- Added stage-by-stage mission contracts across all four planets: opening survival, hostile elimination, data recovery and relay defense.
+- Elimination contracts finish when the kill quota is reached; data caches are guaranteed from the first required defeats; relay defense requires holding the marked control radius while enemies can damage the beacon.
+- Successful objectives award a stage-scaled bonus. Unfinished contracts fail at the assault time limit or if the relay is destroyed, but the stage still proceeds after the remaining field is cleared.
+- Boss stages remain reserved for the existing mid-boss and major-boss schedule; all four campaign lengths and boss reward selections are unchanged.
+- Added objective progress to the HUD, a compact relay marker and a distinct data-cache pickup. No new projectile loops or enemy-budget increases.
 
 ## 2.0.5 — Planetary bosses and mid-boss encounters
 

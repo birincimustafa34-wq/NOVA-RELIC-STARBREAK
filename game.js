@@ -154,6 +154,7 @@
     bossWasSpawned: false,
     bossRewardRemaining: 0,
     bossRewardTarget: null,
+    mission: null,
     upgradeContext: 'level',
     upgradeSelectionLocked: false,
     messageTimer: 0,
@@ -490,7 +491,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.5</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.6</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -651,6 +652,8 @@
     game.comboTimer = 0;
     game.survivalPointsTimer = 0;
     game.player = createPlayer();
+    game.mission = null;
+    beginStageMission();
     game.enemies = [];
     game.bullets = [];
     game.enemyBullets = [];
@@ -1066,11 +1069,11 @@
     game.meteors.push({ x, y, timer: 1.18, radius: 88, hit: false });
   }
 
-  function spawnPickup(x, y, type = 'xp', amount = 1) {
+  function spawnPickup(x, y, type = 'xp', amount = 1, lifetime = 16) {
     const radius = type === 'xp' ? 5 : 9;
     const safeX = clamp(x, radius + 2, W - radius - 2);
     const safeY = clamp(y, radius + 2, H - radius - 2);
-    game.pickups.push({ x: safeX, y: safeY, vx: rand(-28, 28), vy: rand(-28, 28), type, amount, radius, life: 16, spin: Math.random() * 6.28 });
+    game.pickups.push({ x: safeX, y: safeY, vx: rand(-28, 28), vy: rand(-28, 28), type, amount, radius, life: lifetime, spin: Math.random() * 6.28 });
     if (game.pickups.length > 100) game.pickups.shift();
   }
 
@@ -1235,6 +1238,14 @@
       }
     }
     game.kills++;
+    const mission = game.mission;
+    if (mission?.active && mission.type === 'elimination') {
+      mission.progress = Math.min(mission.target, mission.progress + 1);
+      if (mission.progress >= mission.target) secureMissionObjective();
+    } else if (mission?.active && mission.type === 'salvage' && mission.cacheDrops < mission.target) {
+      spawnPickup(enemy.x + rand(-5, 5), enemy.y + rand(-5, 5), 'data', 1, 34);
+      mission.cacheDrops++;
+    }
     game.comboCount++;
     game.comboTimer = 4;
     game.combo = Math.min(5, 1 + Math.floor((game.comboCount - 1) / 5));
@@ -1705,6 +1716,91 @@
   }
 
   function beginNextStage() {
+  function beginStageMission() {
+    const profile = Rules.stageMissionProfile(game.wave, game.planetId, getCampaignStageCount());
+    if (!profile) { game.mission = null; return; }
+    game.mission = { ...profile, progress: 0, cacheDrops: 0, active: true, resolved: false, success: false,
+      beaconX: W * 0.5, beaconY: H * 0.5, beaconHealth: profile.beaconHp || 0 };
+  }
+
+  function completeStageMission(success, reason = '') {
+    const mission = game.mission;
+    if (!mission || mission.resolved) return false;
+    mission.active = false; mission.resolved = true; mission.success = success === true;
+    if (mission.success) {
+      game.score += mission.reward;
+      showToast(`MISSION SECURED // +${mission.reward}`);
+      if (game.player) addBurst(game.player.x, game.player.y, '#9ceeff', 12, 115);
+    } else showToast(reason ? `MISSION FAILED // ${reason}` : 'MISSION FAILED // CONTRACT EXPIRED');
+    updateHUD(true);
+    return true;
+  }
+
+  function sealStageGate() {
+    if (game.waveMode !== 'assault') return;
+    const mission = game.mission;
+    if (mission?.active) {
+      const reason = mission.type === 'defense' && mission.beaconHealth <= 0 ? 'RELAY LOST' : 'TIME WINDOW CLOSED';
+      completeStageMission(mission.type === 'survival', reason);
+    }
+    game.waveTimer = 0; game.waveMode = 'clearing';
+    showToast('SPAWN GATE SEALED · CLEAR THE FIELD');
+  }
+
+  function secureMissionObjective() {
+    if (!completeStageMission(true)) return;
+    if (game.waveMode === 'assault') {
+      game.waveTimer = 0; game.waveMode = 'clearing';
+      showToast('OBJECTIVE SECURED // CLEAR REMAINING HOSTILES');
+    }
+  }
+
+  function updateStageMission(dt) {
+    const mission = game.mission;
+    if (!mission || !mission.active || mission.type !== 'defense' || game.waveMode !== 'assault') return;
+    const player = game.player;
+    if (!player) return;
+    for (const enemy of game.enemies) {
+      if (enemy.dead) continue;
+      if (Math.hypot(enemy.x - mission.beaconX, enemy.y - mission.beaconY) > mission.beaconRadius + enemy.radius) continue;
+      enemy.missionAttackTimer = (enemy.missionAttackTimer ?? mission.damageInterval) - dt;
+      if (enemy.missionAttackTimer <= 0) {
+        mission.beaconHealth = Math.max(0, mission.beaconHealth - mission.beaconDamage);
+        enemy.missionAttackTimer += mission.damageInterval;
+      }
+    }
+    if (mission.beaconHealth <= 0) {
+      completeStageMission(false, 'RELAY DESTROYED');
+      addBurst(mission.beaconX, mission.beaconY, '#ff8d9d', 24, 170);
+      return;
+    }
+    const distance = Math.hypot(player.x - mission.beaconX, player.y - mission.beaconY);
+    if (distance <= mission.controlRadius) mission.progress = Math.min(mission.targetSeconds, mission.progress + dt);
+    else mission.progress = Math.max(0, mission.progress - dt * 0.3);
+    if (mission.progress >= mission.targetSeconds) secureMissionObjective();
+  }
+
+  function drawMissionBeacon() {
+    const mission = game.mission;
+    if (!mission || mission.type !== 'defense' || mission.resolved || !mission.active) return;
+    const pulse = 1 + Math.sin(worldClock * 3.4) * 0.035;
+    const color = mission.beaconHealth > 55 ? '#86efff' : (mission.beaconHealth > 25 ? '#ffd18a' : '#ff899e');
+    glowCircle(mission.beaconX, mission.beaconY, mission.beaconRadius * 2.25, hexToRgba(color, 0.3), 0.18);
+    ctx.save();
+    ctx.strokeStyle = hexToRgba(color, 0.42); ctx.lineWidth = 1.5; ctx.setLineDash([8, 9]);
+    ctx.beginPath(); ctx.arc(mission.beaconX, mission.beaconY, mission.controlRadius, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = hexToRgba(color, 0.9); ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(mission.beaconX, mission.beaconY, mission.beaconRadius * pulse, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = hexToRgba(color, 0.16); ctx.beginPath(); ctx.arc(mission.beaconX, mission.beaconY, mission.beaconRadius * 0.72, 0, Math.PI * 2); ctx.fill();
+    ctx.translate(mission.beaconX, mission.beaconY); ctx.rotate(worldClock * 0.38);
+    ctx.strokeStyle = color; ctx.lineWidth = 2.2; polygon(ctx, 0, 0, 22, 4, Math.PI / 4); ctx.stroke();
+    ctx.fillStyle = '#efffff'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = color; ctx.font = '800 9px ui-monospace,monospace'; ctx.textAlign = 'center';
+    ctx.fillText('DEFEND RELAY', mission.beaconX, mission.beaconY + mission.beaconRadius + 19);
+  }
+
+
     if (game.wave >= getCampaignStageCount()) {
       endRun(true);
       return;
@@ -1714,6 +1810,7 @@
     game.spawnTimer = 0.9;
     game.waveTimer = Rules.stageDuration(game.wave);
     game.waveMode = 'assault';
+    beginStageMission();
     showToast(`${getPlanetConfig().name} · STAGE ${String(game.wave).padStart(2, '0')} / ${getCampaignStageCount()} · PRESSURE RISING`);
     updateHUD(true);
   }
@@ -1728,11 +1825,7 @@
         spawnEnemy();
         game.spawnTimer = Rules.spawnInterval(game.wave, getPlanetConfig().spawnRate) * rand(0.76, 1.28);
       }
-      if (game.waveTimer <= 0) {
-        game.waveTimer = 0;
-        game.waveMode = 'clearing';
-        showToast('SPAWN GATE SEALED · CLEAR THE FIELD');
-      }
+      if (game.waveTimer <= 0) sealStageGate();
     } else if (game.waveMode === 'clearing') {
       if (game.enemies.every(e => e.dead)) {
         const encounter = Rules.bossEncounterForStage(game.wave, getCampaignStageCount());
@@ -3011,7 +3104,16 @@
       if (pickup.y < minPickupY) { pickup.y = minPickupY; pickup.vy = Math.max(0, pickup.vy); }
       else if (pickup.y > maxPickupY) { pickup.y = maxPickupY; pickup.vy = Math.min(0, pickup.vy); }
       if (d < p.radius + pickup.radius + 4) {
-        if (pickup.type === 'xp') {
+        if (pickup.type === 'data') {
+          const mission = game.mission;
+          if (mission?.active && mission.type === 'salvage') {
+            mission.progress = Math.min(mission.target, mission.progress + 1);
+            game.score += 20;
+            floatText(p.x, p.y - 20, 'DATA RECOVERED', '#e5b9ff', 9);
+            addBurst(p.x, p.y, '#cda8ff', 9, 90);
+            if (mission.progress >= mission.target) secureMissionObjective();
+          }
+        } else if (pickup.type === 'xp') {
           gainXP(pickup.amount);
           floatText(p.x, p.y - 20, `+${pickup.amount} RELIC`, '#8ef7ff', 9);
         } else if (pickup.type === 'repair') {
@@ -3148,6 +3250,8 @@
     if (game.phase !== 'playing') return;
     updateEnemies(dt);
     if (game.phase !== 'playing') return;
+    updateStageMission(dt);
+    if (game.phase !== 'playing') return;
     updateHerald(dt);
     if (game.phase !== 'playing') return;
     updateBoss(dt);
@@ -3172,6 +3276,19 @@
     const p = game.player;
     if (!p) return;
     $('worldHudName').textContent = getPlanetConfig().name;
+    const missionHud = $('missionHud');
+    const mission = game.mission;
+    if (!mission) {
+      missionHud.style.display = 'none';
+      missionHud.textContent = '';
+    } else {
+      missionHud.style.display = 'block';
+      if (mission.resolved) missionHud.textContent = mission.success ? 'MISSION OBJECTIVE · SECURED' : 'MISSION OBJECTIVE · FAILED';
+      else if (mission.type === 'survival') missionHud.textContent = 'MISSION OBJECTIVE · SURVIVE THE RIFT';
+      else if (mission.type === 'elimination') missionHud.textContent = `MISSION OBJECTIVE · ELIMINATE ${mission.progress} / ${mission.target}`;
+      else if (mission.type === 'salvage') missionHud.textContent = `MISSION OBJECTIVE · RECOVER DATA ${mission.progress} / ${mission.target}`;
+      else missionHud.textContent = `MISSION OBJECTIVE · HOLD ${Math.ceil(Math.max(0, mission.targetSeconds - mission.progress))}s · RELAY ${Math.ceil(mission.beaconHealth)}%`;
+    }
     $('waveText').textContent = `${String(game.wave).padStart(2, '0')} / ${getCampaignStageCount()}`;
     $('scoreText').textContent = formatScore(game.score);
     $('bestText').textContent = formatScore(game.best);
@@ -3958,12 +4075,15 @@
   function drawPickups() {
     for (const pickup of game.pickups) {
       const blink = 0.8 + Math.sin(worldClock * 7 + pickup.spin) * 0.2;
-      const color = pickup.type === 'xp' ? '#8ffaff' : pickup.type === 'repair' ? '#94ffb5' : (pickup.type === 'shield' ? '#9deaff' : (pickup.type === 'pulse' ? '#aaffd7' : (pickup.type === 'ember' ? '#ff8bdf' : '#ffd28b')));
+      const color = pickup.type === 'data' ? '#d9b1ff' : (pickup.type === 'xp' ? '#8ffaff' : pickup.type === 'repair' ? '#94ffb5' : (pickup.type === 'shield' ? '#9deaff' : (pickup.type === 'pulse' ? '#aaffd7' : (pickup.type === 'ember' ? '#ff8bdf' : '#ffd28b'))));
       glowCircle(pickup.x, pickup.y, 22, hexToRgba(color, 0.55), 0.2 * blink);
       ctx.save(); ctx.translate(pickup.x, pickup.y); ctx.rotate(pickup.spin * 0.35);
       ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.fillStyle = hexToRgba(color, 0.22);
       if (pickup.type === 'xp') {
         ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(6, 0); ctx.lineTo(0, 7); ctx.lineTo(-6, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (pickup.type === 'data') {
+        polygon(ctx, 0, 0, 9, 4, Math.PI / 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff2ff'; ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, Math.PI * 2); ctx.fill();
       } else if (pickup.type === 'repair') {
         ctx.fillRect(-2.5, -7, 5, 14); ctx.fillRect(-7, -2.5, 14, 5); ctx.strokeRect(-7, -7, 14, 14);
       } else if (pickup.type === 'shield') {
@@ -4055,6 +4175,7 @@
     ctx.save();
     if (settings.shake && screenShake > 0 && !reducedMotion) ctx.translate(rand(-screenShake, screenShake), rand(-screenShake, screenShake));
     drawBackground(frameDt);
+    drawMissionBeacon();
     drawWeather();
     drawMeteors();
     for (const enemy of game.enemies) if (!enemy.dead) drawEnemy(enemy);

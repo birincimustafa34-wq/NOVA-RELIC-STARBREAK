@@ -21,7 +21,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
 .brandMark{display:flex;align-items:center;gap:10px;min-width:0}.brandGlyph{width:34px;height:34px;border:1px solid rgba(118,245,255,.56);border-radius:10px;display:grid;place-items:center;color:var(--cyan);box-shadow:0 0 22px rgba(78,229,255,.13),inset 0 0 18px rgba(78,229,255,.1);font-size:18px;font-weight:900;transform:rotate(45deg)}.brandGlyph span{transform:rotate(-45deg)}
 .brandWords{min-width:0}.brandWords b{display:block;font-size:12px;letter-spacing:.2em;color:#edfaff}.brandWords span{display:block;font-size:9px;color:#7f91b8;letter-spacing:.18em;margin-top:3px}
 .hudCenter{display:flex;flex-direction:column;align-items:center;gap:8px}.waveLabel{font-size:10px;letter-spacing:.23em;color:#9fb3dc;text-transform:uppercase}.waveLabel strong{color:var(--cyan);font-size:13px;margin-left:6px;letter-spacing:.12em}
-.waveTrack{width:min(100%,430px);height:5px;background:rgba(140,163,220,.15);border-radius:10px;overflow:hidden;border:1px solid rgba(150,180,255,.12)}#waveFill{height:100%;width:0;background:linear-gradient(90deg,#6d87ff,#7cf6ff);box-shadow:0 0 16px rgba(118,245,255,.8);transition:width .18s}
+.waveTrack{width:min(100%,430px);height:5px;background:rgba(140,163,220,.15);border-radius:10px;overflow:hidden;border:1px solid rgba(150,180,255,.12)}#waveFill{height:100%;width:0;background:linear-gradient(90deg,#6d87ff,#7cf6ff);box-shadow:0 0 16px rgba(118,245,255,.8);transition:width .18s}.missionLabel{max-width:min(90vw,520px);font-size:8px;letter-spacing:.14em;color:#d3c0ff;text-align:center;line-height:1.4;text-shadow:0 0 12px rgba(178,140,255,.26)}
 .scoreBox{text-align:right}.scoreBox span{display:block;font-size:9px;letter-spacing:.22em;color:#8194bd}.scoreBox strong{display:block;font-variant-numeric:tabular-nums;font-size:clamp(18px,2.3vw,26px);letter-spacing:.05em;color:#f1f7ff;text-shadow:0 0 24px rgba(118,245,255,.2)}.scoreBox small{font-size:10px;color:#8ca0c9}
 .hudBottom{display:grid;grid-template-columns:minmax(190px,1fr) minmax(180px,1fr) minmax(160px,1fr);gap:14px;align-items:end;max-width:1500px;margin:14px auto 0}
 .vitals,.xpPanel,.abilityPanel{background:linear-gradient(135deg,rgba(7,13,31,.66),rgba(12,21,48,.35));border:1px solid rgba(130,160,230,.16);border-radius:11px;padding:9px 11px;backdrop-filter:blur(5px)}
@@ -118,7 +118,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
   <div id="hud">
     <div class="hudTop">
       <div class="brandMark"><div class="brandGlyph"><span>✦</span></div><div class="brandWords"><b>NOVA//RELIC</b><span>STARBREAK PROTOCOL</span></div></div>
-      <div class="hudCenter"><div class="waveLabel"><span id="worldHudName">NOVA PRIME</span> · STAGE <strong id="waveText">01 / 25</strong></div><div class="waveTrack"><div id="waveFill"></div></div><div id="waveSub" class="waveLabel">SIGNAL STABLE</div></div>
+      <div class="hudCenter"><div class="waveLabel"><span id="worldHudName">NOVA PRIME</span> · STAGE <strong id="waveText">01 / 25</strong></div><div class="waveTrack"><div id="waveFill"></div></div><div id="waveSub" class="waveLabel">SIGNAL STABLE</div><div id="missionHud" class="missionLabel" aria-live="polite" style="display:none"></div></div>
       <div class="scoreBox"><span>RUN SCORE</span><strong id="scoreText">000000</strong><small>BEST <b id="bestText">000000</b> · <b id="comboText">×1</b> COMBO</small></div>
     </div>
     <div class="hudBottom">
@@ -144,7 +144,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Pilot the last salvage frame through a collapsing starway, harvest relic energy, and silence the thing waiting at the rift's heart.</p>
-      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">25 RIFT STAGES</span><span class="tag">OFFLINE READY</span><span class="tag">ASCENSION UPDATE 2.0.5</span></div>
+      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">25 RIFT STAGES</span><span class="tag">OFFLINE READY</span><span class="tag">ASCENSION UPDATE 2.0.6</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -155,7 +155,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
     </section>
   </div>
 </div>
-<script src="game-rules.js?v=planetary-bosses-stage7-20261212"></script>
-<script src="game.js?v=planetary-bosses-stage7-20261212"></script>
+<script src="game-rules.js?v=mission-objectives-stage8-20261213"></script>
+<script src="game.js?v=mission-objectives-stage8-20261213"></script>
 </body>
 </html>

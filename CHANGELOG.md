@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.6 — Mission Varieties, Objectives and Campaign
+
+- Added deterministic stage mission contracts: survival, hostile elimination, data recovery and relay defense.
+- Elimination objectives track defeated hostiles; salvage objectives drop a bounded number of guaranteed data caches; defense objectives track relay integrity and time spent inside the control zone.
+- Added HUD progress, relay visuals and data-cache visuals. Successful objectives grant a stage-scaled bonus.
+- Failed or unfinished objectives cannot stall a campaign: the assault gate closes at the normal stage timer and remaining enemies are cleared as before.
+- Existing boss stages, reward flow, planetary boss rosters and campaign lengths remain unchanged.
+
+
 ## 2.0.5 — Planetary Bosses and Mid-Boss Encounters
 
 - Added the Caldera Warden and Caldera Emperor to Pyraxis, with warned magma fan volleys that scale from three to seven shards across phases.
