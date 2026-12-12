@@ -921,3 +921,42 @@ test('planet difficulty raises hostile health, damage and movement pressure with
   assert.equal(Rules.spawnInterval(1, 1), 1.1);
   assert.ok(Rules.spawnInterval(1, 1.12) < Rules.spawnInterval(1, 1));
 });
+
+
+test('planet hostile catalogue exposes curated metadata and preserves each planet unlock stage', () => {
+  const catalog = Rules.planetEnemyCatalog();
+  assert.deepEqual(catalog.map(planet => planet.id), ['nova-prime', 'pyraxis', 'glaciera', 'verdant-9']);
+  for (const planet of catalog) {
+    assert.ok(planet.name);
+    assert.ok(Array.isArray(planet.enemies));
+    for (const enemy of planet.enemies) {
+      assert.ok(enemy.id);
+      assert.ok(enemy.name);
+      assert.ok(enemy.role);
+      assert.ok(enemy.description);
+      assert.ok(Number.isInteger(enemy.unlockStage) && enemy.unlockStage >= 1);
+    }
+  }
+});
+
+test('hostile catalogue includes splitter fragments only on planets with splitters', () => {
+  const catalog = Rules.planetEnemyCatalog();
+  const nova = catalog.find(planet => planet.id === 'nova-prime');
+  const pyraxis = catalog.find(planet => planet.id === 'pyraxis');
+  const glaciera = catalog.find(planet => planet.id === 'glaciera');
+  const verdant = catalog.find(planet => planet.id === 'verdant-9');
+  assert.equal(nova.enemies.find(enemy => enemy.id === 'mini').name, 'Splitter Fragment');
+  assert.equal(verdant.enemies.find(enemy => enemy.id === 'mini').name, 'Splitter Fragment');
+  assert.equal(nova.enemies.find(enemy => enemy.id === 'mini').unlockStage, 4);
+  assert.equal(verdant.enemies.find(enemy => enemy.id === 'mini').unlockStage, 2);
+  assert.equal(pyraxis.enemies.some(enemy => enemy.id === 'mini'), false);
+  assert.equal(glaciera.enemies.some(enemy => enemy.id === 'mini'), false);
+});
+
+test('shared hostile species keep the same identity across planet catalogues', () => {
+  const catalog = Rules.planetEnemyCatalog();
+  const novaSkitter = catalog.find(planet => planet.id === 'nova-prime').enemies.find(enemy => enemy.id === 'skitter');
+  const verdantSkitter = catalog.find(planet => planet.id === 'verdant-9').enemies.find(enemy => enemy.id === 'skitter');
+  assert.equal(novaSkitter.name, verdantSkitter.name);
+  assert.equal(novaSkitter.description, verdantSkitter.description);
+});
