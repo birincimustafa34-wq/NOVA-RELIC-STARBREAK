@@ -2500,7 +2500,68 @@
     game.enemyBullets = game.enemyBullets.filter(b => b.life > 0 && b.x > -80 && b.x < W + 80 && b.y > -80 && b.y < H + 80);
   }
 
+  function createWeatherPoint(radius, minimumDistance = 118) {
+    const p = game.player;
+    let x = clamp(p.x + rand(-230, 230), radius + 22, W - radius - 22);
+    let y = clamp(p.y + rand(-180, 180), radius + 22, H - radius - 22);
+    const dx = x - p.x, dy = y - p.y;
+    if (Math.hypot(dx, dy) < minimumDistance) {
+      const angle = Math.atan2(dy, dx) || rand(-Math.PI, Math.PI);
+      x = clamp(p.x + Math.cos(angle) * minimumDistance, radius + 22, W - radius - 22);
+      y = clamp(p.y + Math.sin(angle) * minimumDistance, radius + 22, H - radius - 22);
+    }
+    return { x, y };
+  }
+
+  function startPlanetaryWeather(profile) {
+    if (profile.type === 'ashfall') {
+      const impacts = [];
+      for (let i = 0; i < profile.count; i++) {
+        const point = createWeatherPoint(profile.radius, 124);
+        impacts.push({
+          ...point, state: 'warning', tell: profile.warning + i * profile.stagger,
+          pool: 0, tickTimer: 0, hitTargets: []
+        });
+      }
+      game.weather = {
+        type: 'ashfall', profile, impacts,
+        life: profile.warning + (profile.count - 1) * profile.stagger + profile.poolDuration + 0.3
+      };
+      showToast('ASHFALL FORMING · LEAVE THE MARKED ZONES');
+      sound('storm');
+      return true;
+    }
+
+    if (profile.type === 'frostfront' || profile.type === 'sporecloud') {
+      const zones = [];
+      for (let i = 0; i < profile.count; i++) {
+        const point = createWeatherPoint(profile.radius, 112);
+        const angle = rand(0, Math.PI * 2);
+        const speed = rand(profile.driftSpeed * 0.58, profile.driftSpeed);
+        zones.push({
+          ...point,
+          vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+          state: 'warning', tell: profile.warning + i * 0.38,
+          life: profile.duration, touchCooldown: 0, contactTimer: 0,
+          rootCooldown: 0
+        });
+      }
+      game.weather = {
+        type: profile.type, profile, zones,
+        life: profile.warning + (profile.count - 1) * 0.38 + profile.duration + 0.3
+      };
+      showToast(profile.type === 'frostfront'
+        ? 'CRYO FRONT APPROACHING · KEEP MOVING'
+        : 'SPORE CLOUDS GATHERING · DO NOT LINGER');
+      sound(profile.type === 'frostfront' ? 'storm' : 'gravity');
+      return true;
+    }
+    return false;
+  }
+
   function startWeatherEvent() {
+    const profile = Rules.planetaryWeatherProfile(game.planetId);
+    if (startPlanetaryWeather(profile)) return;
     const weatherRoll = Math.random();
     if (weatherRoll < 0.5) {
       const strikes = [];
@@ -2533,8 +2594,100 @@
     }
   }
 
+  function updateAshfallWeather(weather, dt) {
+    const profile = weather.profile;
+    const p = game.player;
+    for (const impact of weather.impacts) {
+      if (impact.state === 'warning') {
+        impact.tell -= dt;
+        if (impact.tell <= 0) {
+          impact.state = 'active';
+          impact.pool = profile.poolDuration;
+          impact.tickTimer = profile.poolTickInterval;
+          addBurst(impact.x, impact.y, '#ff9a54', 18, 190);
+          game.rings.push({
+            x: impact.x, y: impact.y, radius: 8, maxRadius: profile.radius,
+            life: 0.34, maxLife: 0.34, color: '#ffaf65'
+          });
+          if (Math.hypot(p.x - impact.x, p.y - impact.y) <= profile.radius + p.radius) {
+            const canIgnite = p.invuln <= 0;
+            hitPlayer(profile.impactDamage, impact.x, impact.y);
+            if (canIgnite && game.phase === 'playing') ignitePlayer(profile.burnDamage, profile.burnDuration);
+          }
+          for (const enemy of game.enemies) {
+            if (!enemy.dead && Math.hypot(enemy.x - impact.x, enemy.y - impact.y) <= profile.radius + enemy.radius) {
+              damageEnemy(enemy, profile.enemyDamage);
+            }
+          }
+        }
+      } else if (impact.state === 'active') {
+        impact.pool -= dt;
+        impact.tickTimer -= dt;
+        if (impact.tickTimer <= 0) {
+          impact.tickTimer = profile.poolTickInterval;
+          if (Math.hypot(p.x - impact.x, p.y - impact.y) <= profile.radius + p.radius && p.fireHazardCooldown <= 0) {
+            hitPlayer(profile.poolTickDamage, impact.x, impact.y);
+            p.fireHazardCooldown = 0.58;
+          }
+        }
+        if (impact.pool <= 0) impact.state = 'done';
+      }
+    }
+  }
+
+  function updateDriftingWeatherZones(weather, dt) {
+    const profile = weather.profile;
+    const p = game.player;
+    const boundX = Math.max(profile.radius + 26, W - profile.radius - 26);
+    const boundY = Math.max(profile.radius + 26, H - profile.radius - 26);
+    for (const zone of weather.zones) {
+      if (zone.state === 'warning') {
+        zone.tell -= dt;
+        if (zone.tell <= 0) {
+          zone.state = 'active';
+          addBurst(zone.x, zone.y, weather.type === 'frostfront' ? '#a9efff' : '#a9ee89', 10, 105);
+        }
+        continue;
+      }
+      if (zone.state !== 'active') continue;
+      zone.life -= dt;
+      zone.x += zone.vx * dt;
+      zone.y += zone.vy * dt;
+      if (zone.x < profile.radius + 26 || zone.x > boundX) {
+        zone.vx *= -1;
+        zone.x = clamp(zone.x, profile.radius + 26, boundX);
+      }
+      if (zone.y < profile.radius + 26 || zone.y > boundY) {
+        zone.vy *= -1;
+        zone.y = clamp(zone.y, profile.radius + 26, boundY);
+      }
+
+      const inside = Math.hypot(p.x - zone.x, p.y - zone.y) <= profile.radius + p.radius;
+      if (weather.type === 'frostfront') {
+        zone.touchCooldown = Math.max(0, zone.touchCooldown - dt);
+        if (inside && zone.touchCooldown <= 0) {
+          applyPlayerChill(profile.chillStacks, profile.chillDuration);
+          zone.touchCooldown = profile.touchCooldown;
+        }
+      } else {
+        zone.rootCooldown = Math.max(0, zone.rootCooldown - dt);
+        if (inside) {
+          zone.contactTimer += dt;
+          if (zone.contactTimer >= profile.rootDelay && zone.rootCooldown <= 0) {
+            applyPlayerRoot(profile.rootDuration);
+            zone.rootCooldown = profile.rootCooldown;
+            zone.contactTimer = 0;
+          }
+        } else {
+          zone.contactTimer = 0;
+        }
+      }
+      if (zone.life <= 0) zone.state = 'done';
+    }
+  }
+
   function updateWeather(dt) {
-    if (game.wave < 2 || game.wave >= 5 || game.waveMode !== 'assault') {
+    if (!Rules.weatherEventEnabled(game.wave, game.waveMode)) {
       game.weather = null;
       return;
     }
@@ -2547,7 +2700,11 @@
     }
     const weather = game.weather;
     weather.life -= dt;
-    if (weather.type === 'ion') {
+    if (weather.type === 'ashfall') {
+      updateAshfallWeather(weather, dt);
+    } else if (weather.type === 'frostfront' || weather.type === 'sporecloud') {
+      updateDriftingWeatherZones(weather, dt);
+    } else if (weather.type === 'ion') {
       for (const strike of weather.strikes) {
         if (strike.state === 'waiting') {
           strike.delay -= dt;
@@ -2647,9 +2804,15 @@
         }
       }
     }
-    if (weather.life <= 0 || (weather.type === 'ion' && weather.strikes.every(strike => strike.state === 'done')) || (weather.type === 'bloom' && weather.state === 'expand' && weather.radius > weather.maxRadius)) {
+    const planetaryZonesDone = (weather.type === 'ashfall' && weather.impacts.every(impact => impact.state === 'done')) ||
+      ((weather.type === 'frostfront' || weather.type === 'sporecloud') && weather.zones.every(zone => zone.state === 'done'));
+    if (weather.life <= 0 || planetaryZonesDone ||
+        (weather.type === 'ion' && weather.strikes.every(strike => strike.state === 'done')) ||
+        (weather.type === 'bloom' && weather.state === 'expand' && weather.radius > weather.maxRadius)) {
+      const profile = Rules.planetaryWeatherProfile(game.planetId);
+      const campaignDelay = Math.min(7, Math.max(0, game.wave - 4) * 0.28);
       game.weather = null;
-      game.weatherCooldown = rand(11, 16);
+      game.weatherCooldown = rand(profile.cooldownMin || 11, profile.cooldownMax || 16) + campaignDelay;
     }
   }
 
