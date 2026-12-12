@@ -1075,8 +1075,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 3 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=pyraxis-stage3-20261212'));
-  assert.ok(indexSource.includes('game.js?v=pyraxis-stage3-20261212'));
+  assert.ok(indexSource.includes('game-rules.js?v=verdant9-stage4-20261212'));
+  assert.ok(indexSource.includes('game.js?v=verdant9-stage4-20261212'));
 });
 
 
@@ -1122,4 +1122,48 @@ test('Pyraxis runtime uses bounded spawns, a capped fissure pool and one-hit act
   assert.match(gameSource, /function drawEffects\(\)[\s\S]*?game\.volcanicHazards/);
   assert.match(gameSource, /GROUND FRACTURE \/\/ MOVE/);
   assert.match(gameSource, /MOLTEN SHELL \/\/ BREAK LINE/);
+});
+
+
+// Verdant-9 biological ecosystem expansion — Stage 4.
+test('Verdant-9 unlocks the Thornback and Spore Weaver without changing its opening stages', () => {
+  assert.deepEqual(Rules.planetEnemyTypes('verdant-9', 2), ['skitter', 'hunter', 'splitter']);
+  assert.deepEqual(Rules.planetEnemyTypes('verdant-9', 3), ['skitter', 'hunter', 'splitter', 'thornback']);
+  assert.equal(Rules.planetEnemyTypes('verdant-9', 6).includes('sporeWeaver'), false);
+  assert.equal(Rules.planetEnemyTypes('verdant-9', 7).includes('sporeWeaver'), true);
+  assert.equal(Rules.planetEnemyTypes('verdant-9', 20).length, 10);
+});
+
+test('Verdant-9 enemies have distinct bounded combat profiles and Codex metadata', () => {
+  for (const type of ['thornback', 'sporeWeaver']) {
+    const stats = Rules.enemyStats(type, 7, 'normal', 1.2);
+    assert.ok(stats.hp > 0 && stats.speed > 0 && stats.damage > 0 && stats.radius > 0, type);
+  }
+  assert.deepEqual(Rules.thornbackBurstProfile(20), {
+    damage: 6.8, speed: 190, radius: 4.6, life: 3.2, warning: 0.72, count: 6
+  });
+  assert.deepEqual(Rules.sporeWeaverProjectileProfile(20), {
+    damage: 6, speed: 225, radius: 5, life: 3.6, warning: 0.62, rootDuration: 0.9, offsets: [-0.2, 0, 0.2]
+  });
+  assert.equal(Rules.rootMovementMultiplier(true), 0.82);
+  assert.equal(Rules.rootMovementMultiplier(false), 1);
+  const catalog = Rules.planetEnemyCatalog().find(planet => planet.id === 'verdant-9').enemies;
+  assert.equal(catalog.find(enemy => enemy.id === 'thornback').role, 'Thorn artillery');
+  assert.equal(catalog.find(enemy => enemy.id === 'sporeWeaver').role, 'Rooting skirmisher');
+  assert.equal(catalog.find(enemy => enemy.id === 'thornback').unlockStage, 3);
+  assert.equal(catalog.find(enemy => enemy.id === 'sporeWeaver').unlockStage, 7);
+});
+
+test('Verdant-9 runtime caps specialist spawns and gives root effects readable counterplay', () => {
+  assert.match(gameSource, /activeThornbacks >= 2/);
+  assert.match(gameSource, /activeSporeWeavers >= 2/);
+  assert.match(gameSource, /function fireThornbackBurst/);
+  assert.match(gameSource, /function fireSporeWeaverVolley/);
+  assert.match(gameSource, /bullet\.rootDuration/);
+  assert.match(gameSource, /applyPlayerRoot\(/);
+  assert.match(gameSource, /p\.rootTimer/);
+  assert.match(gameSource, /THORN BURST \/\/ THREAD THE GAPS/);
+  assert.match(gameSource, /SPORE FAN \/\/ EVADE/);
+  assert.match(gameSource, /shape: 'thorn'/);
+  assert.match(gameSource, /shape: 'spore'/);
 });
