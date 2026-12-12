@@ -16,7 +16,8 @@
     cindermaw: { hp: 82, speed: 104, radius: 18, damage: 17, score: 170, xp: 34, color: 'ember' },
     embercoil: { hp: 66, speed: 148, radius: 13, damage: 13, score: 185, xp: 36, color: 'ember' },
     aegisWarden: { hp: 126, speed: 43, radius: 22, damage: 18, score: 210, xp: 39, color: 'glacier', shieldHp: 82, shieldRegen: 22 },
-    phaseWraith: { hp: 72, speed: 112, radius: 14, damage: 16, score: 205, xp: 38, color: 'phase' }
+    phaseWraith: { hp: 72, speed: 112, radius: 14, damage: 16, score: 205, xp: 38, color: 'phase' },
+    shardcaster: { hp: 76, speed: 68, radius: 15, damage: 14, score: 215, xp: 41, color: 'glacierShard' }
   };
 
   const UPGRADES = {
@@ -216,7 +217,7 @@
   const PLANET_ENEMY_TABLES = {
     'nova-prime': [['skitter',1],['hunter',1],['artillery',2],['sentinel',3],['lancer',3],['splitter',4],['siphon',6],['sniper',7],['flanker',11],['ricochet',16]],
     pyraxis: [['cindermaw',1],['embercoil',4]],
-    glaciera: [['aegisWarden',1],['phaseWraith',3]],
+    glaciera: [['aegisWarden',1],['phaseWraith',3],['shardcaster',5]],
     'verdant-9': [['skitter',1],['hunter',1],['splitter',2],['flanker',4],['siphon',6],['ricochet',8],['sentinel',10],['sniper',14]]
   };
 
@@ -234,7 +235,8 @@
     cindermaw: { name: 'Cindermaw', role: 'Volatile pursuer', description: 'A volcanic hunter that leaves a dangerous blast when it falls.' },
     embercoil: { name: 'Embercoil', role: 'Hazard skirmisher', description: 'A fast magma-born skirmisher that sends ricocheting fire threats across the arena.' },
     aegisWarden: { name: 'Aegis Warden', role: 'Shielded heavy', description: 'A glacier guardian protected by a regenerating shield and a cryogenic pulse.' },
-    phaseWraith: { name: 'Phase Wraith', role: 'Evasive unit', description: 'A phase-shifting hunter that evades attacks and repositions unpredictably.' },
+    phaseWraith: { name: 'Phase Wraith', role: 'Evasive seeker', description: 'A phase-shifting hunter that evades incoming fire, repositions, and launches a lightly guided cryo seeker.' },
+    shardcaster: { name: 'Shardcaster', role: 'Cryo skirmisher', description: 'A mobile crystal artillery unit that sidesteps before releasing a readable three-icicle fan.' },
     mini: { name: 'Splitter Fragment', role: 'Swarm fragment', description: 'A small, fast fragment released when a Rift Splitter is destroyed.' }
   };
 
@@ -273,6 +275,81 @@
     const table = PLANET_ENEMY_TABLES[planetId] || PLANET_ENEMY_TABLES['nova-prime'];
     const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
     return table.filter(([type, unlockStage]) => resolvedStage >= unlockStage).map(([type]) => type);
+  }
+
+
+  const MAX_CHILL_STACKS = 4;
+
+  function applyChillStacks(currentStacks, currentTimer, incomingStacks = 1, duration = 2) {
+    const activeStacks = Number.isFinite(currentTimer) && currentTimer > 0
+      ? Math.min(MAX_CHILL_STACKS, Math.max(0, Math.floor(Number.isFinite(currentStacks) ? currentStacks : 0)))
+      : 0;
+    const addedStacks = Number.isFinite(incomingStacks) ? Math.max(1, Math.floor(incomingStacks)) : 1;
+    const resolvedDuration = Number.isFinite(duration) ? Math.max(0, duration) : 2;
+    return {
+      stacks: Math.min(MAX_CHILL_STACKS, activeStacks + addedStacks),
+      duration: resolvedDuration
+    };
+  }
+
+  function chillMovementMultiplier(active) {
+    return active === true ? 0.8 : 1;
+  }
+
+  function chillFireRateMultiplier(stacks, active = true) {
+    if (active !== true) return 1;
+    const rank = Math.min(MAX_CHILL_STACKS, Math.max(0, Math.floor(Number.isFinite(stacks) ? stacks : 0)));
+    return Number((1 - rank * 0.05).toFixed(2));
+  }
+
+  function aegisWardenMovement(distance, orbitDirection = 1) {
+    const direction = Number.isFinite(orbitDirection) && orbitDirection < 0 ? -1 : 1;
+    if (Number.isFinite(distance) && distance <= 108) {
+      return { approach: 0, lateral: 0.24 * direction, retreat: 0 };
+    }
+    return { approach: 0.76, lateral: 0, retreat: 0 };
+  }
+
+  function phaseWraithProjectileProfile(stage, rank = 'normal') {
+    const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
+    const rankMultiplier = rank === 'hero' ? 1.7 : (rank === 'elite' ? 1.5 : 1);
+    const damage = Math.min(35, Number(((5 + resolvedStage - 1) * rankMultiplier).toFixed(1)));
+    return {
+      damage,
+      speed: 260,
+      turnRate: 1.15,
+      radius: 5,
+      life: 3.2,
+      chillStacks: 1,
+      chillDuration: 2
+    };
+  }
+
+  function steerProjectile(vx, vy, targetDx, targetDy, turnRate, dt) {
+    if (![vx, vy, targetDx, targetDy, turnRate, dt].every(Number.isFinite)) {
+      return { vx: Number.isFinite(vx) ? vx : 0, vy: Number.isFinite(vy) ? vy : 0 };
+    }
+    const speed = Math.hypot(vx, vy);
+    if (speed <= 1e-9 || dt <= 0 || turnRate <= 0 || (targetDx === 0 && targetDy === 0)) return { vx, vy };
+    const current = Math.atan2(vy, vx);
+    const desired = Math.atan2(targetDy, targetDx);
+    const delta = Math.atan2(Math.sin(desired - current), Math.cos(desired - current));
+    const maxTurn = Math.max(0, turnRate * dt);
+    const next = current + Math.max(-maxTurn, Math.min(maxTurn, delta));
+    return { vx: Math.cos(next) * speed, vy: Math.sin(next) * speed };
+  }
+
+  function shardcasterProjectileProfile(enemyDamage) {
+    const resolvedDamage = Number.isFinite(enemyDamage) ? Math.max(0, enemyDamage) : 14;
+    return {
+      damage: Number((resolvedDamage * 0.36).toFixed(1)),
+      speed: 250,
+      radius: 4.5,
+      life: 3.2,
+      offsets: [-0.22, 0, 0.22],
+      chillStacks: 1,
+      chillDuration: 2
+    };
   }
 
   function enemyStats(type, wave, rank = 'normal', difficultyScale = 1) {
@@ -489,6 +566,13 @@
     campaignProgression,
     planetEnemyTypes,
     planetEnemyCatalog,
+    applyChillStacks,
+    chillMovementMultiplier,
+    chillFireRateMultiplier,
+    aegisWardenMovement,
+    phaseWraithProjectileProfile,
+    steerProjectile,
+    shardcasterProjectileProfile,
     bossEncounterForStage,
     bossEncounterCount,
     stageDuration,
