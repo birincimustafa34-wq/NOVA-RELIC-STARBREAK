@@ -127,8 +127,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 2.0.0', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.2/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.3/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.3/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -656,8 +656,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.2/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.3/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.3/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1208,3 +1208,21 @@ test('Rift Relay only links to a live, unshielded ally inside its range', () => 
   assert.equal(Rules.relayCanShieldTarget(ally, 'relay-1', NaN, 300), false);
 });
 
+
+
+test('Rift Relay has bounded support stats at the Nova Prime unlock stage', () => {
+  const relay = Rules.enemyStats('relay', 9, 'normal', 1);
+  assert.ok(relay.hp >= 94 && relay.hp < 300);
+  assert.ok(relay.speed > 0 && relay.speed < 80);
+  assert.ok(relay.radius >= 18 && relay.radius <= 22);
+  assert.ok(relay.damage >= 10 && relay.damage < 30);
+});
+
+test('Rift Relay runtime caps its presence and gives the ally a readable temporary shield link', () => {
+  assert.match(gameSource, /activeRelays >= 1/);
+  assert.match(gameSource, /Rules\.relayCanShieldTarget\(target, enemy\.id, targetDistance, profile\.range\)/);
+  assert.match(gameSource, /target\.shieldHp = profile\.shield/);
+  assert.match(gameSource, /enemy\.relayShieldTimer = Math\.max/);
+  assert.match(gameSource, /RELAY LINK \/\/ BREAK LINK/);
+  assert.match(gameSource, /RELAY SHIELD BROKEN/);
+});
