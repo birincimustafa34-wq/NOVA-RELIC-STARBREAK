@@ -1075,6 +1075,6 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 2 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.match(indexSource, /game-rules\\.js\\?v=glaciera-stage2-20261212/);
-  assert.match(indexSource, /game\\.js\\?v=glaciera-stage2-20261212/);
+  assert.ok(indexSource.includes('game-rules.js?v=glaciera-stage2-20261212'));
+  assert.ok(indexSource.includes('game.js?v=glaciera-stage2-20261212'));
 });
