@@ -99,11 +99,12 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
 .codexEntry.isUnknown{opacity:.68}
 .codexEntry.isUnknown .codexEntryMark{background:rgba(120,140,180,.12);color:#8294b8}
 .codexEntry.isDiscovered .codexEntryState{color:#8deaff}
-.codexEntry:has(.codexEntryState:first-child){border-color:rgba(118,245,255,.3)}
 .codexFooter{margin-top:14px}
 
 
 @media(max-width:760px){
+  .codexPanel{width:min(96vw,720px);padding:15px 12px}.codexPlanetGrid{grid-template-columns:1fr;gap:8px}.codexPlanet{padding:9px}.codexEntry{grid-template-columns:25px minmax(0,1fr);gap:7px}.codexEntryMark{width:24px;height:24px}.codexEntryState{grid-column:2;justify-self:start;margin-top:-2px}.codexEntryCopy p{font-size:8px}.codexProgress{font-size:7px;padding:9px}
+
   .planetPanel{width:min(96vw,720px);max-height:94vh;padding:15px 12px}.planetGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.planetScene{height:116px}.planetBody{width:82px;height:82px}.planetOrbit{width:150px;height:50px}.planetOrbitB{width:164px;height:64px}.planetInfo{padding:0 9px 9px}.planetInfo h3{font-size:14px}.planetInfo p{min-height:58px;font-size:8px}.planetPlay{padding:9px}.planetNav span{font-size:6px}
   #gameShell{min-height:360px}#toast{top:33%}#bossHud{top:275px}#touchControls{height:122px;padding:0 12px}#joyZone{width:110px;height:110px}#joyKnob{width:44px;height:44px;left:32px;top:32px}.touchActions{gap:6px}.touchBtn{width:56px;height:56px}.touchBtn.fire{width:68px;height:68px}.hudTop{grid-template-columns:1fr 1fr;gap:7px}.hudCenter{grid-column:1/-1;grid-row:2;order:3}.brandWords b{font-size:10px}.brandWords span{font-size:8px}.scoreBox strong{font-size:18px}.hudBottom{grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}.vitals{grid-column:1}.xpPanel{grid-column:2}.abilityPanel{grid-column:1/-1;justify-content:center;padding:6px}.abilityChip{min-width:70px;padding:5px 7px}.abilityChip span{font-size:7px}.abilityChip b{font-size:10px}.upgradeGrid{grid-template-columns:1fr}.upgradeCard{min-height:116px;display:grid;grid-template-columns:42px 1fr;column-gap:12px;align-items:center}.upgradeCard .upgradeIcon{grid-row:1/3}.upgradeCard strong{margin:0}.upgradeCard p{margin:5px 0 0}.upgradeCard small{grid-column:2;margin-top:5px}.panel{padding:22px 18px;border-radius:18px}.controlGrid{gap:6px}.controlItem{padding:8px}.controlItem span{font-size:10px}.buttonRow button{flex:1}.titleLogo{font-size:38px}#footerHint{display:none}
 }
