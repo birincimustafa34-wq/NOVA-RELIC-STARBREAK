@@ -1405,3 +1405,20 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /ASCENSION UPDATE 2\.0\.6/);
   assert.match(indexSource, /ASCENSION UPDATE 2\.0\.6/);
 });
+
+
+test('Stage 8 mission helpers are top-level and the next-stage function remains intact', () => {
+  const helperIndex = gameSource.indexOf('function beginStageMission()');
+  const stageIndex = gameSource.indexOf('function beginNextStage()');
+  assert.ok(helperIndex >= 0 && stageIndex > helperIndex);
+  assert.match(gameSource, /function beginNextStage\(\) \{\s*if \(game\.wave >= getCampaignStageCount\(\)\)/);
+  assert.match(gameSource, /function startRun\([\s\S]*?beginStageMission\(\)/);
+});
+
+test('relay defense damage is globally tick-limited and salvage caches survive the stage window', () => {
+  assert.match(gameSource, /let underAttack = false/);
+  assert.match(gameSource, /mission\.beaconDamageTimer/);
+  assert.doesNotMatch(gameSource, /enemy\.missionAttackTimer/);
+  assert.match(gameSource, /'data', 1, 50\)/);
+  assert.match(gameSource, /pickup\.type === 'data'\) pickup\.life = 0/);
+});

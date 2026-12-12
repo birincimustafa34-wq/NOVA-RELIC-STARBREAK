@@ -1243,7 +1243,7 @@
       mission.progress = Math.min(mission.target, mission.progress + 1);
       if (mission.progress >= mission.target) secureMissionObjective();
     } else if (mission?.active && mission.type === 'salvage' && mission.cacheDrops < mission.target) {
-      spawnPickup(enemy.x + rand(-5, 5), enemy.y + rand(-5, 5), 'data', 1, 34);
+      spawnPickup(enemy.x + rand(-5, 5), enemy.y + rand(-5, 5), 'data', 1, 50);
       mission.cacheDrops++;
     }
     game.comboCount++;
@@ -1715,18 +1715,18 @@
     }
   }
 
-  function beginNextStage() {
   function beginStageMission() {
     const profile = Rules.stageMissionProfile(game.wave, game.planetId, getCampaignStageCount());
     if (!profile) { game.mission = null; return; }
     game.mission = { ...profile, progress: 0, cacheDrops: 0, active: true, resolved: false, success: false,
-      beaconX: W * 0.5, beaconY: H * 0.5, beaconHealth: profile.beaconHp || 0 };
+      beaconX: W * 0.5, beaconY: H * 0.5, beaconHealth: profile.beaconHp || 0, beaconDamageTimer: profile.damageInterval || 0 };
   }
 
   function completeStageMission(success, reason = '') {
     const mission = game.mission;
     if (!mission || mission.resolved) return false;
     mission.active = false; mission.resolved = true; mission.success = success === true;
+    for (const pickup of game.pickups) if (pickup.type === 'data') pickup.life = 0;
     if (mission.success) {
       game.score += mission.reward;
       showToast(`MISSION SECURED // +${mission.reward}`);
@@ -1760,14 +1760,22 @@
     if (!mission || !mission.active || mission.type !== 'defense' || game.waveMode !== 'assault') return;
     const player = game.player;
     if (!player) return;
+    let underAttack = false;
     for (const enemy of game.enemies) {
       if (enemy.dead) continue;
-      if (Math.hypot(enemy.x - mission.beaconX, enemy.y - mission.beaconY) > mission.beaconRadius + enemy.radius) continue;
-      enemy.missionAttackTimer = (enemy.missionAttackTimer ?? mission.damageInterval) - dt;
-      if (enemy.missionAttackTimer <= 0) {
-        mission.beaconHealth = Math.max(0, mission.beaconHealth - mission.beaconDamage);
-        enemy.missionAttackTimer += mission.damageInterval;
+      if (Math.hypot(enemy.x - mission.beaconX, enemy.y - mission.beaconY) <= mission.beaconRadius + enemy.radius) {
+        underAttack = true;
+        break;
       }
+    }
+    if (underAttack) {
+      mission.beaconDamageTimer = (mission.beaconDamageTimer ?? mission.damageInterval) - dt;
+      if (mission.beaconDamageTimer <= 0) {
+        mission.beaconHealth = Math.max(0, mission.beaconHealth - mission.beaconDamage);
+        mission.beaconDamageTimer += mission.damageInterval;
+      }
+    } else {
+      mission.beaconDamageTimer = mission.damageInterval;
     }
     if (mission.beaconHealth <= 0) {
       completeStageMission(false, 'RELAY DESTROYED');
@@ -1801,6 +1809,8 @@
   }
 
 
+
+  function beginNextStage() {
     if (game.wave >= getCampaignStageCount()) {
       endRun(true);
       return;
