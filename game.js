@@ -462,12 +462,13 @@
     hostileCodexReturnTo = returnTo === 'atlas' ? 'atlas' : 'title';
     game.phase = 'title';
     modalContent.classList.remove('planetPanel');
+    modalContent.classList.add('codexPanel');
     setOverlay(renderHostileCodexMarkup());
     $('codexCloseButton').addEventListener('click', closeHostileCodex);
   }
 
   function showTitle() {
-    modalContent.classList.remove('planetPanel');
+    modalContent.classList.remove('planetPanel', 'codexPanel');
     game.phase = 'title';
     overlay.classList.add('visible');
     hud.style.display = 'none';
@@ -540,6 +541,7 @@
   }
 
   function showPlanetSelect() {
+    modalContent.classList.remove('codexPanel');
     game.phase = 'title';
     planetCarouselStart = 0;
     setOverlay('');
