@@ -990,3 +990,85 @@ test('regular enemy species names are removed while elite and hero rank labels r
   assert.match(gameSource, /const rankLabel = enemy\.hero \? 'HERO' : \(enemy\.elite \? 'ELITE' : ''\)/);
   assert.match(gameSource, /ctx\.fillText\(rankLabel/);
 });
+
+
+// Glaciera ecosystem expansion — Stage 2 (tests first).
+test('Chill stacks refresh for two seconds, reset after expiry, and cap at four', () => {
+  assert.deepEqual(Rules.applyChillStacks(0, 0), { stacks: 1, duration: 2 });
+  assert.deepEqual(Rules.applyChillStacks(2, 0.8), { stacks: 3, duration: 2 });
+  assert.deepEqual(Rules.applyChillStacks(4, 0.4), { stacks: 4, duration: 2 });
+  assert.deepEqual(Rules.applyChillStacks(4, 0), { stacks: 1, duration: 2 });
+});
+
+test('Chill slows movement by twenty percent and fire cadence by five percent per active stack', () => {
+  assert.equal(Rules.chillMovementMultiplier(true), 0.8);
+  assert.equal(Rules.chillMovementMultiplier(false), 1);
+  assert.equal(Rules.chillFireRateMultiplier(1, true), 0.95);
+  assert.equal(Rules.chillFireRateMultiplier(4, true), 0.8);
+  assert.equal(Rules.chillFireRateMultiplier(4, false), 1);
+});
+
+test('Aegis Warden maintains close pressure instead of retreating at 178 pixels', () => {
+  const midRange = Rules.aegisWardenMovement(178, 1);
+  const closeRange = Rules.aegisWardenMovement(100, -1);
+  assert.equal(midRange.approach, 0.76);
+  assert.equal(midRange.lateral, 0);
+  assert.equal(midRange.retreat, 0);
+  assert.equal(closeRange.approach, 0);
+  assert.equal(closeRange.lateral, -0.24);
+  assert.equal(closeRange.retreat, 0);
+});
+
+test('Phase Wraith seeker damage scales by stage and rank while remaining capped', () => {
+  const opening = Rules.phaseWraithProjectileProfile(1, 'normal');
+  const finalStage = Rules.phaseWraithProjectileProfile(15, 'normal');
+  const elite = Rules.phaseWraithProjectileProfile(15, 'elite');
+  const hero = Rules.phaseWraithProjectileProfile(15, 'hero');
+  const lateHero = Rules.phaseWraithProjectileProfile(25, 'hero');
+  assert.equal(opening.damage, 5);
+  assert.equal(finalStage.damage, 19);
+  assert.equal(elite.damage, 28.5);
+  assert.equal(hero.damage, 32.3);
+  assert.equal(lateHero.damage, 35);
+  assert.equal(opening.speed, 260);
+  assert.equal(opening.turnRate, 1.15);
+  assert.equal(opening.chillStacks, 1);
+  assert.equal(opening.chillDuration, 2);
+});
+
+test('seeker steering preserves projectile speed and clamps its turn per second', () => {
+  const steered = Rules.steerProjectile(260, 0, 0, 1, 1.15, 0.1);
+  assert.ok(Math.abs(Math.hypot(steered.vx, steered.vy) - 260) < 1e-9);
+  assert.ok(Math.abs(Math.atan2(steered.vy, steered.vx)) <= 0.115 + 1e-9);
+  const unchanged = Rules.steerProjectile(260, 0, 0, 1, 1.15, 0);
+  assert.ok(Math.abs(unchanged.vx - 260) < 1e-9);
+  assert.ok(Math.abs(unchanged.vy) < 1e-9);
+});
+
+test('Shardcaster unlocks on Glaciera stage five and has a bounded three-icicle volley', () => {
+  assert.equal(Rules.planetEnemyTypes('glaciera', 4).includes('shardcaster'), false);
+  assert.deepEqual(Rules.planetEnemyTypes('glaciera', 5), ['aegisWarden', 'phaseWraith', 'shardcaster']);
+  const stats = Rules.enemyStats('shardcaster', 5, 'normal', 1.42);
+  assert.ok(stats.hp > 0 && stats.speed > 0 && stats.damage > 0 && stats.radius > 0);
+  const volley = Rules.shardcasterProjectileProfile(20);
+  assert.equal(volley.damage, 7.2);
+  assert.equal(volley.speed, 250);
+  assert.equal(volley.radius, 4.5);
+  assert.equal(volley.life, 3.2);
+  assert.deepEqual(volley.offsets, [-0.22, 0, 0.22]);
+  assert.equal(volley.chillStacks, 1);
+  assert.equal(volley.chillDuration, 2);
+});
+
+test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into gameplay and readable visuals', () => {
+  assert.match(gameSource, /function applyPlayerChill\(/);
+  assert.match(gameSource, /Rules\.aegisWardenMovement\(dist, enemy\.orbitDirection\)/);
+  assert.match(gameSource, /phaseShotTell/);
+  assert.match(gameSource, /bullet\.seeker/);
+  assert.match(gameSource, /bullet\.chillStacks/);
+  assert.match(gameSource, /enemy\.type === 'shardcaster'/);
+  assert.match(gameSource, /shardcasterTell/);
+  assert.match(gameSource, /phaseShotTell/);
+  assert.match(gameSource, /shape === 'ice'/);
+  assert.match(gameSource, /chillStacks/);
+});
