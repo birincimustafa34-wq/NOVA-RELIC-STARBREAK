@@ -36,6 +36,7 @@
   const LANCER_BURST_RADIUS = 2.8;
   const MAX_ACTIVE_ENEMIES = 24;
   const MAX_ENEMIES = 30;
+  const MAX_VOLCANIC_HAZARDS = 8;
   const GLOW_CACHE_LIMIT = 48;
   const GLOW_SPRITE_SIZE = 256;
   const FIRE_HUE_STEPS = 24;
@@ -138,6 +139,7 @@
     pickups: [],
     particles: [],
     enemyHazards: [],
+    volcanicHazards: [],
     fireParticlePool: [],
     meteors: [],
     rings: [],
@@ -348,6 +350,14 @@
     const lengthSquared = dx * dx + dy * dy;
     const t = lengthSquared > 0 ? clamp(((x - x1) * dx + (y - y1) * dy) / lengthSquared, 0, 1) : 0;
     return Math.hypot(x - (x1 + dx * t), y - (y1 + dy * t));
+  }
+
+  function addVolcanicFissure(x, y, stage = game.wave) {
+    if (game.volcanicHazards.length >= MAX_VOLCANIC_HAZARDS) return false;
+    const profile = Rules.volcanicFissureProfile(stage);
+    const bounds = Rules.arenaBounds(W, H, profile.radius + 8);
+    game.volcanicHazards.push({ x: clamp(x, bounds.minX, bounds.maxX), y: clamp(y, bounds.minY, bounds.maxY), radius: profile.radius, damage: profile.damage, state: 'warning', timer: profile.warning, activeDuration: profile.duration, cooldownDuration: profile.cooldown, hitPlayer: false });
+    return true;
   }
 
   function addEnemyHazardSegment(x1, y1, x2, y2, damage = 6, life = 1.75) {
@@ -646,6 +656,7 @@
     game.pickups = [];
     game.particles = [];
     game.enemyHazards = [];
+    game.volcanicHazards = [];
     game.meteors = [];
     game.rings = [];
     game.floaters = [];
@@ -930,10 +941,14 @@
     const activeEmbercoils = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'embercoil').length;
     const activeWraiths = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'phaseWraith').length;
     const activeShardcasters = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'shardcaster').length;
+    const activeMortars = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'magmaMortar').length;
+    const activeFissureSowers = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'fissureSower').length;
     if (types.includes('embercoil') && activeEmbercoils >= 2) types = types.filter(type => type !== 'embercoil');
     if (types.includes('phaseWraith') && activeWraiths >= 3) types = types.filter(type => type !== 'phaseWraith');
     if (types.includes('shardcaster') && activeShardcasters >= 2) types = types.filter(type => type !== 'shardcaster');
-    if (!types.length) types = Rules.planetEnemyTypes(game.planetId, wave);
+    if (types.includes('magmaMortar') && activeMortars >= 1) types = types.filter(type => type !== 'magmaMortar');
+    if (types.includes('fissureSower') && activeFissureSowers >= 2) types = types.filter(type => type !== 'fissureSower');
+    if (!types.length) return;
     const activeSiphons = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'siphon').length;
     if (types.includes('siphon') && wave >= 6 && game.spawnedThisWave % 9 === 6 && activeSiphons < 2) types = ['siphon'];
     else if (types.includes('splitter') && wave >= 4 && game.spawnedThisWave % 5 === 4) types = ['splitter'];
@@ -968,6 +983,8 @@
       siphonState: type === 'siphon' ? 'stalk' : null, siphonTimer: rand(2.2, 3.1), siphonHitTimer: 0, siphonAngle: 0,
       frostPulseTimer: rand(2.7, 3.5), frostPulseTell: 0,
       shardcasterTell: 0, shardcasterTimer: rand(1.5, 2.4), shardcasterAngle: 0,
+      mortarTell: 0, mortarTimer: rand(1.35, 1.85), mortarAngle: 0,
+      fissureTell: 0, fissureTimer: rand(2.5, 3.2), fissureTargetX: x, fissureTargetY: y,
       phaseShotTimer: rand(1.7, 2.2), phaseShotTell: 0, phaseShotAngle: 0,
       phaseShiftTell: 0, phaseShiftStarted: false, phaseShiftUsed: false, phaseInvuln: 0,
       evadeTimer: 0, evadeCooldown: rand(0.35, 0.8), evadeVX: 0, evadeVY: 0,
@@ -1724,7 +1741,40 @@
       const dir = { x: dx / dist, y: dy / dist };
       const inGravityWake = game.weather?.type === 'gravity' && Math.hypot(enemy.x - game.weather.x, enemy.y - game.weather.y) < game.weather.radius;
       const speed = enemy.speed * (enemy.slow > 0 ? 0.48 : 1) * (inGravityWake ? 0.74 : 1);
-      if (enemy.type === 'lancer') {
+      if (enemy.type === 'magmaMortar') {
+        const desired = 360;
+        if (dist > desired + 42) { enemy.x += dir.x * speed * 0.66 * dt; enemy.y += dir.y * speed * 0.66 * dt; }
+        else if (dist < desired - 58) { enemy.x -= dir.x * speed * 0.56 * dt; enemy.y -= dir.y * speed * 0.56 * dt; }
+        else { enemy.x += -dir.y * speed * 0.12 * enemy.orbitDirection * dt; enemy.y += dir.x * speed * 0.12 * enemy.orbitDirection * dt; }
+        if (enemy.mortarTell > 0) {
+          enemy.mortarTell = Math.max(0, enemy.mortarTell - dt);
+          if (enemy.mortarTell <= 0) {
+            const profile = Rules.magmaMortarProjectileProfile(enemy.damage);
+            addEnemyBullet({ x: enemy.x, y: enemy.y, vx: Math.cos(enemy.mortarAngle) * profile.speed, vy: Math.sin(enemy.mortarAngle) * profile.speed, damage: profile.damage, radius: profile.radius, life: profile.life, color: '#ff8748', shape: 'magma' });
+            enemy.mortarTimer = rand(2.65, 3.2);
+          }
+        } else {
+          enemy.mortarTimer -= dt;
+          if (enemy.mortarTimer <= 0 && dist < 650) { enemy.mortarAngle = angleTo(enemy, p); enemy.mortarTell = Rules.magmaMortarProjectileProfile(enemy.damage).warning; }
+        }
+      } else if (enemy.type === 'fissureSower') {
+        if (dist > 285) { enemy.x += dir.x * speed * 0.76 * dt; enemy.y += dir.y * speed * 0.76 * dt; }
+        else if (dist < 178) { enemy.x -= dir.x * speed * 0.54 * dt; enemy.y -= dir.y * speed * 0.54 * dt; }
+        else { enemy.x += -dir.y * speed * 0.34 * enemy.orbitDirection * dt; enemy.y += dir.x * speed * 0.34 * enemy.orbitDirection * dt; }
+        if (enemy.fissureTell > 0) {
+          enemy.fissureTell = Math.max(0, enemy.fissureTell - dt);
+          if (enemy.fissureTell <= 0) { addVolcanicFissure(enemy.fissureTargetX, enemy.fissureTargetY, game.wave); enemy.fissureTimer = rand(3.35, 4.1); }
+        } else {
+          enemy.fissureTimer -= dt;
+          if (enemy.fissureTimer <= 0 && dist < 510) {
+            const bounds = Rules.arenaBounds(W, H, Rules.volcanicFissureProfile(game.wave).radius + 8);
+            const lead = 0.58;
+            enemy.fissureTargetX = clamp(p.x + (p.vx || 0) * lead, bounds.minX, bounds.maxX);
+            enemy.fissureTargetY = clamp(p.y + (p.vy || 0) * lead, bounds.minY, bounds.maxY);
+            enemy.fissureTell = Rules.volcanicFissureProfile(game.wave).warning;
+          }
+        }
+      } else if (enemy.type === 'lancer') {
         if (enemy.lancerState === 'stalk') {
           if (dist > 230) { enemy.x += dir.x * speed * dt; enemy.y += dir.y * speed * dt; }
           else if (dist < 155) { enemy.x -= dir.x * speed * 0.62 * dt; enemy.y -= dir.y * speed * 0.62 * dt; }
@@ -2616,6 +2666,21 @@
       }
     }
     const pilot = game.player;
+    for (const hazard of game.volcanicHazards) {
+      hazard.timer -= dt;
+      if (hazard.state === 'warning' && hazard.timer <= 0) { hazard.state = 'active'; hazard.timer = hazard.activeDuration; hazard.hitPlayer = false; addBurst(hazard.x, hazard.y, '#ff713f', 10, 115); }
+      else if (hazard.state === 'active') {
+        if (pilot && !hazard.hitPlayer && game.phase === 'playing' && pilot.invuln <= 0 && Math.hypot(pilot.x - hazard.x, pilot.y - hazard.y) <= pilot.radius + hazard.radius) {
+          hazard.hitPlayer = true; hitPlayer(hazard.damage, hazard.x, hazard.y);
+          if (game.phase === 'playing') ignitePlayer(2.5, 1.2);
+          addBurst(hazard.x, hazard.y, '#ff6b3d', 8, 95);
+        }
+        if (hazard.timer <= 0) { hazard.state = 'cooldown'; hazard.timer = hazard.cooldownDuration; }
+      } else if (hazard.state === 'cooldown' && hazard.timer <= 0) hazard.state = 'expired';
+    }
+    let volcanicWrite = 0;
+    for (let volcanicRead = 0; volcanicRead < game.volcanicHazards.length; volcanicRead++) { const hazard = game.volcanicHazards[volcanicRead]; if (hazard.state !== 'expired') game.volcanicHazards[volcanicWrite++] = hazard; }
+    game.volcanicHazards.length = volcanicWrite;
     if (pilot) {
       for (const hazard of game.enemyHazards) {
         hazard.life -= dt;
@@ -2750,7 +2815,7 @@
       skitter: '#ff829a', hunter: '#b88cff', artillery: '#ffbf79', sentinel: '#79d7ff',
       splitter: '#b2ee91', lancer: '#83efff', siphon: '#79f1d5', mini: '#c4f7a2',
       sniper: '#ffd27b', flanker: '#ec9dff', ricochet: '#ff9b61',
-      cindermaw: '#ff6849', embercoil: '#ffad56', aegisWarden: '#8ceaff', phaseWraith: '#b4c8ff', shardcaster: '#b5f1ff'
+      cindermaw: '#ff6849', embercoil: '#ffad56', magmaMortar: '#ff945b', fissureSower: '#ff7d51', aegisWarden: '#8ceaff', phaseWraith: '#b4c8ff', shardcaster: '#b5f1ff'
     })[type] || '#a9c2ff';
   }
 
@@ -2950,6 +3015,14 @@
       polygon(ctx, enemy.radius * 0.25, 0, enemy.radius * 0.95, 6, Math.PI / 6); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#fff0c4'; ctx.shadowColor = '#ff743f'; ctx.shadowBlur = 10;
       ctx.beginPath(); ctx.arc(enemy.radius * 0.45, 0, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    } else if (enemy.type === 'magmaMortar') {
+      ctx.fillStyle = '#8e3827'; ctx.strokeStyle = '#ffd0a0'; ctx.lineWidth = 2; polygon(ctx, 0, 0, enemy.radius * 1.04, 6, Math.PI / 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = color; ctx.strokeStyle = '#ffe0b6'; ctx.lineWidth = 1.5; ctx.fillRect(-enemy.radius * 0.26, -enemy.radius * 0.2, enemy.radius * 1.38, enemy.radius * 0.4); ctx.beginPath(); ctx.arc(enemy.radius * 0.16, 0, enemy.radius * 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff0c7'; ctx.shadowColor = '#ff6a36'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(-enemy.radius * 0.1, 0, 3.6, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    } else if (enemy.type === 'fissureSower') {
+      ctx.fillStyle = '#a84b35'; ctx.strokeStyle = '#ffd4a4'; ctx.lineWidth = 1.7; polygon(ctx, 0, 0, enemy.radius * 0.9, 7, Math.PI / 7); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-enemy.radius * 0.35, -enemy.radius * 0.35); ctx.lineTo(-enemy.radius * 1.25, -enemy.radius * 1.1); ctx.moveTo(-enemy.radius * 0.45, enemy.radius * 0.2); ctx.lineTo(-enemy.radius * 1.15, enemy.radius * 0.92); ctx.moveTo(enemy.radius * 0.1, -enemy.radius * 0.55); ctx.lineTo(enemy.radius * 0.62, -enemy.radius * 1.34); ctx.stroke();
+      ctx.fillStyle = '#ffe0a8'; ctx.shadowColor = '#ff653d'; ctx.shadowBlur = 11; ctx.beginPath(); ctx.arc(enemy.radius * 0.22, 0, 4, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
     } else if (enemy.type === 'aegisWarden') {
       ctx.fillStyle = color; ctx.strokeStyle = '#e4fcff'; ctx.lineWidth = 2;
       polygon(ctx, 0, 0, enemy.radius * 1.08, 8, Math.PI / 8); ctx.fill(); ctx.stroke();
@@ -3109,6 +3182,13 @@
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(245, -57); ctx.lineTo(245, 57); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = '#dbfaff'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
       ctx.fillText('ICICLE FAN // EVADE', 150, -70); ctx.restore();
+    }
+    if (enemy.type === 'magmaMortar' && enemy.mortarTell > 0) {
+      ctx.save(); ctx.strokeStyle = `rgba(255,142,76,${0.52 + Math.sin(worldClock * 28) * 0.28})`; ctx.lineWidth = 2.2; ctx.setLineDash([9, 7]); ctx.beginPath(); ctx.moveTo(enemy.x, enemy.y); ctx.lineTo(enemy.x + Math.cos(enemy.mortarAngle) * 390, enemy.y + Math.sin(enemy.mortarAngle) * 390); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#ffd0a4'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('MOLTEN SHELL // BREAK LINE', enemy.x, enemy.y - enemy.radius - 16); ctx.restore();
+    }
+    if (enemy.type === 'fissureSower' && enemy.fissureTell > 0) {
+      const pulse = 0.48 + Math.sin(worldClock * 25) * 0.24; ctx.save(); ctx.strokeStyle = `rgba(255,135,76,${pulse})`; ctx.fillStyle = 'rgba(255,75,40,.08)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.arc(enemy.fissureTargetX, enemy.fissureTargetY, 54, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(enemy.fissureTargetX - 10, enemy.fissureTargetY); ctx.lineTo(enemy.fissureTargetX + 10, enemy.fissureTargetY); ctx.moveTo(enemy.fissureTargetX, enemy.fissureTargetY - 10); ctx.lineTo(enemy.fissureTargetX, enemy.fissureTargetY + 10); ctx.stroke(); ctx.fillStyle = '#ffd2a4'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('GROUND FRACTURE // MOVE', enemy.fissureTargetX, enemy.fissureTargetY - 66); ctx.restore();
     }
     if (enemy.type === 'sniper' && enemy.tell > 0) {
       ctx.save();ctx.strokeStyle='rgba(255,210,123,.78)';ctx.lineWidth=1.8;ctx.setLineDash([8,7]);ctx.beginPath();ctx.moveTo(enemy.x,enemy.y);ctx.lineTo(enemy.leadX??enemy.x,enemy.leadY??enemy.y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ffe7ac';ctx.font='800 8px ui-monospace,monospace';ctx.textAlign='center';ctx.fillText('PREDICTIVE LOCK',enemy.x,enemy.y-enemy.radius-14);ctx.restore();
@@ -3388,6 +3468,19 @@
   }
 
   function drawEffects() {
+    for (const hazard of game.volcanicHazards) {
+      const warning = hazard.state === 'warning'; const active = hazard.state === 'active';
+      const alpha = hazard.state === 'cooldown' ? clamp(hazard.timer / hazard.cooldownDuration, 0, 1) * 0.38 : 1;
+      ctx.save(); ctx.globalAlpha = alpha;
+      if (warning) {
+        ctx.fillStyle = 'rgba(255,75,38,.07)'; ctx.strokeStyle = `rgba(255,150,82,${0.56 + Math.sin(worldClock * 25) * 0.28})`; ctx.lineWidth = 2.2; ctx.setLineDash([7, 6]); ctx.beginPath(); ctx.arc(hazard.x, hazard.y, hazard.radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.moveTo(hazard.x - 9, hazard.y); ctx.lineTo(hazard.x + 9, hazard.y); ctx.moveTo(hazard.x, hazard.y - 9); ctx.lineTo(hazard.x, hazard.y + 9); ctx.stroke();
+      } else if (active) {
+        ctx.fillStyle = 'rgba(255,74,31,.2)'; ctx.strokeStyle = 'rgba(255,181,103,.95)'; ctx.lineWidth = 2.5; ctx.shadowColor = '#ff5c32'; ctx.shadowBlur = 16; ctx.beginPath(); ctx.arc(hazard.x, hazard.y, hazard.radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,225,166,.9)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(hazard.x, hazard.y, hazard.radius * (0.48 + Math.sin(worldClock * 16) * 0.035), 0, Math.PI * 2); ctx.stroke();
+      } else { ctx.strokeStyle = 'rgba(255,159,98,.5)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(hazard.x, hazard.y, hazard.radius * 0.86, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.restore();
+    }
     for (const hazard of game.enemyHazards) {
       const alpha = clamp(hazard.life / hazard.maxLife, 0, 1);
       ctx.save();

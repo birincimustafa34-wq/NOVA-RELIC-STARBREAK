@@ -876,7 +876,7 @@ test('Pyraxis and Glaciera have exclusive enemy species with staged unlocks', ()
   const glaciera = Rules.planetEnemyTypes('glaciera', 15);
   const verdant = Rules.planetEnemyTypes('verdant-9', 20);
   assert.deepEqual(pyraxisEarly, ['cindermaw']);
-  assert.deepEqual(pyraxis, ['cindermaw', 'embercoil']);
+  assert.deepEqual(pyraxis, ['cindermaw', 'magmaMortar', 'embercoil', 'fissureSower']);
   assert.deepEqual(glacieraEarly, ['aegisWarden']);
   assert.deepEqual(glaciera, ['aegisWarden', 'phaseWraith', 'shardcaster']);
   assert.ok(nova.includes('flanker') && nova.includes('ricochet'));
@@ -887,7 +887,7 @@ test('Pyraxis and Glaciera have exclusive enemy species with staged unlocks', ()
 });
 
 test('planet-exclusive enemies expose the expected tactical mechanics', () => {
-  for (const type of ['cindermaw', 'embercoil', 'aegisWarden', 'phaseWraith']) {
+  for (const type of ['cindermaw', 'embercoil', 'magmaMortar', 'fissureSower', 'aegisWarden', 'phaseWraith']) {
     const stats = Rules.enemyStats(type, 5, 'normal', 1.42);
     assert.ok(stats.hp > 0 && stats.speed > 0 && stats.damage > 0 && stats.radius > 0, type);
   }
@@ -1074,7 +1074,52 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 });
 
 
-test('Stage 2 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=glaciera-stage2-20261212'));
-  assert.ok(indexSource.includes('game.js?v=glaciera-stage2-20261212'));
+test('Stage 3 deployment uses fresh cache keys for the gameplay scripts', () => {
+  assert.ok(indexSource.includes('game-rules.js?v=pyraxis-stage3-20261212'));
+  assert.ok(indexSource.includes('game.js?v=pyraxis-stage3-20261212'));
+});
+
+
+// Pyraxis volcanic ecosystem expansion — Stage 3.
+test('Pyraxis enemy unlocks introduce siege and area-denial roles without changing early stages', () => {
+  assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 2), ['cindermaw']);
+  assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 3), ['cindermaw', 'magmaMortar']);
+  assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 4), ['cindermaw', 'magmaMortar', 'embercoil']);
+  assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 6), ['cindermaw', 'magmaMortar', 'embercoil']);
+  assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 7), ['cindermaw', 'magmaMortar', 'embercoil', 'fissureSower']);
+  assert.equal(Rules.planetEnemyTypes('pyraxis', 18).length, 4);
+});
+
+test('Magma Mortar and Fissure Sower expose bounded combat profiles and Codex entries', () => {
+  for (const type of ['magmaMortar', 'fissureSower']) {
+    const stats = Rules.enemyStats(type, 7, 'normal', 1.26);
+    assert.ok(stats.hp > 0 && stats.speed > 0 && stats.damage > 0 && stats.radius > 0, type);
+  }
+  assert.deepEqual(Rules.magmaMortarProjectileProfile(20), { damage: 9.6, speed: 190, radius: 6, life: 4, warning: 0.82 });
+  const catalog = Rules.planetEnemyCatalog().find(planet => planet.id === 'pyraxis').enemies;
+  assert.equal(catalog.find(enemy => enemy.id === 'magmaMortar').role, 'Siege artillery');
+  assert.equal(catalog.find(enemy => enemy.id === 'fissureSower').role, 'Area denial');
+  assert.equal(catalog.find(enemy => enemy.id === 'magmaMortar').unlockStage, 3);
+  assert.equal(catalog.find(enemy => enemy.id === 'fissureSower').unlockStage, 7);
+});
+
+test('Volcanic fissures have readable warning, short active time, recovery and capped damage', () => {
+  assert.deepEqual(Rules.volcanicFissureProfile(1), { warning: 0.9, duration: 2.45, cooldown: 0.38, radius: 54, damage: 8 });
+  assert.equal(Rules.volcanicFissureProfile(5).damage, 9);
+  assert.equal(Rules.volcanicFissureProfile(18).damage, 12);
+  assert.equal(Rules.volcanicFissureProfile(100).damage, 18);
+});
+
+test('Pyraxis runtime uses bounded spawns, a capped fissure pool and one-hit activation', () => {
+  assert.match(gameSource, /const MAX_VOLCANIC_HAZARDS = 8/);
+  assert.match(gameSource, /activeMortars >= 1/);
+  assert.match(gameSource, /activeFissureSowers >= 2/);
+  assert.match(gameSource, /game\.volcanicHazards\.length >= MAX_VOLCANIC_HAZARDS/);
+  assert.match(gameSource, /hazard\.state === 'warning'/);
+  assert.match(gameSource, /hazard\.state === 'active'/);
+  assert.match(gameSource, /hazard\.state === 'cooldown'/);
+  assert.match(gameSource, /!hazard\.hitPlayer/);
+  assert.match(gameSource, /function drawEffects\(\)[\s\S]*?game\.volcanicHazards/);
+  assert.match(gameSource, /GROUND FRACTURE \/\/ MOVE/);
+  assert.match(gameSource, /MOLTEN SHELL \/\/ BREAK LINE/);
 });
