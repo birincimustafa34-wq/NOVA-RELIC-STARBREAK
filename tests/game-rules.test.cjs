@@ -329,6 +329,62 @@ test('particle budget is a strict hard cap', () => {
   assert.match(gameSource, /if \(game\.particles\.length >= 450\) return/);
 });
 
+test('active enemy roster counts live archetypes and rank classes in one safe pass', () => {
+  const roster = Rules.activeEnemyRoster([
+    { type: 'skitter', elite: true },
+    { type: 'skitter', dead: true, elite: true },
+    { type: 'phaseWraith', hero: true },
+    { type: 'relay' },
+    null,
+    { dead: false, elite: true }
+  ]);
+
+  assert.deepEqual({ ...roster.byType }, { skitter: 1, phaseWraith: 1, relay: 1 });
+  assert.equal(roster.elite, 1);
+  assert.equal(roster.hero, 1);
+  assert.equal(Object.getPrototypeOf(roster.byType), null);
+  assert.deepEqual({ ...Rules.activeEnemyRoster(null).byType }, {});
+});
+
+test('enemy spawn selection reuses the one-pass roster snapshot', () => {
+  const start = gameSource.indexOf('function spawnEnemy()');
+  const end = gameSource.indexOf('function spawnHerald()', start);
+  const spawnSource = gameSource.slice(start, end);
+
+  assert.ok(start >= 0 && end > start);
+  assert.match(spawnSource, /Rules\.activeEnemyRoster\(game\.enemies\)/);
+  assert.doesNotMatch(spawnSource, /game\.enemies\.filter\(/);
+  assert.match(spawnSource, /activeRoster\.elite, activeRoster\.hero/);
+});
+
+test('small-screen touch controls stay within responsive viewport layouts', () => {
+  assert.match(indexSource, /height:100dvh/);
+  assert.match(indexSource, /@media\(max-width:380px\)/);
+  assert.match(indexSource, /@media\(max-height:560px\) and \(max-width:760px\)/);
+  assert.doesNotMatch(indexSource, /maximum-scale=1/);
+  assert.match(gameSource, /rect\.width - knob\.offsetWidth/);
+  assert.match(gameSource, /window\.visualViewport/);
+});
+
+test('touch controls and canvas expose accessible descriptions', () => {
+  assert.match(indexSource, /id="gameCanvas" role="img" aria-label=/);
+  assert.match(indexSource, /id="touchControls" role="group" aria-label=/);
+  assert.match(indexSource, /id="joyZone" role="group" aria-label=/);
+  assert.match(indexSource, /aria-label="Phase dash"/);
+  assert.match(indexSource, /aria-label="Relic pulse"/);
+  assert.match(indexSource, /aria-label="Fire weapon"/);
+});
+
+test('release page keeps runtime scripts local and updates both cache keys', () => {
+  const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
+  assert.deepEqual(scriptSources, [
+    'game-rules.js?v=release-polish-stage10-20261213',
+    'game.js?v=release-polish-stage10-20261213'
+  ]);
+  assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.8/);
+});
+
 
 test('Magnet strength adds eight percentage points per stack and caps at five', () => {
   assert.equal(Rules.magnetPullStrength(0), 0);
@@ -1402,8 +1458,8 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /function drawMissionBeacon\(/);
   assert.match(gameSource, /MISSION OBJECTIVE/);
   assert.match(indexSource, /id="missionHud"/);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.0\.7/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.7/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.0\.8/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.8/);
 });
 
 
@@ -1571,7 +1627,7 @@ test('Stage 9 stores progression locally and exposes the archive and build repor
   assert.match(gameSource, /function showPilotArchive\(/);
   assert.match(gameSource, /id="pilotArchiveButton"/);
   assert.match(gameSource, /BUILD PROFILE/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.7/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.8/);
 });
 
 
@@ -1619,5 +1675,5 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
   assert.match(indexSource, /relic-progression-stage9-20261213/);
   assert.match(indexSource, /archivePanel/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.7/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.8/);
 });

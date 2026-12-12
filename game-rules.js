@@ -86,6 +86,22 @@
     return Math.min(deviceDpr, maxDpr, pixelBudgetDpr);
   }
 
+  function activeEnemyRoster(enemies) {
+    const byType = Object.create(null);
+    let elite = 0;
+    let hero = 0;
+    if (!Array.isArray(enemies)) return { byType, elite, hero };
+    for (const enemy of enemies) {
+      if (!enemy || enemy.dead) continue;
+      if (typeof enemy.type === 'string' && enemy.type) {
+        byType[enemy.type] = (byType[enemy.type] || 0) + 1;
+      }
+      if (enemy.elite) elite++;
+      if (enemy.hero) hero++;
+    }
+    return { byType, elite, hero };
+  }
+
   function xpThreshold(level) {
     return 80 + Math.max(0, level - 1) * 35;
   }
@@ -1002,6 +1018,7 @@
     fullScreenBeamRange,
     crossDirections,
     renderPixelRatio,
+    activeEnemyRoster,
     xpThreshold,
     spawnInterval,
     enemyStats,

@@ -1048,14 +1048,16 @@
     let types = Rules.planetEnemyTypes(game.planetId, wave);
     if (!types.length) types = ['skitter', 'hunter'];
     if (wave === 1 && game.spawnedThisWave % 4 === 3) types = [types[0]];
-    const activeEmbercoils = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'embercoil').length;
-    const activeWraiths = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'phaseWraith').length;
-    const activeShardcasters = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'shardcaster').length;
-    const activeMortars = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'magmaMortar').length;
-    const activeFissureSowers = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'fissureSower').length;
-    const activeThornbacks = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'thornback').length;
-    const activeSporeWeavers = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'sporeWeaver').length;
-    const activeRelays = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'relay').length;
+    const activeRoster = Rules.activeEnemyRoster(game.enemies);
+    const activeTypes = activeRoster.byType;
+    const activeEmbercoils = activeTypes.embercoil || 0;
+    const activeWraiths = activeTypes.phaseWraith || 0;
+    const activeShardcasters = activeTypes.shardcaster || 0;
+    const activeMortars = activeTypes.magmaMortar || 0;
+    const activeFissureSowers = activeTypes.fissureSower || 0;
+    const activeThornbacks = activeTypes.thornback || 0;
+    const activeSporeWeavers = activeTypes.sporeWeaver || 0;
+    const activeRelays = activeTypes.relay || 0;
     if (types.includes('embercoil') && activeEmbercoils >= 2) types = types.filter(type => type !== 'embercoil');
     if (types.includes('phaseWraith') && activeWraiths >= 3) types = types.filter(type => type !== 'phaseWraith');
     if (types.includes('shardcaster') && activeShardcasters >= 2) types = types.filter(type => type !== 'shardcaster');
@@ -1065,7 +1067,7 @@
     if (types.includes('sporeWeaver') && activeSporeWeavers >= 2) types = types.filter(type => type !== 'sporeWeaver');
     if (types.includes('relay') && activeRelays >= 1) types = types.filter(type => type !== 'relay');
     if (!types.length) return;
-    const activeSiphons = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'siphon').length;
+    const activeSiphons = activeTypes.siphon || 0;
     if (types.includes('siphon') && wave >= 6 && game.spawnedThisWave % 9 === 6 && activeSiphons < 2) types = ['siphon'];
     else if (types.includes('splitter') && wave >= 4 && game.spawnedThisWave % 5 === 4) types = ['splitter'];
     const type = types[Math.floor(Math.random() * types.length)];
@@ -1076,13 +1078,7 @@
     else if (side === 1) { x = W + margin; y = rand(0, H); }
     else if (side === 2) { x = rand(0, W); y = H + margin; }
     else { x = -margin; y = rand(0, H); }
-    let activeEliteCount = 0, activeHeroCount = 0;
-    for (const existing of game.enemies) {
-      if (existing.dead) continue;
-      if (existing.elite) activeEliteCount++;
-      if (existing.hero) activeHeroCount++;
-    }
-    const rank = Rules.enemyRankForSpawn(wave, game.spawnedThisWave, activeEliteCount, activeHeroCount);
+    const rank = Rules.enemyRankForSpawn(wave, game.spawnedThisWave, activeRoster.elite, activeRoster.hero);
     const stats = Rules.enemyStats(type, wave, rank, getPlanetConfig().difficulty);
     const ricochetAngle = angleTo({ x, y }, game.player) + rand(-0.7, 0.7);
     game.enemies.push({
@@ -4405,7 +4401,7 @@
       const rect = zone.getBoundingClientRect();
       const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
       let dx = event.clientX - cx, dy = event.clientY - cy;
-      const max = 42; const len = Math.hypot(dx, dy);
+      const max = Math.max(16, (rect.width - knob.offsetWidth) / 2 - 3); const len = Math.hypot(dx, dy);
       if (len > max) { dx = dx / len * max; dy = dy / len * max; }
       input.touchMove.x = dx / max; input.touchMove.y = dy / max;
       knob.style.transform = `translate(${dx}px,${dy}px)`;
@@ -4449,6 +4445,8 @@
     $('pauseButton').addEventListener('click', pauseRun);
     document.addEventListener('visibilitychange', () => { if (document.hidden && game.phase === 'playing') pauseRun(); });
     window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', resize, { passive: true });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', resize, { passive: true });
     bindTouchControls();
   }
 

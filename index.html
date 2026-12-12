@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070b1b">
 <title>NOVA//RELIC — Starbreak</title>
 <style>
@@ -13,7 +13,7 @@
 }
 *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--ink);font-family:var(--font);color:var(--white)}
 button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
-#gameShell{position:relative;width:100%;height:100%;min-height:420px;background:radial-gradient(ellipse at 50% 40%,#111b3d 0%,#080d20 52%,#050817 100%);overflow:hidden;isolation:isolate}
+#gameShell{position:relative;width:100%;height:100vh;height:100dvh;min-height:0;background:radial-gradient(ellipse at 50% 40%,#111b3d 0%,#080d20 52%,#050817 100%);overflow:hidden;isolation:isolate}
 #gameCanvas{display:block;width:100%;height:100%;touch-action:none}
 #gameShell::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(180deg,rgba(3,7,19,.46),transparent 18%,transparent 78%,rgba(3,7,19,.35));}
 #hud{position:absolute;z-index:3;inset:0 0 auto;display:none;padding:clamp(10px,2vw,22px);pointer-events:none}
@@ -116,15 +116,30 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
   .codexPanel{width:min(96vw,720px);padding:15px 12px}.codexPlanetGrid{grid-template-columns:1fr;gap:8px}.codexPlanet{padding:9px}.codexEntry{grid-template-columns:25px minmax(0,1fr);gap:7px}.codexEntryMark{width:24px;height:24px}.codexEntryState{grid-column:2;justify-self:start;margin-top:-2px}.codexEntryCopy p{font-size:8px}.codexProgress{font-size:7px;padding:9px}
 
   .planetPanel{width:min(96vw,720px);max-height:94vh;padding:15px 12px}.planetGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.planetScene{height:116px}.planetBody{width:82px;height:82px}.planetOrbit{width:150px;height:50px}.planetOrbitB{width:164px;height:64px}.planetInfo{padding:0 9px 9px}.planetInfo h3{font-size:14px}.planetInfo p{min-height:58px;font-size:8px}.planetPlay{padding:9px}.planetNav span{font-size:6px}
-  #gameShell{min-height:360px}#toast{top:33%}#bossHud{top:275px}#touchControls{height:122px;padding:0 12px}#joyZone{width:110px;height:110px}#joyKnob{width:44px;height:44px;left:32px;top:32px}.touchActions{gap:6px}.touchBtn{width:56px;height:56px}.touchBtn.fire{width:68px;height:68px}.hudTop{grid-template-columns:1fr 1fr;gap:7px}.hudCenter{grid-column:1/-1;grid-row:2;order:3}.brandWords b{font-size:10px}.brandWords span{font-size:8px}.scoreBox strong{font-size:18px}.hudBottom{grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}.vitals{grid-column:1}.xpPanel{grid-column:2}.abilityPanel{grid-column:1/-1;justify-content:center;padding:6px}.abilityChip{min-width:70px;padding:5px 7px}.abilityChip span{font-size:7px}.abilityChip b{font-size:10px}.upgradeGrid{grid-template-columns:1fr}.upgradeCard{min-height:116px;display:grid;grid-template-columns:42px 1fr;column-gap:12px;align-items:center}.upgradeCard .upgradeIcon{grid-row:1/3}.upgradeCard strong{margin:0}.upgradeCard p{margin:5px 0 0}.upgradeCard small{grid-column:2;margin-top:5px}.panel{padding:22px 18px;border-radius:18px}.controlGrid{gap:6px}.controlItem{padding:8px}.controlItem span{font-size:10px}.buttonRow button{flex:1}.titleLogo{font-size:38px}#footerHint{display:none}
+  #gameShell{min-height:0}#toast{top:33%}#bossHud{top:275px}#touchControls{height:122px;padding:0 12px}#joyZone{width:110px;height:110px}#joyKnob{width:44px;height:44px;left:32px;top:32px}.touchActions{gap:6px}.touchBtn{width:56px;height:56px}.touchBtn.fire{width:68px;height:68px}.hudTop{grid-template-columns:1fr 1fr;gap:7px}.hudCenter{grid-column:1/-1;grid-row:2;order:3}.brandWords b{font-size:10px}.brandWords span{font-size:8px}.scoreBox strong{font-size:18px}.hudBottom{grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}.vitals{grid-column:1}.xpPanel{grid-column:2}.abilityPanel{grid-column:1/-1;justify-content:center;padding:6px}.abilityChip{min-width:70px;padding:5px 7px}.abilityChip span{font-size:7px}.abilityChip b{font-size:10px}.upgradeGrid{grid-template-columns:1fr}.upgradeCard{min-height:116px;display:grid;grid-template-columns:42px 1fr;column-gap:12px;align-items:center}.upgradeCard .upgradeIcon{grid-row:1/3}.upgradeCard strong{margin:0}.upgradeCard p{margin:5px 0 0}.upgradeCard small{grid-column:2;margin-top:5px}.panel{padding:22px 18px;border-radius:18px}.controlGrid{gap:6px}.controlItem{padding:8px}.controlItem span{font-size:10px}.buttonRow button{flex:1}.titleLogo{font-size:38px}#footerHint{display:none}
 }
 @media(max-height:560px){.panel{max-height:94vh;padding:18px}.subtitle{margin:10px 0 14px}.tagRow{margin-bottom:14px}.controlGrid{margin:12px 0 14px}.upgradeCard{min-height:140px}}
+@media(max-width:380px){
+  #touchControls{height:100px;padding:0 8px}
+  #joyZone{width:92px;height:92px}
+  #joyKnob{width:38px;height:38px;left:27px;top:27px}
+  .touchActions{gap:4px}
+  .touchBtn{width:48px;height:48px;font-size:8px}
+  .touchBtn.fire{width:58px;height:58px}
+}
+@media(max-height:560px) and (max-width:760px){
+  #touchControls{height:88px}
+  #joyZone{width:82px;height:82px}
+  #joyKnob{width:34px;height:34px;left:24px;top:24px}
+  .touchBtn{width:44px;height:44px}
+  .touchBtn.fire{width:52px;height:52px}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div id="gameShell">
-  <canvas id="gameCanvas" aria-label="NOVA RELIC game field"></canvas>
+  <canvas id="gameCanvas" role="img" aria-label="NOVA RELIC game field"></canvas>
   <div id="hud">
     <div class="hudTop">
       <div class="brandMark"><div class="brandGlyph"><span>✦</span></div><div class="brandWords"><b>NOVA//RELIC</b><span>STARBREAK PROTOCOL</span></div></div>
@@ -141,11 +156,11 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
     </div>
   </div>
   <div id="bossHud"><div class="bossTitle" id="bossTitle">RIFT WARDEN · ANOMALY CLASS Ω</div><div class="bossTrack"><div class="bossFill" id="bossFill"></div></div></div>
-  <div id="pauseMini"><button id="pauseButton" type="button">Ⅱ PAUSE</button></div>
+  <div id="pauseMini"><button id="pauseButton" type="button" aria-label="Pause the current run">Ⅱ PAUSE</button></div>
   <div id="toast" role="status" aria-live="polite"></div>
-  <div id="touchControls">
-    <div id="joyZone" aria-label="Movement joystick"><div id="joyKnob"></div></div>
-    <div class="touchActions"><button class="touchBtn" id="touchDash" type="button">DASH</button><button class="touchBtn" id="touchPulse" type="button">PULSE</button><button class="touchBtn fire" id="touchFire" type="button">FIRE</button></div>
+  <div id="touchControls" role="group" aria-label="Touch movement and combat controls">
+    <div id="joyZone" role="group" aria-label="Movement joystick. Drag to steer the pilot."><div id="joyKnob"></div></div>
+    <div class="touchActions"><button class="touchBtn" id="touchDash" type="button" aria-label="Phase dash">DASH</button><button class="touchBtn" id="touchPulse" type="button" aria-label="Relic pulse">PULSE</button><button class="touchBtn fire" id="touchFire" type="button" aria-label="Fire weapon">FIRE</button></div>
   </div>
   <div id="footerHint">WASD MOVE · MOUSE AIM / FIRE · SPACE DASH · Q PULSE · P PAUSE</div>
   <div id="overlay" class="visible">
@@ -154,7 +169,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Pilot the last salvage frame through a collapsing starway, harvest relic energy, and silence the thing waiting at the rift's heart.</p>
-      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">25 RIFT STAGES</span><span class="tag">OFFLINE READY</span><span class="tag">ASCENSION UPDATE 2.0.7</span></div>
+      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">25 RIFT STAGES</span><span class="tag">OFFLINE READY</span><span class="tag">ASCENSION UPDATE 2.0.8</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -165,7 +180,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
     </section>
   </div>
 </div>
-<script src="game-rules.js?v=relic-progression-stage9-20261213"></script>
-<script src="game.js?v=relic-progression-stage9-20261213"></script>
+<script src="game-rules.js?v=release-polish-stage10-20261213"></script>
+<script src="game.js?v=release-polish-stage10-20261213"></script>
 </body>
 </html>

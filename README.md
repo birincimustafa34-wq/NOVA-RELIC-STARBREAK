@@ -1,6 +1,15 @@
-## NOVA//RELIC — STARBREAK 2.0.7: RELIC BUILDS & PILOT ARCHIVE
+## NOVA//RELIC — STARBREAK 2.0.8: RELEASE POLISH
 
 **A 25-stage cosmic campaign with ten Nova Prime boss encounters and three planet-exclusive boss ecosystems.** Pyraxis, Glaciera and Verdant-9 now field their own mid-bosses and campaign finales.
+
+## 2.0.8 — Release polish, mobile controls and runtime efficiency
+
+- Enemy spawn selection now collects live archetype, Elite and Hero counts in one pass instead of creating repeated filtered arrays; all spawn limits and rank rules are unchanged.
+- The Canvas keeps its existing bounded backing-buffer policy. Short and narrow displays now use compact touch controls, dynamic viewport sizing and pointer travel constrained to the actual joystick area.
+- Browser zoom is no longer disabled by the viewport declaration. The canvas and touch controls have explicit accessible descriptions.
+- The runtime entry page continues to load only the two local JavaScript files; this release adds no remote runtime dependency, account, telemetry, Y8 SDK or ad code.
+- Existing enemy, projectile, particle, hazard, pickup and history caps are retained. No gameplay stats, campaign cadence or reward balance are changed.
+- Automated checks cover the new roster counter and responsive/accessibility safeguards. Physical-device/browser playthrough and FPS benchmarking were not performed for this release.
 
 ## 2.0.7 — Relic builds, replay records and Pilot Archive
 

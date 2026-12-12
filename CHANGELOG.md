@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.8 — Release Polish, Mobile Controls and Runtime Efficiency
+
+- Replaced repeated enemy-array filters and the separate rank-count scan in spawn selection with one testable active-roster pass; all spawn caps and rank behavior are preserved.
+- Added dynamic viewport handling and orientation/visual-viewport resize refreshes for mobile browser chrome changes.
+- Resized the touch joystick travel from its actual rendered dimensions and added tighter control layouts for narrow and short screens.
+- Removed the viewport zoom restriction and added accessible names/roles for the canvas, pause action and touch controls.
+- Preserved existing combat, campaign, enemy, projectile and particle budgets; no ads, Y8 SDK, telemetry, account or remote runtime assets added.
+- Automated checks do not replace physical-device playtesting or FPS benchmarking; neither was performed for this release.
+
 ## 2.0.7 — Relic Builds, Pilot Archive and Replay Records
 
 - Added descriptive relic-build profiles for weapon, defense, mobility and salvage focus, including named upgrade combinations. Build labels summarize the chosen upgrades and add no hidden stat bonuses.
