@@ -127,6 +127,9 @@
     score: 0,
     best: loadBest(),
     kills: 0,
+    bossesDefeated: 0,
+    missionClears: 0,
+    missionFailures: 0,
     shards: 0,
     combo: 1,
     comboCount: 0,
@@ -177,6 +180,42 @@
   function saveBest() {
     try { localStorage.setItem('novaRelicBest', String(game.best)); }
     catch (_) { /* Private mode or blocked storage: current run still works. */ }
+  }
+
+
+  const PILOT_PROGRESS_KEY = 'novaRelicProgression';
+  const PILOT_PLANET_IDS = PLANETS.map(planet => planet.id);
+
+  function loadProgressionProfile() {
+    try {
+      const raw = localStorage.getItem(PILOT_PROGRESS_KEY);
+      return Rules.normalizeProgressionProfile(raw ? JSON.parse(raw) : null, PILOT_PLANET_IDS);
+    } catch (_) {
+      return Rules.emptyProgressionProfile(PILOT_PLANET_IDS);
+    }
+  }
+
+  function saveProgressionProfile() {
+    try { localStorage.setItem(PILOT_PROGRESS_KEY, JSON.stringify(progressionProfileState)); }
+    catch (_) { /* Private mode or blocked storage keeps this session's archive in memory. */ }
+  }
+
+  let progressionProfileState = loadProgressionProfile();
+
+  function buildReportMarkup(build) {
+    const labels = build.upgrades.slice(0, 5).map(item =>
+      '<span class="tag">' + item.label.toUpperCase() + ' ×' + item.rank + '</span>'
+    ).join('');
+    const remainder = build.upgrades.length > 5
+      ? '<span class="tag">+' + (build.upgrades.length - 5) + ' MORE SYSTEMS</span>'
+      : '';
+    return [
+      '<div class="resultBuild">',
+      '<div class="eyebrow">BUILD PROFILE // ' + build.name + '</div>',
+      '<p>' + build.strength + ' · ' + build.tradeoff + '</p>',
+      '<div class="tagRow">' + (labels || '<span class="tag">NO RELICS INTEGRATED</span>') + remainder + '</div>',
+      '</div>'
+    ].join('');
   }
 
   const HOSTILE_CODEX_KEY = 'novaRelicCodex';
@@ -478,8 +517,56 @@
     $('codexCloseButton').addEventListener('click', closeHostileCodex);
   }
 
-  function showTitle() {
+
+  function showPilotArchive() {
     modalContent.classList.remove('planetPanel', 'codexPanel');
+    modalContent.classList.add('archivePanel');
+    game.phase = 'title';
+    overlay.classList.add('visible');
+    hud.style.display = 'none';
+    $('bossHud').style.display = 'none';
+    $('pauseMini').style.display = 'none';
+    touchControls.style.display = 'none';
+
+    const totals = progressionProfileState.totals;
+    const commendations = Rules.progressionCommendations(progressionProfileState, PILOT_PLANET_IDS);
+    const worldCards = PLANETS.map(planet => {
+      const record = progressionProfileState.planets[planet.id];
+      return '<div class="controlItem"><b>' + planet.name + '</b><span>' +
+        formatScore(record.bestScore) + ' BEST · ' + record.victories + '/' + record.runs +
+        ' CLEARS/RUNS · STAGE ' + record.bestStage + '/' + planet.stages +
+        ' · ' + record.totalKills + ' ELIMINATIONS</span></div>';
+    }).join('');
+    const medals = commendations.map(item =>
+      '<span class="tag" title="' + item.description + '">' + item.name + ' · ' +
+      (item.unlocked ? 'UNLOCKED' : item.progress + '/' + item.target) + '</span>'
+    ).join('');
+    const recent = progressionProfileState.recentRuns.length
+      ? progressionProfileState.recentRuns.map(run => {
+        const planet = getPlanetConfig(run.planetId);
+        return '<div class="controlItem"><b>' + planet.name + ' · ' +
+          (run.victory ? 'CAMPAIGN CLEARED' : 'RUN ENDED') + '</b><span>STAGE ' +
+          run.stage + ' · ' + formatScore(run.score) + ' SCORE · ' + run.kills +
+          ' ELIMINATIONS · ' + run.build.name + '</span></div>';
+      }).join('')
+      : '<div class="controlItem"><b>NO RUNS RECORDED</b><span>Your first campaign result will appear here.</span></div>';
+
+    setOverlay([
+      '<div class="eyebrow">PILOT ARCHIVE // LOCAL RECORD</div>',
+      '<h2 class="modalTitle">Your campaigns leave a trace.</h2>',
+      '<p class="modalSub">Progress, world records and recent relic builds are saved in this browser. Commendations are milestones only; they never add combat stats or make a new run stronger.</p>',
+      '<div class="resultStat"><div><span>TOTAL RUNS</span><b>' + totals.runs + '</b></div><div><span>CAMPAIGN CLEARS</span><b>' + totals.victories + '</b></div><div><span>BOSSES DEFEATED</span><b>' + totals.bossesDefeated + '</b></div></div>',
+      '<h3 class="archiveHeading">WORLD RECORDS</h3><div class="controlGrid">' + worldCards + '</div>',
+      '<h3 class="archiveHeading">COMMENDATIONS</h3><div class="tagRow archiveMedals">' + medals + '</div>',
+      '<h3 class="archiveHeading">RECENT RUNS & BUILDS</h3><div class="controlGrid">' + recent + '</div>',
+      '<div class="buttonRow"><button class="secondaryBtn" id="archiveBack" type="button">BACK TO TITLE</button></div>',
+      '<p class="archivePrivacy">LOCAL SAVE · NO ACCOUNT · NO NETWORK UPLOAD</p>'
+    ].join(''));
+    $('archiveBack').addEventListener('click', showTitle);
+  }
+
+  function showTitle() {
+    modalContent.classList.remove('planetPanel', 'codexPanel', 'archivePanel');
     game.phase = 'title';
     overlay.classList.add('visible');
     hud.style.display = 'none';
@@ -491,7 +578,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.6</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.7</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -499,12 +586,13 @@
         <div class="controlItem"><b>RELIC PULSE</b><span>Q · charge by dealing damage</span></div>
       </div>
       <div class="buttonRow"><button class="primaryBtn" id="startButton" type="button">EXPLORE WORLDS ↗</button><button class="secondaryBtn" id="howButton" type="button">MISSION BRIEF</button><button class="secondaryBtn" id="settingsButton" type="button">SETTINGS</button></div>
-      <div class="buttonRow codexLaunch"><button class="secondaryBtn" id="hostileCodexButton" type="button">HOSTILE CODEX</button></div>
-      <p style="font-size:9px;color:#7287b2;letter-spacing:.14em;margin:20px 0 0">PERSONAL BEST · ${formatScore(game.best)} · RUNS ARE STORED LOCALLY</p>`;
+      <div class="buttonRow codexLaunch"><button class="secondaryBtn" id="hostileCodexButton" type="button">HOSTILE CODEX</button><button class="secondaryBtn" id="pilotArchiveButton" type="button">PILOT ARCHIVE</button></div>
+      <p style="font-size:9px;color:#7287b2;letter-spacing:.14em;margin:20px 0 0">PERSONAL BEST · ${formatScore(game.best)} · ${progressionProfileState.totals.runs} RUNS ARCHIVED LOCALLY</p>`;
     $('startButton').addEventListener('click', showPlanetSelect);
     $('howButton').addEventListener('click', showBrief);
     $('settingsButton').addEventListener('click', showSettings);
     $('hostileCodexButton').addEventListener('click', () => showHostileCodex('title'));
+    $('pilotArchiveButton').addEventListener('click', showPilotArchive);
   }
 
   function planetCardMarkup(planet, index) {
@@ -573,6 +661,7 @@
         <div class="controlItem"><b>RELIC PULSE</b><span>Q / PULSE. Charge it by dealing damage; detonates around your ship.</span></div>
         <div class="controlItem"><b>EVOLVE</b><span>Collect cyan motes. Every level grants one of three upgrades.</span></div>
         <div class="controlItem"><b>THREATS</b><span>Amber artillery shots, meteor warning circles, and Rift Lancer lock-ons are telegraphed. Move before they land.</span></div>
+        <div class="controlItem"><b>PILOT ARCHIVE</b><span>Every completed run records its world result, mission contracts and relic build locally. Commendations track milestones but provide no combat bonuses.</span></div>
         <div class="controlItem"><b>MISSION CONTRACTS</b><span>Stage 01 teaches survival. Other non-boss stages rotate elimination targets, purple data recovery, and relay defense. For defense, hold inside the marked ring while hostiles can damage the beacon. Complete a contract for bonus score; failure never blocks campaign progress. Boss stages keep their own encounters.</span></div>
         <div class="controlItem"><b>ANOMALIES</b><span>Ion Storm lanes warn before lightning strikes. Gravity Wake slows hostiles and draws salvage. Rift Bloom rings expand around a rotating safe arc.</span></div>
         <div class="controlItem"><b>RIFT SIPHON</b><span>Stage 04 drain-beams are locked before firing. Dash out of the tether, punish its recovery window, and collect Pulse Cells.</span></div>
@@ -647,6 +736,9 @@
     game.elapsed = 0;
     game.score = 0;
     game.kills = 0;
+    game.bossesDefeated = 0;
+    game.missionClears = 0;
+    game.missionFailures = 0;
     game.shards = 0;
     game.combo = 1;
     game.comboCount = 0;
@@ -730,6 +822,7 @@
 
   function endRun(victory) {
     if (game.phase !== 'playing') return;
+    if (game.mission?.active) completeStageMission(false, victory ? 'CAMPAIGN CLOSED' : 'PILOT LOST');
     game.phase = victory ? 'victory' : 'defeat';
     input.mouse.down = false;
     input.touchFire = false;
@@ -748,13 +841,25 @@
       game.best = game.score;
       saveBest();
     }
+    const build = Rules.relicBuildProfile(game.player?.upgrades || {});
+    progressionProfileState = Rules.recordProgressionRun(progressionProfileState, {
+      planetId: game.planetId, victory, score: game.score, stage: game.wave, kills: game.kills,
+      bossesDefeated: game.bossesDefeated, missionClears: game.missionClears,
+      missionFailures: game.missionFailures, upgrades: game.player?.upgrades || {}, timestamp: Date.now()
+    }, PILOT_PLANET_IDS);
+    saveProgressionProfile();
+    const buildReport = buildReportMarkup(build);
+    const contractText = game.missionClears + ' SECURED · ' + game.missionFailures + ' FAILED';
     setOverlay(`
       <div class="eyebrow">${victory ? 'ANOMALY CONTAINED // SIGNAL RESTORED' : 'PILOT LINK LOST // FRAME DISABLED'}</div>
       <h2 class="titleLogo" style="font-size:clamp(34px,6vw,54px);color:${victory ? '#8cf8ff' : '#ff9ab2'}">${victory ? 'STARBREAK' : 'RIFTBOUND'}</h2>
       <p class="subtitle">${victory ? 'The relay wakes. Five relic shards lock into the core, and the signal finally has an answer.' : 'The frame goes dark, but the salvage log survives. Recalibrate and take another route through the rift.'}</p>
       <div class="resultStat"><div><span>FINAL SCORE</span><b>${formatScore(game.score)}</b></div><div><span>BEST SCORE</span><b>${formatScore(game.best)}</b></div><div><span>ELIMINATIONS</span><b>${game.kills}</b></div></div>
-      <div class="buttonRow"><button class="primaryBtn" id="againButton" type="button">${victory ? 'RUN IT AGAIN ↗' : 'RETRY SEQUENCE ↗'}</button><button class="secondaryBtn" id="resultTitle" type="button">MAIN MENU</button></div>`);
+      ${buildReport}
+      <p class="buildFooter">MISSION CONTRACTS · ${contractText} · BOSSES DEFEATED · ${game.bossesDefeated}</p>
+      <div class="buttonRow"><button class="primaryBtn" id="againButton" type="button">${victory ? 'RUN IT AGAIN ↗' : 'RETRY SEQUENCE ↗'}</button><button class="secondaryBtn" id="resultArchive" type="button">PILOT ARCHIVE</button><button class="secondaryBtn" id="resultTitle" type="button">MAIN MENU</button></div>`);
     $('againButton').addEventListener('click', startRun);
+    $('resultArchive').addEventListener('click', showPilotArchive);
     $('resultTitle').addEventListener('click', showTitle);
   }
 
@@ -1283,6 +1388,7 @@
       boss.defeated = true;
       game.score += 2500 * game.combo;
       game.kills++;
+      game.bossesDefeated++;
       game.shards = Math.min(5, game.shards + 1);
       addBurst(boss.x, boss.y, boss.color || '#ff92c2', 90, 360);
       game.boss = null;
@@ -1302,6 +1408,7 @@
     herald.defeated = true;
     game.score += 1800 * game.combo;
     game.kills++;
+    game.bossesDefeated++;
     addBurst(herald.x, herald.y, herald.color || '#bca4ff', 72, 320);
     spawnPickup(herald.x, herald.y, 'shield', 35);
     spawnPickup(herald.x + 18, herald.y, 'xp', 35);
@@ -1727,6 +1834,8 @@
     const mission = game.mission;
     if (!mission || mission.resolved) return false;
     mission.active = false; mission.resolved = true; mission.success = success === true;
+    if (mission.success) game.missionClears++;
+    else game.missionFailures++;
     for (const pickup of game.pickups) if (pickup.type === 'data') pickup.life = 0;
     if (mission.success) {
       game.score += mission.reward;
