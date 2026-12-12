@@ -127,8 +127,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 2.0.0', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.5/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.5/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.6/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.6/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -656,8 +656,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.5/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.5/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.6/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.6/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1075,8 +1075,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 6 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=planetary-bosses-stage7-20261212'));
-  assert.ok(indexSource.includes('game.js?v=planetary-bosses-stage7-20261212'));
+  assert.ok(indexSource.includes('game-rules.js?v=mission-objectives-stage8-20261213'));
+  assert.ok(indexSource.includes('game.js?v=mission-objectives-stage8-20261213'));
 });
 
 
@@ -1346,4 +1346,62 @@ test('planetary mid-bosses and finale bosses use bounded, visible attack profile
   assert.match(gameSource, /PLANETARY BOSS \/\/ FOLLOW THE FAN/);
   assert.match(gameSource, /bullet\.shape === 'magma'/);
   assert.match(gameSource, /PYRAXIS|GLACIERA|VERDANT-9/);
+});
+
+
+// Mission varieties and campaign objectives — Stage 8.
+test('stage mission profiles rotate bounded objectives across planets and leave boss stages untouched', () => {
+  const opening = Rules.stageMissionProfile(1, 'nova-prime', 25);
+  assert.equal(opening.type, 'survival');
+  assert.ok(opening.reward >= 100 && opening.reward <= 300);
+
+  for (const planetId of ['nova-prime', 'pyraxis', 'glaciera', 'verdant-9']) {
+    assert.equal(Rules.stageMissionProfile(3, planetId, 20), null);
+    assert.equal(Rules.stageMissionProfile(5, planetId, 20), null);
+    for (let stage = 2; stage <= 12; stage++) {
+      const profile = Rules.stageMissionProfile(stage, planetId, 20);
+      if (Rules.bossEncounterForStage(stage, 20)) {
+        assert.equal(profile, null, planetId + ':' + stage);
+        continue;
+      }
+      assert.ok(profile, planetId + ':' + stage);
+      assert.ok(['elimination', 'salvage', 'defense'].includes(profile.type), planetId + ':' + stage);
+      assert.ok(profile.title && profile.reward > 0, planetId + ':' + stage);
+      if (profile.type === 'elimination') assert.ok(profile.target >= 6 && profile.target <= 14);
+      if (profile.type === 'salvage') assert.ok(profile.target >= 3 && profile.target <= 5);
+      if (profile.type === 'defense') {
+        assert.ok(profile.targetSeconds >= 10 && profile.targetSeconds <= 18);
+        assert.equal(profile.beaconHp, 100);
+        assert.ok(profile.controlRadius > profile.beaconRadius);
+        assert.ok(profile.beaconDamage > 0 && profile.beaconDamage <= 5);
+      }
+    }
+  }
+});
+
+test('mission profiles return independent copies and reject invalid campaign coordinates', () => {
+  assert.equal(Rules.stageMissionProfile(0, 'nova-prime', 25), null);
+  assert.equal(Rules.stageMissionProfile(3, 'unknown-world', 25), null);
+  assert.equal(Rules.stageMissionProfile(26, 'nova-prime', 25), null);
+  const first = Rules.stageMissionProfile(2, 'nova-prime', 25);
+  const second = Rules.stageMissionProfile(2, 'nova-prime', 25);
+  assert.notEqual(first, second);
+  first.reward = -100;
+  assert.ok(second.reward > 0);
+});
+
+test('mission gameplay starts and resolves elimination, salvage and relay defense objectives', () => {
+  assert.match(gameSource, /function beginStageMission\(/);
+  assert.match(gameSource, /Rules\.stageMissionProfile\(game\.wave,\s*game\.planetId/);
+  assert.match(gameSource, /function updateStageMission\(dt\)/);
+  assert.match(gameSource, /mission\.type === 'elimination'/);
+  assert.match(gameSource, /mission\.type === 'salvage'/);
+  assert.match(gameSource, /mission\.type === 'defense'/);
+  assert.match(gameSource, /function completeStageMission\(/);
+  assert.match(gameSource, /pickup\.type === 'data'/);
+  assert.match(gameSource, /function drawMissionBeacon\(/);
+  assert.match(gameSource, /MISSION OBJECTIVE/);
+  assert.match(indexSource, /id="missionHud"/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.0\.6/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.6/);
 });
