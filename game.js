@@ -490,7 +490,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.3</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.4</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -2873,6 +2873,72 @@
       ctx.shadowBlur = 0; ctx.fillStyle = '#caffea'; ctx.font = '800 10px ui-monospace,monospace'; ctx.textAlign = 'center';
       ctx.fillText(weather.state === 'tell' ? 'RIFT BLOOM · OPENING INCOMING' : 'FOLLOW THE OPEN ARC', 0, -radius - 18);
       ctx.restore();
+    } else if (weather.type === 'ashfall') {
+      for (let i = 0; i < Math.min(weather.impacts.length, 3); i++) {
+        const impact = weather.impacts[i];
+        ctx.save();
+        if (impact.state === 'warning') {
+          const pulse = 0.42 + Math.sin(worldClock * 18) * 0.2;
+          ctx.fillStyle = 'rgba(255,107,54,.08)';
+          ctx.strokeStyle = pulse > 0.5 ? 'rgba(255,178,105,.8)' : 'rgba(255,145,82,.58)';
+          ctx.lineWidth = 2.2; ctx.setLineDash([7, 6]);
+          ctx.beginPath(); ctx.arc(impact.x, impact.y, 52, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#ffd0a4'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
+          ctx.fillText('ASHFALL IMPACT', impact.x, impact.y - 62);
+        } else if (impact.state === 'active') {
+          ctx.fillStyle = 'rgba(255,92,43,.18)'; ctx.strokeStyle = 'rgba(255,176,102,.88)';
+          ctx.lineWidth = 2; ctx.shadowColor = '#ff6a38'; ctx.shadowBlur = 11;
+          ctx.beginPath(); ctx.arc(impact.x, impact.y, 52, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,224,167,.62)';
+          ctx.beginPath(); ctx.arc(impact.x, impact.y, 27 + Math.sin(worldClock * 8) * 3, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    } else if (weather.type === 'frostfront') {
+      for (let i = 0; i < Math.min(weather.zones.length, 2); i++) {
+        const zone = weather.zones[i];
+        ctx.save(); ctx.translate(zone.x, zone.y);
+        if (zone.state === 'warning') {
+          ctx.strokeStyle = 'rgba(177,239,255,.8)'; ctx.fillStyle = 'rgba(122,223,255,.07)';
+          ctx.lineWidth = 2; ctx.setLineDash([7, 7]);
+          ctx.beginPath(); ctx.arc(0, 0, 68, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.setLineDash([]); ctx.fillStyle = '#d3f8ff'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
+          ctx.fillText('CRYO FRONT', 0, -80);
+        } else if (zone.state === 'active') {
+          glowCircle(0, 0, 88, 'rgba(125,225,255,ALPHA)', 0.15);
+          ctx.strokeStyle = 'rgba(174,241,255,.78)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(0, 0, 68, 42, worldClock * 0.3, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(220,251,255,.56)'; ctx.setLineDash([4, 8]);
+          ctx.beginPath(); ctx.arc(0, 0, 50, worldClock, worldClock + Math.PI * 1.5); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+      }
+    } else if (weather.type === 'sporecloud') {
+      for (let i = 0; i < Math.min(weather.zones.length, 2); i++) {
+        const zone = weather.zones[i];
+        ctx.save(); ctx.translate(zone.x, zone.y);
+        if (zone.state === 'warning') {
+          ctx.strokeStyle = 'rgba(190,255,142,.82)'; ctx.fillStyle = 'rgba(135,225,101,.08)';
+          ctx.lineWidth = 2; ctx.setLineDash([6, 7]);
+          ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.setLineDash([]); ctx.fillStyle = '#ddffc2'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
+          ctx.fillText('SPORE CLOUD', 0, -86);
+        } else if (zone.state === 'active') {
+          glowCircle(0, 0, 98, 'rgba(126,231,111,ALPHA)', 0.12);
+          ctx.fillStyle = 'rgba(145,224,120,.12)';
+          ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(196,255,155,.66)'; ctx.lineWidth = 1.8; ctx.setLineDash([5, 8]);
+          ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+          for (let mote = 0; mote < 5; mote++) {
+            const angle = worldClock * 0.45 + mote * Math.PI * 2 / 5;
+            ctx.fillStyle = 'rgba(212,255,166,.78)';
+            ctx.beginPath(); ctx.arc(Math.cos(angle) * (32 + mote * 5), Math.sin(angle) * (28 + mote * 4), 3, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
     }
   }
 
