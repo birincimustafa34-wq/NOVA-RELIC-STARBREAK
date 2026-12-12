@@ -127,8 +127,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 2.0.0', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.2/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.3/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.3/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -656,8 +656,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.2/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.3/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.3/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1074,9 +1074,9 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 });
 
 
-test('Stage 3 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=verdant9-stage4-20261212'));
-  assert.ok(indexSource.includes('game.js?v=verdant9-stage4-20261212'));
+test('Stage 5 deployment uses fresh cache keys for the gameplay scripts', () => {
+  assert.ok(indexSource.includes('game-rules.js?v=rift-relay-stage5-20261212'));
+  assert.ok(indexSource.includes('game.js?v=rift-relay-stage5-20261212'));
 });
 
 
@@ -1166,4 +1166,63 @@ test('Verdant-9 runtime caps specialist spawns and gives root effects readable c
   assert.match(gameSource, /SPORE FAN \/\/ EVADE/);
   assert.match(gameSource, /shape: 'thorn'/);
   assert.match(gameSource, /shape: 'spore'/);
+});
+
+// Nova Prime tactical roster expansion — Stage 5.
+test('Rift Relay unlocks on Nova Prime stage nine and remains exclusive to that world', () => {
+  assert.equal(Rules.planetEnemyTypes('nova-prime', 8).includes('relay'), false);
+  assert.equal(Rules.planetEnemyTypes('nova-prime', 9).includes('relay'), true);
+  assert.equal(Rules.planetEnemyTypes('pyraxis', 18).includes('relay'), false);
+  assert.equal(Rules.planetEnemyTypes('glaciera', 15).includes('relay'), false);
+  assert.equal(Rules.planetEnemyTypes('verdant-9', 20).includes('relay'), false);
+
+  const entry = Rules.planetEnemyCatalog().find(planet => planet.id === 'nova-prime')
+    .enemies.find(enemy => enemy.id === 'relay');
+  assert.equal(entry.role, 'Shield support');
+  assert.equal(entry.unlockStage, 9);
+});
+
+test('Rift Relay shield profile keeps its warning, duration, reach and shield bounded', () => {
+  assert.deepEqual(Rules.relayShieldProfile(1), {
+    warning: 0.82, duration: 2.75, cooldown: 5.1, range: 300, shield: 18
+  });
+  assert.deepEqual(Rules.relayShieldProfile(9), {
+    warning: 0.82, duration: 2.75, cooldown: 5.1, range: 300, shield: 20
+  });
+  assert.deepEqual(Rules.relayShieldProfile(25), {
+    warning: 0.82, duration: 2.75, cooldown: 5.1, range: 300, shield: 26
+  });
+  assert.equal(Rules.relayShieldProfile(NaN).shield, 18);
+});
+
+test('Rift Relay only links to a live, unshielded ally inside its range', () => {
+  const ally = { id: 'ally-1', type: 'hunter', dead: false, shieldMax: 0, hero: false };
+  assert.equal(Rules.relayCanShieldTarget(ally, 'relay-1', 300, 300), true);
+  assert.equal(Rules.relayCanShieldTarget(ally, 'relay-1', 300.01, 300), false);
+  assert.equal(Rules.relayCanShieldTarget({ ...ally, dead: true }, 'relay-1', 120, 300), false);
+  assert.equal(Rules.relayCanShieldTarget(ally, 'ally-1', 120, 300), false);
+  assert.equal(Rules.relayCanShieldTarget({ ...ally, type: 'relay' }, 'relay-1', 120, 300), false);
+  assert.equal(Rules.relayCanShieldTarget({ ...ally, shieldMax: 12 }, 'relay-1', 120, 300), false);
+  assert.equal(Rules.relayCanShieldTarget({ ...ally, hero: true }, 'relay-1', 120, 300), false);
+  assert.equal(Rules.relayCanShieldTarget({ ...ally, relayShielded: true }, 'relay-1', 120, 300), false);
+  assert.equal(Rules.relayCanShieldTarget(ally, 'relay-1', NaN, 300), false);
+});
+
+
+
+test('Rift Relay has bounded support stats at the Nova Prime unlock stage', () => {
+  const relay = Rules.enemyStats('relay', 9, 'normal', 1);
+  assert.ok(relay.hp >= 94 && relay.hp < 300);
+  assert.ok(relay.speed > 0 && relay.speed < 80);
+  assert.ok(relay.radius >= 18 && relay.radius <= 22);
+  assert.ok(relay.damage >= 10 && relay.damage < 30);
+});
+
+test('Rift Relay runtime caps its presence and gives the ally a readable temporary shield link', () => {
+  assert.match(gameSource, /activeRelays >= 1/);
+  assert.match(gameSource, /Rules\.relayCanShieldTarget\(target, enemy\.id, targetDistance, profile\.range\)/);
+  assert.match(gameSource, /target\.shieldHp = profile\.shield/);
+  assert.match(gameSource, /enemy\.relayShieldTimer = Math\.max/);
+  assert.match(gameSource, /RELAY LINK \/\/ BREAK LINK/);
+  assert.match(gameSource, /RELAY SHIELD BROKEN/);
 });

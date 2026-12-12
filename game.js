@@ -490,7 +490,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.2</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.3</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -946,6 +946,7 @@
     const activeFissureSowers = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'fissureSower').length;
     const activeThornbacks = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'thornback').length;
     const activeSporeWeavers = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'sporeWeaver').length;
+    const activeRelays = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'relay').length;
     if (types.includes('embercoil') && activeEmbercoils >= 2) types = types.filter(type => type !== 'embercoil');
     if (types.includes('phaseWraith') && activeWraiths >= 3) types = types.filter(type => type !== 'phaseWraith');
     if (types.includes('shardcaster') && activeShardcasters >= 2) types = types.filter(type => type !== 'shardcaster');
@@ -953,6 +954,7 @@
     if (types.includes('fissureSower') && activeFissureSowers >= 2) types = types.filter(type => type !== 'fissureSower');
     if (types.includes('thornback') && activeThornbacks >= 2) types = types.filter(type => type !== 'thornback');
     if (types.includes('sporeWeaver') && activeSporeWeavers >= 2) types = types.filter(type => type !== 'sporeWeaver');
+    if (types.includes('relay') && activeRelays >= 1) types = types.filter(type => type !== 'relay');
     if (!types.length) return;
     const activeSiphons = game.enemies.filter(enemy => !enemy.dead && enemy.type === 'siphon').length;
     if (types.includes('siphon') && wave >= 6 && game.spawnedThisWave % 9 === 6 && activeSiphons < 2) types = ['siphon'];
@@ -992,6 +994,8 @@
       fissureTell: 0, fissureTimer: rand(2.5, 3.2), fissureTargetX: x, fissureTargetY: y,
       thornTell: 0, thornTimer: rand(1.65, 2.2), thornAngle: 0,
       sporeTell: 0, sporeTimer: rand(1.8, 2.5), sporeAngle: 0,
+      relayTell: 0, relayTimer: rand(1.8, 2.5), relayTargetId: null,
+      relayShielded: false, relayShieldTimer: 0,
       phaseShotTimer: rand(1.7, 2.2), phaseShotTell: 0, phaseShotAngle: 0,
       phaseShiftTell: 0, phaseShiftStarted: false, phaseShiftUsed: false, phaseInvuln: 0,
       evadeTimer: 0, evadeCooldown: rand(0.35, 0.8), evadeVX: 0, evadeVY: 0,
@@ -1188,8 +1192,16 @@
       enemy.shieldRegenDelay = 3.25;
       amount = shieldHit.healthDamage;
       if (enemy.shieldHp <= 0) {
-        floatText(enemy.x, enemy.y - enemy.radius - 10, 'AEGIS BROKEN', '#a8efff', 9);
-        addBurst(enemy.x, enemy.y, '#83eaff', 15, 145);
+        const relayShield = enemy.relayShielded === true;
+        floatText(enemy.x, enemy.y - enemy.radius - 10, relayShield ? 'RELAY SHIELD BROKEN' : 'AEGIS BROKEN', relayShield ? '#c7b8ff' : '#a8efff', 9);
+        if (relayShield) {
+          enemy.relayShielded = false;
+          enemy.relayShieldTimer = 0;
+          enemy.shieldMax = 0;
+          enemy.shieldRegen = 0;
+          enemy.shieldRegenDelay = 0;
+        }
+        addBurst(enemy.x, enemy.y, relayShield ? '#a48cff' : '#83eaff', 15, 145);
       }
     }
     if (enemy.hero && enemy.heroShieldMax > 0) {
@@ -1768,6 +1780,17 @@
       enemy.phaseInvuln = Math.max(0, (enemy.phaseInvuln || 0) - dt);
       enemy.evadeTimer = Math.max(0, (enemy.evadeTimer || 0) - dt);
       enemy.evadeCooldown = Math.max(0, (enemy.evadeCooldown || 0) - dt);
+      if (enemy.relayShielded) {
+        enemy.relayShieldTimer = Math.max(0, (enemy.relayShieldTimer || 0) - dt);
+        if (enemy.relayShieldTimer <= 0 || enemy.shieldHp <= 0) {
+          enemy.relayShielded = false;
+          enemy.relayShieldTimer = 0;
+          enemy.shieldHp = 0;
+          enemy.shieldMax = 0;
+          enemy.shieldRegen = 0;
+          enemy.shieldRegenDelay = 0;
+        }
+      }
       if (enemy.shieldMax > 0) {
         enemy.shieldRegenDelay = Math.max(0, (enemy.shieldRegenDelay || 0) - dt);
         if (enemy.shieldRegenDelay <= 0 && enemy.shieldHp < enemy.shieldMax) {
@@ -1817,6 +1840,63 @@
           if (enemy.sporeTimer <= 0 && dist < 570) {
             enemy.sporeAngle = angleTo(enemy, p);
             enemy.sporeTell = Rules.sporeWeaverProjectileProfile(enemy.damage).warning;
+          }
+        }
+      } else if (enemy.type === 'relay') {
+        const profile = Rules.relayShieldProfile(game.wave);
+        if (dist > 390) {
+          enemy.x += dir.x * speed * 0.58 * dt;
+          enemy.y += dir.y * speed * 0.58 * dt;
+        } else if (dist < 255) {
+          enemy.x -= dir.x * speed * 0.32 * dt;
+          enemy.y -= dir.y * speed * 0.32 * dt;
+        } else {
+          enemy.x += -dir.y * speed * 0.16 * enemy.orbitDirection * dt;
+          enemy.y += dir.x * speed * 0.16 * enemy.orbitDirection * dt;
+        }
+
+        if (enemy.relayTell > 0) {
+          const target = game.enemies.find(candidate => candidate.id === enemy.relayTargetId && !candidate.dead);
+          const targetDistance = target ? Math.hypot(target.x - enemy.x, target.y - enemy.y) : Infinity;
+          if (!Rules.relayCanShieldTarget(target, enemy.id, targetDistance, profile.range)) {
+            enemy.relayTell = 0;
+            enemy.relayTargetId = null;
+            enemy.relayTimer = 0.9;
+          } else {
+            enemy.relayTell = Math.max(0, enemy.relayTell - dt);
+            if (enemy.relayTell <= 0) {
+              target.shieldHp = profile.shield;
+              target.shieldMax = profile.shield;
+              target.shieldRegen = 0;
+              target.shieldRegenDelay = profile.duration;
+              target.relayShielded = true;
+              target.relayShieldTimer = profile.duration;
+              floatText(target.x, target.y - target.radius - 12, 'RELAY SHIELD', '#c7b8ff', 9);
+              addBurst(target.x, target.y, '#a48cff', 13, 135);
+              enemy.relayTargetId = null;
+              enemy.relayTimer = profile.cooldown;
+            }
+          }
+        } else {
+          enemy.relayTimer -= dt;
+          if (enemy.relayTimer <= 0) {
+            let selected = null;
+            let selectedDistance = Infinity;
+            for (const candidate of game.enemies) {
+              if (candidate === enemy || candidate.dead) continue;
+              const candidateDistance = Math.hypot(candidate.x - enemy.x, candidate.y - enemy.y);
+              if (candidateDistance < selectedDistance &&
+                  Rules.relayCanShieldTarget(candidate, enemy.id, candidateDistance, profile.range)) {
+                selected = candidate;
+                selectedDistance = candidateDistance;
+              }
+            }
+            if (selected) {
+              enemy.relayTargetId = selected.id;
+              enemy.relayTell = profile.warning;
+            } else {
+              enemy.relayTimer = 0.9;
+            }
           }
         }
       } else if (enemy.type === 'magmaMortar') {
@@ -2894,7 +2974,7 @@
     return ({
       skitter: '#ff829a', hunter: '#b88cff', artillery: '#ffbf79', sentinel: '#79d7ff',
       splitter: '#b2ee91', lancer: '#83efff', siphon: '#79f1d5', mini: '#c4f7a2',
-      sniper: '#ffd27b', flanker: '#ec9dff', ricochet: '#ff9b61',
+      sniper: '#ffd27b', flanker: '#ec9dff', ricochet: '#ff9b61', relay: '#a48cff',
       cindermaw: '#ff6849', embercoil: '#ffad56', magmaMortar: '#ff945b', fissureSower: '#ff7d51', thornback: '#b8e978', sporeWeaver: '#91e8a2', aegisWarden: '#8ceaff', phaseWraith: '#b4c8ff', shardcaster: '#b5f1ff'
     })[type] || '#a9c2ff';
   }
@@ -3102,6 +3182,18 @@
       ctx.beginPath(); ctx.arc(0, 0, enemy.radius * 0.38, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
       ctx.fillStyle = '#a6ed9d';
       for (let sac = 0; sac < 3; sac++) { const angle = sac * Math.PI * 2 / 3; ctx.beginPath(); ctx.arc(Math.cos(angle) * enemy.radius * 0.78, Math.sin(angle) * enemy.radius * 0.78, 2.7, 0, Math.PI * 2); ctx.fill(); }
+    } else if (enemy.type === 'relay') {
+      ctx.fillStyle = '#51417f'; ctx.strokeStyle = '#e2d7ff'; ctx.lineWidth = 1.8;
+      polygon(ctx, 0, 0, enemy.radius * 1.08, 8, Math.PI / 8); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(205,188,255,.88)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, enemy.radius * 0.66, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#f3ecff'; ctx.shadowColor = '#a48cff'; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      for (let node = 0; node < 3; node++) {
+        const angle = node * Math.PI * 2 / 3 + worldClock * 0.7;
+        ctx.fillStyle = '#c7b8ff';
+        ctx.beginPath(); ctx.arc(Math.cos(angle) * enemy.radius * 0.82, Math.sin(angle) * enemy.radius * 0.82, 2.6, 0, Math.PI * 2); ctx.fill();
+      }
     } else if (enemy.type === 'cindermaw') {
       ctx.fillStyle = color; ctx.strokeStyle = '#ffd1a2'; ctx.lineWidth = 1.8;
       ctx.beginPath();
@@ -3246,6 +3338,13 @@
       }
     }
     ctx.restore();
+    if (enemy.relayShielded && enemy.shieldMax > 0 && enemy.shieldHp > 0) {
+      const shieldRatio = clamp(enemy.shieldHp / enemy.shieldMax, 0, 1);
+      ctx.save(); ctx.strokeStyle = 'rgba(199,184,255,.94)'; ctx.lineWidth = 2.8;
+      ctx.shadowColor = '#a48cff'; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(enemy.x, enemy.y, enemy.radius + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * shieldRatio); ctx.stroke();
+      ctx.restore();
+    }
     if (enemy.type === 'aegisWarden' && enemy.shieldMax > 0 && enemy.shieldHp > 0) {
       const shieldRatio = clamp(enemy.shieldHp / enemy.shieldMax, 0, 1);
       ctx.save(); ctx.strokeStyle = 'rgba(148,236,255,.88)'; ctx.lineWidth = 3;
@@ -3327,6 +3426,19 @@
     if (enemy.type === 'fissureSower' && enemy.fissureTell > 0) {
       const pulse = 0.48 + Math.sin(worldClock * 25) * 0.24; ctx.save(); ctx.strokeStyle = `rgba(255,135,76,${pulse})`; ctx.fillStyle = 'rgba(255,75,40,.08)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.arc(enemy.fissureTargetX, enemy.fissureTargetY, 54, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
       ctx.beginPath(); ctx.moveTo(enemy.fissureTargetX - 10, enemy.fissureTargetY); ctx.lineTo(enemy.fissureTargetX + 10, enemy.fissureTargetY); ctx.moveTo(enemy.fissureTargetX, enemy.fissureTargetY - 10); ctx.lineTo(enemy.fissureTargetX, enemy.fissureTargetY + 10); ctx.stroke(); ctx.fillStyle = '#ffd2a4'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('GROUND FRACTURE // MOVE', enemy.fissureTargetX, enemy.fissureTargetY - 66); ctx.restore();
+    }
+    if (enemy.type === 'relay' && enemy.relayTell > 0) {
+      const target = game.enemies.find(candidate => candidate.id === enemy.relayTargetId && !candidate.dead);
+      if (target) {
+        ctx.save(); ctx.strokeStyle = 'rgba(202,184,255,.92)'; ctx.lineWidth = 2.2;
+        ctx.shadowColor = '#a48cff'; ctx.shadowBlur = 9; ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.moveTo(enemy.x, enemy.y); ctx.lineTo(target.x, target.y); ctx.stroke();
+        ctx.setLineDash([]); ctx.shadowBlur = 0;
+        ctx.beginPath(); ctx.arc(target.x, target.y, target.radius + 13, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#e8ddff'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
+        ctx.fillText('RELAY LINK // BREAK LINK', (enemy.x + target.x) * 0.5, (enemy.y + target.y) * 0.5 - 11);
+        ctx.restore();
+      }
     }
     if (enemy.type === 'sniper' && enemy.tell > 0) {
       ctx.save();ctx.strokeStyle='rgba(255,210,123,.78)';ctx.lineWidth=1.8;ctx.setLineDash([8,7]);ctx.beginPath();ctx.moveTo(enemy.x,enemy.y);ctx.lineTo(enemy.leadX??enemy.x,enemy.leadY??enemy.y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ffe7ac';ctx.font='800 8px ui-monospace,monospace';ctx.textAlign='center';ctx.fillText('PREDICTIVE LOCK',enemy.x,enemy.y-enemy.radius-14);ctx.restore();

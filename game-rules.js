@@ -9,6 +9,7 @@
     splitter:  { hp: 64, speed: 68, radius: 18, damage: 11, score: 100, xp: 25, color: 'lime' },
     lancer:    { hp: 78, speed: 76, radius: 14, damage: 18, score: 160, xp: 30, color: 'cyan' },
     siphon:    { hp: 68, speed: 58, radius: 17, damage: 14, score: 180, xp: 34, color: 'mint' },
+    relay:     { hp: 94, speed: 46, radius: 18, damage: 10, score: 215, xp: 40, color: 'relay' },
     mini:      { hp: 18, speed: 155, radius: 8, damage: 6, score: 35, xp: 6, color: 'lime' },
     sniper:    { hp: 58, speed: 44, radius: 14, damage: 16, score: 140, xp: 28, color: 'gold' },
     flanker:   { hp: 62, speed: 96, radius: 14, damage: 13, score: 150, xp: 30, color: 'magenta' },
@@ -219,7 +220,7 @@
   }
 
   const PLANET_ENEMY_TABLES = {
-    'nova-prime': [['skitter',1],['hunter',1],['artillery',2],['sentinel',3],['lancer',3],['splitter',4],['siphon',6],['sniper',7],['flanker',11],['ricochet',16]],
+    'nova-prime': [['skitter',1],['hunter',1],['artillery',2],['sentinel',3],['lancer',3],['splitter',4],['siphon',6],['sniper',7],['relay',9],['flanker',11],['ricochet',16]],
     pyraxis: [['cindermaw',1],['magmaMortar',3],['embercoil',4],['fissureSower',7]],
     glaciera: [['aegisWarden',1],['phaseWraith',3],['shardcaster',5]],
     'verdant-9': [['skitter',1],['hunter',1],['splitter',2],['thornback',3],['flanker',4],['siphon',6],['sporeWeaver',7],['ricochet',8],['sentinel',10],['sniper',14]]
@@ -234,6 +235,7 @@
     lancer: { name: 'Rift Lancer', role: 'Charge unit', description: 'A high-impact attacker that commits to a long, telegraphed dash.' },
     siphon: { name: 'Rift Siphon', role: 'Drain unit', description: 'A specialist that locks on with a draining beam and rewards a successful escape.' },
     sniper: { name: 'Rift Sniper', role: 'Precision unit', description: 'A long-range marksman that forces the pilot to keep moving.' },
+    relay: { name: 'Rift Relay', role: 'Shield support', description: 'A slow tactical support unit that locks onto one nearby hostile and grants it a short-lived shield. Break the visible link or destroy the Relay before the transfer completes.' },
     flanker: { name: 'Rift Flanker', role: 'Flanking unit', description: 'A mobile attacker that approaches from changing angles.' },
     ricochet: { name: 'Ricochet', role: 'Bouncing unit', description: 'A swift hostile whose movement and attacks create unpredictable angles.' },
     cindermaw: { name: 'Cindermaw', role: 'Volatile pursuer', description: 'A volcanic hunter that leaves a dangerous blast when it falls.' },
@@ -285,6 +287,23 @@
     return table.filter(([type, unlockStage]) => resolvedStage >= unlockStage).map(([type]) => type);
   }
 
+  function relayShieldProfile(stage) {
+    const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
+    return {
+      warning: 0.82,
+      duration: 2.75,
+      cooldown: 5.1,
+      range: 300,
+      shield: Math.min(26, 18 + Math.floor((resolvedStage - 1) / 5) * 2)
+    };
+  }
+
+  function relayCanShieldTarget(target, relayId, distance, range) {
+    if (!target || target.dead || target.id === relayId || target.type === 'relay') return false;
+    if (!Number.isFinite(distance) || distance < 0 || !Number.isFinite(range) || range < 0 || distance > range) return false;
+    if ((target.shieldMax || 0) > 0 || target.hero === true || target.relayShielded === true) return false;
+    return true;
+  }
 
   const MAX_CHILL_STACKS = 4;
 
@@ -598,6 +617,8 @@
     campaignProgression,
     planetEnemyTypes,
     planetEnemyCatalog,
+    relayShieldProfile,
+    relayCanShieldTarget,
     applyChillStacks,
     chillMovementMultiplier,
     rootMovementMultiplier,
