@@ -960,3 +960,33 @@ test('shared hostile species keep the same identity across planet catalogues', (
   assert.equal(novaSkitter.name, verdantSkitter.name);
   assert.equal(novaSkitter.description, verdantSkitter.description);
 });
+
+
+test('hostile Codex persistence is versioned and safely falls back when storage is unavailable', () => {
+  assert.match(gameSource, /function loadHostileCodex\(\)/);
+  assert.match(gameSource, /novaRelicCodex/);
+  assert.match(gameSource, /function saveHostileCodex\(\)/);
+  assert.match(gameSource, /catch\s*\(_\)/);
+  assert.match(gameSource, /version:\s*1/);
+});
+
+test('hostile discovery is recorded on visible appearance and defeat', () => {
+  assert.match(gameSource, /markHostileDiscovered\(enemy\.type\)/);
+  assert.match(gameSource, /markHostileDiscovered\(enemy\.type,\s*true\)/);
+  assert.match(gameSource, /discovered/);
+  assert.match(gameSource, /defeated/);
+});
+
+test('Hostile Codex is reachable from title and planet atlas and can return to its origin', () => {
+  assert.match(gameSource, /function showHostileCodex\(/);
+  assert.match(gameSource, /id="hostileCodexButton"/);
+  assert.match(gameSource, /id="planetCodexButton"/);
+  assert.match(gameSource, /function closeHostileCodex\(/);
+  assert.match(gameSource, /data-hostile-codex/);
+});
+
+test('regular enemy species names are removed while elite and hero rank labels remain', () => {
+  assert.doesNotMatch(gameSource, /ctx\.fillText\(uniqueName/);
+  assert.match(gameSource, /const rankLabel = enemy\.hero \? 'HERO' : \(enemy\.elite \? 'ELITE' : ''\)/);
+  assert.match(gameSource, /ctx\.fillText\(rankLabel/);
+});
