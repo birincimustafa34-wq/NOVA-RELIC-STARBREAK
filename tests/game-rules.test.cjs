@@ -1429,3 +1429,147 @@ test('field manual explains the new mission contracts and their non-blocking fai
   assert.match(gameSource, /failure never blocks campaign progress/i);
   assert.match(gameSource, /Boss stages keep their own encounters/);
 });
+
+
+// Relic builds, replayability and persistent progression — Stage 9.
+const STAGE9_PLANETS = ['nova-prime', 'pyraxis', 'glaciera', 'verdant-9'];
+
+test('relic build profiles identify focused synergies without changing upgrade ranks', () => {
+  const profile = Rules.relicBuildProfile({
+    overclock: 2,
+    chain: 1,
+    critical: 1,
+    hull: 0,
+    unknownRelic: 99
+  });
+  assert.equal(profile.name, 'ARC OVERDRIVE');
+  assert.equal(profile.focus, 'weapon');
+  assert.deepEqual(profile.upgrades.map(item => item.key), ['overclock', 'chain', 'critical']);
+  assert.match(profile.strength, /weapon/i);
+  assert.match(profile.tradeoff, /defense/i);
+  assert.equal(profile.upgrades[0].rank, 2);
+});
+
+test('an empty relic loadout is reported honestly as an unforged frame', () => {
+  const profile = Rules.relicBuildProfile({});
+  assert.equal(profile.name, 'UNFORGED FRAME');
+  assert.equal(profile.focus, 'none');
+  assert.deepEqual(profile.upgrades, []);
+  assert.match(profile.tradeoff, /no relics/i);
+});
+
+test('progression profile validation rejects future schemas and clamps malformed counters', () => {
+  const empty = Rules.emptyProgressionProfile(STAGE9_PLANETS);
+  assert.deepEqual(Rules.normalizeProgressionProfile({ version: 99 }, STAGE9_PLANETS), empty);
+
+  const normalized = Rules.normalizeProgressionProfile({
+    version: 1,
+    totals: { runs: -5, victories: 4.8, defeats: 'bad', bestScore: 999999999999, highestStage: 400 },
+    planets: {
+      'nova-prime': { runs: 3, victories: 2, bestScore: 900, bestStage: 12 },
+      'unknown-world': { runs: 800, victories: 800 }
+    },
+    recentRuns: [{ planetId: 'unknown-world', score: 999 }]
+  }, STAGE9_PLANETS);
+  assert.equal(normalized.totals.runs, 0);
+  assert.equal(normalized.totals.victories, 4);
+  assert.equal(normalized.totals.defeats, 0);
+  assert.equal(normalized.totals.bestScore, 1000000000);
+  assert.equal(normalized.totals.highestStage, 25);
+  assert.equal(normalized.planets['nova-prime'].runs, 3);
+  assert.equal(normalized.planets['unknown-world'], undefined);
+  assert.deepEqual(normalized.recentRuns, []);
+});
+
+test('completed runs update lifetime and per-planet records with a saved relic build', () => {
+  const initial = Rules.emptyProgressionProfile(STAGE9_PLANETS);
+  const updated = Rules.recordProgressionRun(initial, {
+    planetId: 'pyraxis',
+    victory: true,
+    score: 12500,
+    stage: 18,
+    kills: 44,
+    bossesDefeated: 3,
+    missionClears: 5,
+    missionFailures: 1,
+    upgrades: { overclock: 2, chain: 1 },
+    timestamp: 123456
+  }, STAGE9_PLANETS);
+
+  assert.equal(updated.totals.runs, 1);
+  assert.equal(updated.totals.victories, 1);
+  assert.equal(updated.totals.defeats, 0);
+  assert.equal(updated.totals.bestScore, 12500);
+  assert.equal(updated.totals.highestStage, 18);
+  assert.equal(updated.totals.totalKills, 44);
+  assert.equal(updated.totals.bossesDefeated, 3);
+  assert.equal(updated.totals.missionClears, 5);
+  assert.equal(updated.totals.missionFailures, 1);
+  assert.equal(updated.planets.pyraxis.runs, 1);
+  assert.equal(updated.planets.pyraxis.victories, 1);
+  assert.equal(updated.planets.pyraxis.bestScore, 12500);
+  assert.equal(updated.recentRuns[0].build.name, 'ARC OVERDRIVE');
+  assert.equal(updated.recentRuns[0].timestamp, 123456);
+});
+
+test('failed runs count toward experience but never erase existing best records', () => {
+  let profile = Rules.emptyProgressionProfile(STAGE9_PLANETS);
+  profile = Rules.recordProgressionRun(profile, {
+    planetId: 'glaciera', victory: true, score: 8000, stage: 15, kills: 70,
+    bossesDefeated: 5, missionClears: 8, missionFailures: 0, upgrades: {}
+  }, STAGE9_PLANETS);
+  profile = Rules.recordProgressionRun(profile, {
+    planetId: 'glaciera', victory: false, score: 2200, stage: 7, kills: 19,
+    bossesDefeated: 1, missionClears: 2, missionFailures: 3, upgrades: { hull: 1 }
+  }, STAGE9_PLANETS);
+
+  assert.equal(profile.totals.runs, 2);
+  assert.equal(profile.totals.victories, 1);
+  assert.equal(profile.totals.defeats, 1);
+  assert.equal(profile.totals.bestScore, 8000);
+  assert.equal(profile.planets.glaciera.bestStage, 15);
+  assert.equal(profile.planets.glaciera.totalKills, 89);
+  assert.equal(profile.planets.glaciera.bestScore, 8000);
+});
+
+test('recent run and build history remains bounded to five entries', () => {
+  let profile = Rules.emptyProgressionProfile(STAGE9_PLANETS);
+  for (let i = 1; i <= 8; i++) {
+    profile = Rules.recordProgressionRun(profile, {
+      planetId: 'nova-prime', victory: false, score: i * 100, stage: i,
+      kills: i, bossesDefeated: 0, missionClears: 0, missionFailures: 0,
+      upgrades: { overclock: i }, timestamp: i
+    }, STAGE9_PLANETS);
+  }
+  assert.equal(profile.totals.runs, 8);
+  assert.equal(profile.recentRuns.length, 5);
+  assert.equal(profile.recentRuns[0].score, 800);
+  assert.equal(profile.recentRuns[4].score, 400);
+});
+
+test('commendations unlock from recorded milestones without granting combat stats', () => {
+  let profile = Rules.emptyProgressionProfile(STAGE9_PLANETS);
+  profile = Rules.recordProgressionRun(profile, {
+    planetId: 'nova-prime', victory: true, score: 9000, stage: 25, kills: 120,
+    bossesDefeated: 10, missionClears: 10, missionFailures: 0, upgrades: {}
+  }, STAGE9_PLANETS);
+  const commendations = Rules.progressionCommendations(profile, STAGE9_PLANETS);
+  assert.equal(commendations.find(item => item.id === 'first-clear').unlocked, true);
+  assert.equal(commendations.find(item => item.id === 'boss-breaker').unlocked, true);
+  assert.equal(commendations.find(item => item.id === 'mission-specialist').unlocked, true);
+  assert.equal(commendations.find(item => item.id === 'world-tour').unlocked, false);
+  assert.equal(profile.totals.runs, 1);
+  assert.equal(Rules.upgrade('overclock').fireRate, 0.88);
+});
+
+test('Stage 9 stores progression locally and exposes the archive and build report', () => {
+  assert.match(gameSource, /novaRelicProgression/);
+  assert.match(gameSource, /function loadProgressionProfile\(/);
+  assert.match(gameSource, /function saveProgressionProfile\(/);
+  assert.match(gameSource, /Rules\.recordProgressionRun\(/);
+  assert.match(gameSource, /Rules\.relicBuildProfile\(/);
+  assert.match(gameSource, /function showPilotArchive\(/);
+  assert.match(gameSource, /id="pilotArchiveButton"/);
+  assert.match(gameSource, /BUILD PROFILE/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.7/);
+});
