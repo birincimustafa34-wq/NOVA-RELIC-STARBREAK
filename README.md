@@ -9,6 +9,7 @@
 - The title-screen control guide now includes pen input.
 - No firing cadence, keyboard/touch controls, damage, enemy/projectile caps, campaign pacing, rewards or progression rules changed.
 - No new assets, remote runtime dependencies, accounts, telemetry, advertisements or SDKs added.
+- GitHub Actions quality run #199: 161/161 regression tests passed; both JavaScript syntax checks passed. Browser/device stylus testing and FPS/thermal benchmarking remain unverified.
 
 ## 2.0.10 — Mouse and pen input recovery
 
