@@ -4420,6 +4420,7 @@
     zone.addEventListener('pointermove', onJoyMove);
     zone.addEventListener('pointerup', onJoyEnd);
     zone.addEventListener('pointercancel', onJoyEnd);
+    zone.addEventListener('lostpointercapture', onJoyEnd);
 
     const fire = $('touchFire');
     fire.addEventListener('pointerdown', event => { if (game.phase !== 'playing') return; event.preventDefault(); try { fire.setPointerCapture(event.pointerId); } catch (_) { /* Synthetic events and cancelled pointers may not be capturable. */ } input.touchFire = true; });
