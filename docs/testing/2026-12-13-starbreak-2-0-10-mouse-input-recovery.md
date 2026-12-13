@@ -8,12 +8,12 @@ Scope: Clear mouse/pen hold-fire when the browser cancels an active pointer sequ
 - A matching `pointercancel` listener now performs the same cleanup when the browser cancels the sequence.
 - Keyboard, touch-fire and joystick controls are unchanged. No combat or simulation values changed.
 
-## Regression validation
-- The new source regression test was committed first and failed in GitHub Actions while the cancellation listener was absent.
-- The implementation and updated regression test are included in this patch.
-- `node --check game-rules.js` — expected to run in the quality workflow.
-- `node --check game.js` — expected to run in the quality workflow.
-- `node --test tests/game-rules.test.cjs` — 161 total tests, expected to pass in the quality workflow.
+## Automated validation
+- Test-first confirmation: the new regression test was committed before the implementation and failed specifically because the mouse/pen `pointercancel` listener was absent.
+- `node --check game-rules.js` — passed.
+- `node --check game.js` — passed.
+- `node --test tests/game-rules.test.cjs` — 161 passed, 0 failed, 0 skipped.
+- GitHub Actions quality run: https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49098825543
 
 ## Manual validation still required
 - Browser/device test that causes an actual mouse or pen `pointercancel` while hold-fire is active.
