@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.9 — Touch Input Recovery
+
+- The touch joystick now clears its held movement vector when pointer capture is lost, reusing the existing pointer-ID-guarded cleanup handler.
+- Refreshed local JavaScript cache keys for the 2.0.9 patch.
+- No gameplay balance, simulation timing, content budgets or progression rules changed.
+- Regression suite passes 160/160 in GitHub Actions; physical-device touch/browser testing and performance benchmarking remain unverified.
+
 ## 2.0.8 — Release Polish, Mobile Controls and Runtime Efficiency
 
 - Replaced repeated enemy-array filters and the separate rank-count scan in spawn selection with one testable active-roster pass; all spawn caps and rank behavior are preserved.
