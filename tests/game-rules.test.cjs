@@ -177,8 +177,8 @@ test('window focus loss clears held keyboard, mouse, touch fire and movement inp
   assert.match(gameSource, /input\.touchMove\.active = false/);
 });
 
-test('mouse hold-fire starts on left-click and releases outside the canvas', () => {
-  assert.match(gameSource, /canvas\.addEventListener\('pointerdown', event => \{\s*if \(game\.phase !== 'playing'\) return;\s*if \(event\.pointerType === 'mouse' && event\.button === 0\) \{\s*input\.mouse\.down = true;/);
+test('mouse and pen hold-fire starts on the primary contact and releases outside the canvas', () => {
+  assert.match(gameSource, /canvas\.addEventListener\('pointerdown', event => \{\s*if \(game\.phase !== 'playing'\) return;\s*if \(\(event\.pointerType === 'mouse' \|\| event\.pointerType === 'pen'\) && event\.button === 0\) \{\s*input\.mouse\.down = true;/);
   assert.match(gameSource, /window\.addEventListener\('pointerup', event => \{ if \(event\.pointerType === 'mouse' \|\| event\.pointerType === 'pen'\) input\.mouse\.down = false; \}\);/);
   assert.match(gameSource, /else if \(input\.mouse\.down\) \{\s*p\.angle = Math\.atan2/);
 });
