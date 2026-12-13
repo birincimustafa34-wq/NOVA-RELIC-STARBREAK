@@ -1710,3 +1710,29 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
 test('mouse and pen hold-fire clears when the browser cancels the pointer', () => {
   assert.match(gameSource, /window\.addEventListener\('pointercancel', event => \{ if \(event\.pointerType === 'mouse' \|\| event\.pointerType === 'pen'\) input\.mouse\.down = false; \}\);/);
 });
+
+test('arena projectile compaction removes expired and out-of-bounds shots in place', () => {
+  const leftEdge = { id: 'left-edge', life: 1, x: -59, y: 40 };
+  const lowerRight = { id: 'lower-right', life: 0.5, x: 159, y: 139 };
+  const projectiles = [
+    leftEdge,
+    { id: 'expired', life: 0, x: 50, y: 40 },
+    { id: 'left-boundary', life: 1, x: -60, y: 40 },
+    { id: 'right-boundary', life: 1, x: 160, y: 40 },
+    { id: 'top-boundary', life: 1, x: 50, y: -60 },
+    { id: 'bottom-boundary', life: 1, x: 50, y: 140 },
+    lowerRight
+  ];
+
+  const compacted = Rules.compactArenaProjectiles(projectiles, 100, 80, 60);
+
+  assert.strictEqual(compacted, projectiles);
+  assert.deepEqual(compacted, [leftEdge, lowerRight]);
+});
+
+test('projectile update uses in-place compaction for both projectile lists', () => {
+  assert.match(gameSource, /Rules\\.compactArenaProjectiles\\(game\\.bullets, W, H, 60\\);/);
+  assert.match(gameSource, /Rules\\.compactArenaProjectiles\\(game\\.enemyBullets, W, H, 80\\);/);
+  assert.doesNotMatch(gameSource, /game\\.bullets\\s*=\\s*game\\.bullets\\.filter/);
+  assert.doesNotMatch(gameSource, /game\\.enemyBullets\\s*=\\s*game\\.enemyBullets\\.filter/);
+});
