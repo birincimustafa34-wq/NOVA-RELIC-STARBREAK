@@ -126,9 +126,9 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 2.0.0', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.8/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.8/);
+test('runtime title and stage HUD describe Ascension Update 2.0.9', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.9/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.9/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -381,6 +381,11 @@ test('enemy spawn selection reuses the one-pass roster snapshot', () => {
   assert.match(spawnSource, /activeRoster\.elite, activeRoster\.hero/);
 });
 
+test('joystick clears held movement when pointer capture is lost', () => {
+  assert.match(gameSource, /const onJoyEnd = \(event\) => \{\s*if \(input\.touchMove\.pointerId !== event\.pointerId\) return;\s*input\.touchMove\.active = false; input\.touchMove\.pointerId = null; input\.touchMove\.x = 0; input\.touchMove\.y = 0;/);
+  assert.match(gameSource, /zone\.addEventListener\('lostpointercapture', onJoyEnd\)/);
+});
+
 test('small-screen touch controls stay within responsive viewport layouts', () => {
   assert.match(indexSource, /height:100dvh/);
   assert.match(indexSource, /@media\(max-width:380px\)/);
@@ -402,11 +407,11 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=release-polish-stage10-20261213',
-    'game.js?v=release-polish-stage10-20261213'
+    'game-rules.js?v=joystick-recovery-20261213',
+    'game.js?v=joystick-recovery-20261213'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
-  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.8/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.9/);
 });
 
 
@@ -736,8 +741,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.8/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.8/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.9/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.9/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1155,8 +1160,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 6 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=release-polish-stage10-20261213'));
-  assert.ok(indexSource.includes('game.js?v=release-polish-stage10-20261213'));
+  assert.ok(indexSource.includes('game-rules.js?v=joystick-recovery-20261213'));
+  assert.ok(indexSource.includes('game.js?v=joystick-recovery-20261213'));
 });
 
 
@@ -1482,8 +1487,8 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /function drawMissionBeacon\(/);
   assert.match(gameSource, /MISSION OBJECTIVE/);
   assert.match(indexSource, /id="missionHud"/);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.0\.8/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.8/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.0\.9/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.9/);
 });
 
 
@@ -1651,7 +1656,7 @@ test('Stage 9 stores progression locally and exposes the archive and build repor
   assert.match(gameSource, /function showPilotArchive\(/);
   assert.match(gameSource, /id="pilotArchiveButton"/);
   assert.match(gameSource, /BUILD PROFILE/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.8/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.9/);
 });
 
 
@@ -1697,7 +1702,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /release-polish-stage10-20261213/);
+  assert.match(indexSource, /joystick-recovery-20261213/);
   assert.match(indexSource, /archivePanel/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.8/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.9/);
 });
