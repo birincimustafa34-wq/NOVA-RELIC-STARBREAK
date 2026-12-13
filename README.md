@@ -1,3 +1,14 @@
+## NOVA//RELIC — STARBREAK 2.0.9: INPUT STABILITY
+
+**Touch input recovery patch.** The joystick now releases held movement if the browser reports that pointer capture was lost.
+
+## 2.0.9 — Touch input recovery
+
+- The joystick routes `lostpointercapture` through the same pointer-ID-guarded cleanup used for pointer release and cancellation.
+- No combat stats, movement speeds, enemy caps, campaign pacing, projectile budgets or reward balance changed.
+- Runtime cache keys were refreshed. No remote dependencies or services were added.
+- CI regression suite: 160/160 passed. Physical-device touch testing and FPS/thermal benchmarking remain unverified.
+
 ## NOVA//RELIC — STARBREAK 2.0.8: RELEASE POLISH
 
 **A 25-stage cosmic campaign with ten Nova Prime boss encounters and three planet-exclusive boss ecosystems.** Pyraxis, Glaciera and Verdant-9 now field their own mid-bosses and campaign finales.
