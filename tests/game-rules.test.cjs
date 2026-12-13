@@ -1706,3 +1706,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(indexSource, /archivePanel/);
   assert.match(indexSource, /ASCENSION UPDATE 2\.0\.9/);
 });
+
+test('mouse and pen hold-fire clears when the browser cancels the pointer', () => {
+  assert.match(gameSource, /window\.addEventListener\('pointercancel', event => \{ if \(event\.pointerType === 'mouse' \|\| event\.pointerType === 'pen'\) input\.mouse\.down = false; \}\);/);
+});
