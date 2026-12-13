@@ -578,7 +578,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.11</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.12</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -2665,7 +2665,7 @@
         }
       }
     }
-    game.bullets = game.bullets.filter(b => b.life > 0 && b.x > -60 && b.x < W + 60 && b.y > -60 && b.y < H + 60);
+    Rules.compactArenaProjectiles(game.bullets, W, H, 60);
 
     for (const bullet of game.enemyBullets) {
       const pilot = game.player;
@@ -2714,7 +2714,7 @@
         bullet.life = 0;
       }
     }
-    game.enemyBullets = game.enemyBullets.filter(b => b.life > 0 && b.x > -80 && b.x < W + 80 && b.y > -80 && b.y < H + 80);
+    Rules.compactArenaProjectiles(game.enemyBullets, W, H, 80);
   }
 
   function createWeatherPoint(radius, minimumDistance = 118) {

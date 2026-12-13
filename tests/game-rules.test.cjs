@@ -126,9 +126,9 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 2.0.11', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.11/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.11/);
+test('runtime title and stage HUD describe Ascension Update 2.0.12', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.12/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.12/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -407,11 +407,11 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=stylus-primary-fire-20261213',
-    'game.js?v=stylus-primary-fire-20261213'
+    'game-rules.js?v=projectile-compaction-20261213',
+    'game.js?v=projectile-compaction-20261213'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
-  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.11/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.12/);
 });
 
 
@@ -741,8 +741,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.11/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.11/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.12/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.12/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1160,8 +1160,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 6 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=stylus-primary-fire-20261213'));
-  assert.ok(indexSource.includes('game.js?v=stylus-primary-fire-20261213'));
+  assert.ok(indexSource.includes('game-rules.js?v=projectile-compaction-20261213'));
+  assert.ok(indexSource.includes('game.js?v=projectile-compaction-20261213'));
 });
 
 
@@ -1487,8 +1487,8 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /function drawMissionBeacon\(/);
   assert.match(gameSource, /MISSION OBJECTIVE/);
   assert.match(indexSource, /id="missionHud"/);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.0\.11/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.11/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.0\.12/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.12/);
 });
 
 
@@ -1656,7 +1656,7 @@ test('Stage 9 stores progression locally and exposes the archive and build repor
   assert.match(gameSource, /function showPilotArchive\(/);
   assert.match(gameSource, /id="pilotArchiveButton"/);
   assert.match(gameSource, /BUILD PROFILE/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.11/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.12/);
 });
 
 
@@ -1702,11 +1702,37 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /stylus-primary-fire-20261213/);
+  assert.match(indexSource, /projectile-compaction-20261213/);
   assert.match(indexSource, /archivePanel/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.11/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.12/);
 });
 
 test('mouse and pen hold-fire clears when the browser cancels the pointer', () => {
   assert.match(gameSource, /window\.addEventListener\('pointercancel', event => \{ if \(event\.pointerType === 'mouse' \|\| event\.pointerType === 'pen'\) input\.mouse\.down = false; \}\);/);
+});
+
+test('arena projectile compaction removes expired and out-of-bounds shots in place', () => {
+  const leftEdge = { id: 'left-edge', life: 1, x: -59, y: 40 };
+  const lowerRight = { id: 'lower-right', life: 0.5, x: 159, y: 139 };
+  const projectiles = [
+    leftEdge,
+    { id: 'expired', life: 0, x: 50, y: 40 },
+    { id: 'left-boundary', life: 1, x: -60, y: 40 },
+    { id: 'right-boundary', life: 1, x: 160, y: 40 },
+    { id: 'top-boundary', life: 1, x: 50, y: -60 },
+    { id: 'bottom-boundary', life: 1, x: 50, y: 140 },
+    lowerRight
+  ];
+
+  const compacted = Rules.compactArenaProjectiles(projectiles, 100, 80, 60);
+
+  assert.strictEqual(compacted, projectiles);
+  assert.deepEqual(compacted, [leftEdge, lowerRight]);
+});
+
+test('projectile update uses in-place compaction for both projectile lists', () => {
+  assert.match(gameSource, /Rules\.compactArenaProjectiles\(game\.bullets, W, H, 60\);/);
+  assert.match(gameSource, /Rules\.compactArenaProjectiles\(game\.enemyBullets, W, H, 80\);/);
+  assert.doesNotMatch(gameSource, /game\.bullets\s*=\s*game\.bullets\.filter/);
+  assert.doesNotMatch(gameSource, /game\.enemyBullets\s*=\s*game\.enemyBullets\.filter/);
 });

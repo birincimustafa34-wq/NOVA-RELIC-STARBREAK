@@ -102,6 +102,20 @@
     return { byType, elite, hero };
   }
 
+  function compactArenaProjectiles(items, width, height, margin) {
+    let write = 0;
+    for (let read = 0; read < items.length; read++) {
+      const projectile = items[read];
+      if (projectile.life > 0 &&
+          projectile.x > -margin && projectile.x < width + margin &&
+          projectile.y > -margin && projectile.y < height + margin) {
+        items[write++] = projectile;
+      }
+    }
+    items.length = write;
+    return items;
+  }
+
   function xpThreshold(level) {
     return 80 + Math.max(0, level - 1) * 35;
   }
@@ -1019,6 +1033,7 @@
     crossDirections,
     renderPixelRatio,
     activeEnemyRoster,
+    compactArenaProjectiles,
     xpThreshold,
     spawnInterval,
     enemyStats,
