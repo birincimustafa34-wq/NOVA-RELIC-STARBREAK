@@ -382,8 +382,8 @@ test('enemy spawn selection reuses the one-pass roster snapshot', () => {
 });
 
 test('joystick clears held movement when pointer capture is lost', () => {
-  assert.match(gameSource, /const onJoyEnd = \\(event\\) => \\{\\s*if \\(input\\.touchMove\\.pointerId !== event\\.pointerId\\) return;\\s*input\\.touchMove\\.active = false; input\\.touchMove\\.pointerId = null; input\\.touchMove\\.x = 0; input\\.touchMove\\.y = 0;/);
-  assert.match(gameSource, /zone\\.addEventListener\\('lostpointercapture', onJoyEnd\\)/);
+  assert.match(gameSource, /const onJoyEnd = \(event\) => \{\s*if \(input\.touchMove\.pointerId !== event\.pointerId\) return;\s*input\.touchMove\.active = false; input\.touchMove\.pointerId = null; input\.touchMove\.x = 0; input\.touchMove\.y = 0;/);
+  assert.match(gameSource, /zone\.addEventListener\('lostpointercapture', onJoyEnd\)/);
 });
 
 test('small-screen touch controls stay within responsive viewport layouts', () => {
