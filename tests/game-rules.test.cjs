@@ -169,11 +169,35 @@ test('Rift Siphon and Rift Bloom runtime hooks expose their counterplay telegrap
   assert.match(gameSource, /hitTargets/);
 });
 
-test('window focus loss clears held keyboard and touch movement input', () => {
+test('window focus loss clears held keyboard, mouse, touch fire and movement input', () => {
   assert.match(gameSource, /input\.keys\.clear\(\)/);
   assert.match(gameSource, /addEventListener\('blur'/);
+  assert.match(gameSource, /input\.mouse\.down = false/);
+  assert.match(gameSource, /input\.touchFire = false/);
   assert.match(gameSource, /input\.touchMove\.active = false/);
 });
+
+test('mouse hold-fire starts on left-click and releases outside the canvas', () => {
+  assert.match(gameSource, /canvas\.addEventListener\('pointerdown', event => \{\s*if \(game\.phase !== 'playing'\) return;\s*if \(event\.pointerType === 'mouse' && event\.button === 0\) \{\s*input\.mouse\.down = true;/);
+  assert.match(gameSource, /window\.addEventListener\('pointerup', event => \{ if \(event\.pointerType === 'mouse' \|\| event\.pointerType === 'pen'\) input\.mouse\.down = false; \}\);/);
+  assert.match(gameSource, /else if \(input\.mouse\.down\) \{\s*p\.angle = Math\.atan2/);
+});
+
+test('touch hold-fire captures its pointer and clears on release or cancellation', () => {
+  assert.ok(gameSource.includes("const fire = $('touchFire');"));
+  assert.ok(gameSource.includes('fire.setPointerCapture(event.pointerId)'));
+  assert.match(gameSource, /input\.touchFire = true/);
+  assert.match(gameSource, /fire\.addEventListener\('pointerup', stopFire\); fire\.addEventListener\('pointercancel', stopFire\); fire\.addEventListener\('lostpointercapture', stopFire\);/);
+  assert.match(gameSource, /if \(touchMode && input\.touchFire\)[\s\S]*?shoot\(\);/);
+});
+
+test('keyboard and touch Pulse controls share the full-charge and stun gate', () => {
+  assert.match(gameSource, /key === 'KeyQ'\) activatePulse\(\)/);
+  assert.ok(gameSource.includes("$('touchPulse').addEventListener('pointerdown'"));
+  assert.match(gameSource, /if \(game\.phase !== 'playing' \|\| !p \|\| p\.pulse < p\.pulseMax \|\| p\.stunTimer > 0\) return;/);
+  assert.match(gameSource, /p\.pulse = 0;/);
+});
+
 
 test('transient ring effects are capped to prevent unbounded visual-state growth', () => {
   assert.match(gameSource, /game\.rings\.length > 120/);
