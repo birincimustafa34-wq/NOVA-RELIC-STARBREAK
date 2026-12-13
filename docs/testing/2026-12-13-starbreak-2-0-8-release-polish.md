@@ -20,7 +20,7 @@ The repository workflow runs:
 2. `node --check game.js`
 3. `node --test tests/game-rules.test.cjs`
 
-The regression suite adds deterministic checks for active-roster counting, spawn integration, responsive CSS hooks, viewport zoom allowance, touch-control semantics and local script/cache references.
+The regression suite adds deterministic checks for active-roster counting, spawn integration, responsive CSS hooks, viewport zoom allowance, touch-control semantics, held mouse/touch fire lifecycle, keyboard/touch Pulse activation gating and local script/cache references.
 
 ## Manual validation still required
 
