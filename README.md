@@ -1,6 +1,15 @@
-## NOVA//RELIC — STARBREAK 2.0.10: INPUT RECOVERY
+## NOVA//RELIC — STARBREAK 2.0.11: PEN INPUT SUPPORT
 
-**Mouse and pen cancellation recovery.** A browser-cancelled pointer can no longer leave hold-fire stuck on.
+**Mouse and pen input parity.** Primary pen contact on the arena now starts hold-fire, matching a mouse left-click.
+
+## 2.0.11 — Pen primary-input support
+
+- Primary pen input now starts hold-fire on the arena; mouse left-click remains unchanged.
+- Existing pointer-up, pointer-cancel and window-blur cleanup continues to clear held input.
+- The title-screen control guide now includes pen input.
+- No firing cadence, keyboard/touch controls, damage, enemy/projectile caps, campaign pacing, rewards or progression rules changed.
+- No new assets, remote runtime dependencies, accounts, telemetry, advertisements or SDKs added.
+- GitHub Actions quality run #199: 161/161 regression tests passed; both JavaScript syntax checks passed. Browser/device stylus testing and FPS/thermal benchmarking remain unverified.
 
 ## 2.0.10 — Mouse and pen input recovery
 
