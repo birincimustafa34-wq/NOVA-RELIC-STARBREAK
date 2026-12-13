@@ -1,4 +1,14 @@
-## NOVA//RELIC — STARBREAK 2.0.12: LOWER-ALLOCATION PROJECTILE UPDATES
+## NOVA//RELIC — STARBREAK 2.0.13: ENEMY PROJECTILE RENDER CACHE
+
+**Enemy projectile glow colors are now prepared once when each projectile is created.** Drawing no longer reparses and rebuilds the same RGBA color string on every rendered frame.
+
+## 2.0.13 — Cached enemy projectile glow colors
+
+- Precomputed each hostile projectile's existing glow color in the shared projectile-creation function.
+- Reused the same color string during rendering; projectile color, glow alpha, sprite cache, shape and draw parameters are unchanged.
+- No firing cadence, movement, damage, collision, entity limits, campaign pacing, rewards or progression values changed.
+- No assets, remote runtime dependencies, accounts, telemetry, advertisements or SDKs added.
+- Browser playthrough and FPS/thermal benchmarking were not performed; this is a repeated-render-work reduction, not a measured frame-rate claim.
 
 **Projectile cleanup now compacts existing arrays in place.** Player and hostile projectiles keep the same lifetime and arena-bound checks without allocating replacement arrays on every simulation step.
 

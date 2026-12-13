@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.13 — Cached Enemy Projectile Glow Colors
+
+- Precomputed the existing hostile-projectile glow color once in the shared projectile creation function instead of converting the same color on every rendered frame.
+- Preserved projectile colors, glow alpha, rendering parameters, firing cadence, movement, damage, collision, entity limits and progression.
+- Browser playthrough and FPS/thermal benchmarking were not performed.
+
 ## 2.0.12 — In-Place Projectile Compaction
 
 - Replaced per-step player and hostile projectile array filtering with in-place compaction.

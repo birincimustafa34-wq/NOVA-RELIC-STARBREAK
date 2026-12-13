@@ -1182,6 +1182,7 @@
   function addEnemyBullet(bullet) {
     const MAX_ENEMY_BULLETS = 150;
     if (game.enemyBullets.length >= MAX_ENEMY_BULLETS) game.enemyBullets.shift();
+    bullet.glowColor = hexToRgba(bullet.color || '#ff89b7', 0.45);
     game.enemyBullets.push(bullet);
   }
 
@@ -4144,7 +4145,7 @@
     }
     for (const bullet of game.enemyBullets) {
       const color = bullet.color || '#ff89b7';
-      glowCircle(bullet.x, bullet.y, bullet.radius * 3.5, hexToRgba(color, 0.45), 0.18);
+      glowCircle(bullet.x, bullet.y, bullet.radius * 3.5, bullet.glowColor, 0.18);
       if (bullet.shape === 'cross') {
         ctx.save();
         ctx.translate(bullet.x, bullet.y);
