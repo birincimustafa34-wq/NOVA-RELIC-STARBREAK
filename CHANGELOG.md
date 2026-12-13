@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.10 — Mouse and Pen Input Recovery
+
+- Mouse and pen hold-fire now clears when the browser cancels the active pointer sequence, preventing a stuck-fire state.
+- Normal pointer release, touch controls, firing cadence and combat balance are unchanged.
+- Refreshed local JavaScript cache keys for the 2.0.10 patch.
+- Regression suite: 161/161 passed in GitHub Actions. Physical-device/browser pointer-cancellation testing and performance benchmarking remain unverified.
+
 ## 2.0.9 — Touch Input Recovery
 
 - The touch joystick now clears its held movement vector when pointer capture is lost, reusing the existing pointer-ID-guarded cleanup handler.
