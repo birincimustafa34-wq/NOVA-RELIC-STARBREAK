@@ -126,9 +126,9 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 2.0.12', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.12/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.12/);
+test('runtime title and stage HUD describe Ascension Update 2.0.13', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.13/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.13/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -407,8 +407,8 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=projectile-compaction-20261213',
-    'game.js?v=projectile-compaction-20261213'
+    'game-rules.js?v=enemy-bullet-glow-cache-20261213',
+    'game.js?v=enemy-bullet-glow-cache-20261213'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
   assert.match(indexSource, /ASCENSION UPDATE 2\.0\.12/);
@@ -741,8 +741,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.12/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.12/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.13/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.13/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1160,8 +1160,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 6 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=projectile-compaction-20261213'));
-  assert.ok(indexSource.includes('game.js?v=projectile-compaction-20261213'));
+  assert.ok(indexSource.includes('game-rules.js?v=enemy-bullet-glow-cache-20261213'));
+  assert.ok(indexSource.includes('game.js?v=enemy-bullet-glow-cache-20261213'));
 });
 
 
@@ -1702,7 +1702,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /projectile-compaction-20261213/);
+  assert.match(indexSource, /enemy-bullet-glow-cache-20261213/);
   assert.match(indexSource, /archivePanel/);
   assert.match(indexSource, /ASCENSION UPDATE 2\.0\.12/);
 });
@@ -1735,4 +1735,19 @@ test('projectile update uses in-place compaction for both projectile lists', () 
   assert.match(gameSource, /Rules\.compactArenaProjectiles\(game\.enemyBullets, W, H, 80\);/);
   assert.doesNotMatch(gameSource, /game\.bullets\s*=\s*game\.bullets\.filter/);
   assert.doesNotMatch(gameSource, /game\.enemyBullets\s*=\s*game\.enemyBullets\.filter/);
+});
+
+test('hostile projectile glow colors are precomputed and reused during rendering', () => {
+  const addStart = gameSource.indexOf('function addEnemyBullet(bullet) {');
+  const addEnd = gameSource.indexOf('\n  function fireShardcasterVolley', addStart);
+  assert.ok(addStart >= 0 && addEnd > addStart, 'addEnemyBullet should remain a top-level helper');
+  const addBody = gameSource.slice(addStart, addEnd);
+  assert.ok(addBody.includes("bullet.glowColor = hexToRgba(bullet.color || '#ff89b7', 0.45);"));
+
+  const drawStart = gameSource.indexOf('function drawBullets() {');
+  const drawEnd = gameSource.indexOf('\n  function drawPickups()', drawStart);
+  assert.ok(drawStart >= 0 && drawEnd > drawStart, 'drawBullets should remain a top-level renderer');
+  const drawBody = gameSource.slice(drawStart, drawEnd);
+  assert.ok(drawBody.includes('glowCircle(bullet.x, bullet.y, bullet.radius * 3.5, bullet.glowColor, 0.18);'));
+  assert.equal(drawBody.includes('hexToRgba(color, 0.45)'), false);
 });
