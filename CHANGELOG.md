@@ -1,12 +1,19 @@
+# Changelog
+
+## 2.0.12 — In-Place Projectile Compaction
+
+- Replaced per-step player and hostile projectile array filtering with in-place compaction.
+- Preserved the original positive-life check, strict arena margins, item order and object identity.
+- Added focused tests for boundary handling, expired shots and same-array mutation.
+- No gameplay stats, attack cadence, entity budgets, progression or reward rules changed.
+- Browser playthrough and FPS/thermal benchmarking were not performed.
+
 ## 2.0.11 — Pen Primary-Input Support
 
 - Primary pen input now starts hold-fire on the arena, matching mouse left-click.
 - Existing pointer-up, pointer-cancel and window-blur recovery remains in place.
 - Updated title-screen controls and refreshed local runtime cache keys.
 - No firing cadence, combat values, touch/keyboard behavior, campaign pacing or progression changes.
-- GitHub Actions run #199 passed: 161/161 tests and both JavaScript syntax checks.
-
-# Changelog
 
 ## 2.0.10 — Mouse and Pen Input Recovery
 

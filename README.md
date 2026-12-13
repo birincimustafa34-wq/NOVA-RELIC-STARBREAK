@@ -1,6 +1,14 @@
-## NOVA//RELIC — STARBREAK 2.0.11: PEN INPUT SUPPORT
+## NOVA//RELIC — STARBREAK 2.0.12: LOWER-ALLOCATION PROJECTILE UPDATES
 
-**Mouse and pen input parity.** Primary pen contact on the arena now starts hold-fire, matching a mouse left-click.
+**Projectile cleanup now compacts existing arrays in place.** Player and hostile projectiles keep the same lifetime and arena-bound checks without allocating replacement arrays on every simulation step.
+
+## 2.0.12 — In-place projectile compaction
+
+- Replaced the per-step player and hostile projectile `.filter()` passes with one tested in-place compaction helper.
+- Preserved the exact strict lifetime and viewport-margin predicates, projectile order and object references.
+- No firing cadence, movement, damage, projectile limits, collision rules, campaign pacing, rewards or progression values changed.
+- No assets, remote runtime dependencies, accounts, telemetry, advertisements or SDKs added.
+- Browser playthrough and FPS/thermal benchmarking were not performed; this is a source-level allocation reduction, not a measured performance claim.
 
 ## 2.0.11 — Pen primary-input support
 
@@ -8,8 +16,7 @@
 - Existing pointer-up, pointer-cancel and window-blur cleanup continues to clear held input.
 - The title-screen control guide now includes pen input.
 - No firing cadence, keyboard/touch controls, damage, enemy/projectile caps, campaign pacing, rewards or progression rules changed.
-- No new assets, remote runtime dependencies, accounts, telemetry, advertisements or SDKs added.
-- GitHub Actions quality run #199: 161/161 regression tests passed; both JavaScript syntax checks passed. Browser/device stylus testing and FPS/thermal benchmarking remain unverified.
+- Browser/device stylus testing and FPS/thermal benchmarking remain unverified.
 
 ## 2.0.10 — Mouse and pen input recovery
 
