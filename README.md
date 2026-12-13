@@ -1,6 +1,12 @@
-## NOVA//RELIC — STARBREAK 2.0.9: INPUT STABILITY
+## NOVA//RELIC — STARBREAK 2.0.10: INPUT RECOVERY
 
-**Touch input recovery patch.** The joystick now releases held movement if the browser reports that pointer capture was lost.
+**Mouse and pen cancellation recovery.** A browser-cancelled pointer can no longer leave hold-fire stuck on.
+
+## 2.0.10 — Mouse and pen input recovery
+
+- Mouse and pen hold-fire now clears on `pointercancel`, in addition to normal release and window blur.
+- The existing touch joystick and touch-fire capture recovery remains unchanged.
+- Automated regression suite: 161/161 passed in GitHub Actions. Physical-device/browser pointer-cancellation testing and FPS/thermal benchmarking remain unverified.
 
 ## 2.0.9 — Touch input recovery
 
