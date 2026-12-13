@@ -1,3 +1,10 @@
+## 2.0.11 — Pen Primary-Input Support
+
+- Primary pen input now starts hold-fire on the arena, matching mouse left-click.
+- Existing pointer-up, pointer-cancel and window-blur recovery remains in place.
+- Updated title-screen controls and refreshed local runtime cache keys.
+- No firing cadence, combat values, touch/keyboard behavior, campaign pacing or progression changes.
+
 # Changelog
 
 ## 2.0.10 — Mouse and Pen Input Recovery

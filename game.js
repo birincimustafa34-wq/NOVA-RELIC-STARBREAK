@@ -4439,7 +4439,7 @@
     });
     canvas.addEventListener('pointerdown', event => {
       if (game.phase !== 'playing') return;
-      if (event.pointerType === 'mouse' && event.button === 0) { input.mouse.down = true; const point = canvasPoint(event); input.mouse.x = point.x; input.mouse.y = point.y; }
+      if ((event.pointerType === 'mouse' || event.pointerType === 'pen') && event.button === 0) { input.mouse.down = true; const point = canvasPoint(event); input.mouse.x = point.x; input.mouse.y = point.y; }
     });
     window.addEventListener('pointerup', event => { if (event.pointerType === 'mouse' || event.pointerType === 'pen') input.mouse.down = false; });
     window.addEventListener('pointercancel', event => { if (event.pointerType === 'mouse' || event.pointerType === 'pen') input.mouse.down = false; });
