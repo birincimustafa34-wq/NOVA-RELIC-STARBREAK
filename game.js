@@ -578,7 +578,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.12</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.13</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -1182,6 +1182,7 @@
   function addEnemyBullet(bullet) {
     const MAX_ENEMY_BULLETS = 150;
     if (game.enemyBullets.length >= MAX_ENEMY_BULLETS) game.enemyBullets.shift();
+    bullet.glowColor = hexToRgba(bullet.color || '#ff89b7', 0.45);
     game.enemyBullets.push(bullet);
   }
 
@@ -4144,7 +4145,7 @@
     }
     for (const bullet of game.enemyBullets) {
       const color = bullet.color || '#ff89b7';
-      glowCircle(bullet.x, bullet.y, bullet.radius * 3.5, hexToRgba(color, 0.45), 0.18);
+      glowCircle(bullet.x, bullet.y, bullet.radius * 3.5, bullet.glowColor, 0.18);
       if (bullet.shape === 'cross') {
         ctx.save();
         ctx.translate(bullet.x, bullet.y);
