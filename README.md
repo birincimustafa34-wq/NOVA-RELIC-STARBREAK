@@ -1,6 +1,14 @@
-## NOVA//RELIC — STARBREAK 2.0.13: ENEMY PROJECTILE RENDER CACHE
+## NOVA//RELIC — STARBREAK 2.0.14: PICKUP RENDER STYLE CACHE
 
-**Enemy projectile glow colors are now prepared once when each projectile is created.** Drawing no longer reparses and rebuilds the same RGBA color string on every rendered frame.
+**Pickup colors and their existing RGBA glow/fill strings are now prepared once and reused while drawing.** The pickup renderer no longer repeats the same color conversion for every pickup on every rendered frame.
+
+## 2.0.14 — Cached pickup render styles
+
+- Resolve each pickup's existing color, glow color and fill color once when it is created.
+- Reuse the cached render style while drawing; pickup colors, shapes, glow/fill alpha values, collection behavior and all gameplay rules remain unchanged.
+- No combat stats, movement, firing cadence, damage, entity caps, campaign pacing, rewards or progression values changed.
+- No assets, remote runtime dependencies, accounts, telemetry, advertisements or SDKs added.
+- Browser playthrough and FPS/thermal benchmarking were not performed; this is a repeated-render-work reduction, not a measured frame-rate claim.
 
 ## 2.0.13 — Cached enemy projectile glow colors
 

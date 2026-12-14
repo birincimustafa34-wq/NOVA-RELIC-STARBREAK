@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.14 — Cached Pickup Render Styles
+
+- Prepared each pickup's existing color, glow color and fill color once at creation instead of repeating color conversion during every rendered frame.
+- Preserved pickup colors, shapes, glow/fill alpha values, collection behavior and gameplay rules.
+- Browser playthrough and FPS/thermal benchmarking were not performed.
+
 ## 2.0.13 — Cached Enemy Projectile Glow Colors
 
 - Precomputed the existing hostile-projectile glow color once in the shared projectile creation function instead of converting the same color on every rendered frame.

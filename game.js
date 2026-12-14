@@ -50,6 +50,25 @@
   const fireboltSpriteCache = new Array(FIRE_HUE_STEPS);
   const fireParticleSpriteCache = new Array(FIRE_HUE_STEPS);
 
+  function createPickupRenderStyle(color) {
+    return Object.freeze({
+      color,
+      glowColor: hexToRgba(color, 0.55),
+      fillColor: hexToRgba(color, 0.22)
+    });
+  }
+
+  const PICKUP_RENDER_STYLES = Object.freeze({
+    data: createPickupRenderStyle('#d9b1ff'),
+    xp: createPickupRenderStyle('#8ffaff'),
+    repair: createPickupRenderStyle('#94ffb5'),
+    shield: createPickupRenderStyle('#9deaff'),
+    pulse: createPickupRenderStyle('#aaffd7'),
+    ember: createPickupRenderStyle('#ff8bdf'),
+    overdrive: createPickupRenderStyle('#ffd28b'),
+    fallback: createPickupRenderStyle('#ffd28b')
+  });
+
   const PLANETS = [
     { id:'nova-prime', name:'NOVA PRIME', designation:'RELAY WORLD', stages:25, difficulty:1, spawnRate:1, threat:'STANDARD',
       description:'The original starway. A balanced campaign through the broken relay.', visualClass:'novaPrime',
@@ -578,7 +597,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.13</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.14</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -1175,7 +1194,8 @@
     const radius = type === 'xp' ? 5 : 9;
     const safeX = clamp(x, radius + 2, W - radius - 2);
     const safeY = clamp(y, radius + 2, H - radius - 2);
-    game.pickups.push({ x: safeX, y: safeY, vx: rand(-28, 28), vy: rand(-28, 28), type, amount, radius, life: lifetime, spin: Math.random() * 6.28 });
+    const renderStyle = PICKUP_RENDER_STYLES[type] || PICKUP_RENDER_STYLES.fallback;
+    game.pickups.push({ x: safeX, y: safeY, vx: rand(-28, 28), vy: rand(-28, 28), type, amount, radius, life: lifetime, spin: Math.random() * 6.28, renderStyle });
     if (game.pickups.length > 100) game.pickups.shift();
   }
 
@@ -4192,10 +4212,10 @@
   function drawPickups() {
     for (const pickup of game.pickups) {
       const blink = 0.8 + Math.sin(worldClock * 7 + pickup.spin) * 0.2;
-      const color = pickup.type === 'data' ? '#d9b1ff' : (pickup.type === 'xp' ? '#8ffaff' : pickup.type === 'repair' ? '#94ffb5' : (pickup.type === 'shield' ? '#9deaff' : (pickup.type === 'pulse' ? '#aaffd7' : (pickup.type === 'ember' ? '#ff8bdf' : '#ffd28b'))));
-      glowCircle(pickup.x, pickup.y, 22, hexToRgba(color, 0.55), 0.2 * blink);
+      const style = pickup.renderStyle || PICKUP_RENDER_STYLES.fallback;
+      glowCircle(pickup.x, pickup.y, 22, style.glowColor, 0.2 * blink);
       ctx.save(); ctx.translate(pickup.x, pickup.y); ctx.rotate(pickup.spin * 0.35);
-      ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.fillStyle = hexToRgba(color, 0.22);
+      ctx.strokeStyle = style.color; ctx.lineWidth = 1.6; ctx.fillStyle = style.fillColor;
       if (pickup.type === 'xp') {
         ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(6, 0); ctx.lineTo(0, 7); ctx.lineTo(-6, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
       } else if (pickup.type === 'data') {
