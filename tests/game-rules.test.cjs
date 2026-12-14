@@ -1794,7 +1794,7 @@ test('pickup render colors are prepared once and reused during drawing', () => {
 test('starfield base colors are cached at creation while frame alpha preserves inherited opacity', () => {
   const backdropStart = gameSource.indexOf('function makeBackdrop() {');
   const backgroundStart = gameSource.indexOf('function drawBackground(dt) {');
-  const backgroundEnd = gameSource.indexOf('\\n  function getGlowSprite', backgroundStart);
+  const backgroundEnd = gameSource.indexOf('function getGlowSprite', backgroundStart);
   assert.ok(backdropStart >= 0 && backgroundStart > backdropStart && backgroundEnd > backgroundStart);
 
   const backdropBody = gameSource.slice(backdropStart, backgroundStart);
