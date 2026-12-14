@@ -126,9 +126,9 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 2.0.14', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.14/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.14/);
+test('runtime title and stage HUD describe Ascension Update 2.0.15', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.15/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.15/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -407,8 +407,8 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=pickup-render-cache-20261214',
-    'game.js?v=pickup-render-cache-20261214'
+    'game-rules.js?v=starfield-color-cache-20261214',
+    'game.js?v=starfield-color-cache-20261214'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
   assert.match(indexSource, /ASCENSION UPDATE 2\.0\.14/);
@@ -741,8 +741,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.14/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.14/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.15/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.15/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1160,8 +1160,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 6 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=pickup-render-cache-20261214'));
-  assert.ok(indexSource.includes('game.js?v=pickup-render-cache-20261214'));
+  assert.ok(indexSource.includes('game-rules.js?v=starfield-color-cache-20261214'));
+  assert.ok(indexSource.includes('game.js?v=starfield-color-cache-20261214'));
 });
 
 
@@ -1702,7 +1702,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /pickup-render-cache-20261214/);
+  assert.match(indexSource, /starfield-color-cache-20261214/);
   assert.match(indexSource, /archivePanel/);
   assert.match(indexSource, /ASCENSION UPDATE 2\.0\.14/);
 });
@@ -1784,4 +1784,24 @@ test('pickup render colors are prepared once and reused during drawing', () => {
   assert.match(drawBody, /glowCircle\(pickup\.x, pickup\.y, 22, style\.glowColor, 0\.2 \* blink\);/);
   assert.match(drawBody, /ctx\.fillStyle = style\.fillColor;/);
   assert.doesNotMatch(drawBody, /hexToRgba|const color = pickup\.type/);
+});
+
+
+test('starfield base colors are cached at creation while frame alpha preserves inherited opacity', () => {
+  const backdropStart = gameSource.indexOf('function makeBackdrop() {');
+  const backgroundStart = gameSource.indexOf('function drawBackground(dt) {');
+  const backgroundEnd = gameSource.indexOf('\\n  function getGlowSprite', backgroundStart);
+  assert.ok(backdropStart >= 0 && backgroundStart > backdropStart && backgroundEnd > backgroundStart);
+
+  const backdropBody = gameSource.slice(backdropStart, backgroundStart);
+  assert.match(backdropBody, /const z = 0\\.25 \\+ Math\\.random\\(\\) \\* 0\\.95;/);
+  assert.match(backdropBody, /const hue = palette\\.starHue \\+ \\(i % 7 === 0 \\? 24 : \\(i % 9 === 0 \\? -24 : 0\\)\\);/);
+  assert.match(backdropBody, /fillColor: \`hsla\\(\\$\\{hue\\},85%,\\$\\{70 \\+ z \\* 18\\}%,1\\)\`/);
+
+  const backgroundBody = gameSource.slice(backgroundStart, backgroundEnd);
+  assert.match(backgroundBody, /const baseAlpha = ctx\\.globalAlpha;/);
+  assert.match(backgroundBody, /ctx\\.fillStyle = star\\.fillColor;/);
+  assert.match(backgroundBody, /ctx\\.globalAlpha = baseAlpha \\* twinkle \\* \\(0\\.35 \\+ star\\.z \\* 0\\.5\\);/);
+  assert.match(backgroundBody, /ctx\\.globalAlpha = baseAlpha;/);
+  assert.doesNotMatch(backgroundBody, /hsla\\(\\$\\{star\\.hue\\}/);
 });

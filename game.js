@@ -318,15 +318,20 @@
     const planet = getPlanetConfig();
     const palette = planet.palette;
     const amount = Math.round(clamp((W * H) / 8500, 70, 190));
-    stars = Array.from({ length: amount }, (_, i) => ({
-      x: Math.random() * W,
-      y: Math.random() * H,
-      z: 0.25 + Math.random() * 0.95,
-      r: Math.random() * 1.35 + 0.25,
-      tw: Math.random() * Math.PI * 2,
-      drift: (Math.random() - 0.5) * 5,
-      hue: palette.starHue + (i % 7 === 0 ? 24 : (i % 9 === 0 ? -24 : 0))
-    }));
+    stars = Array.from({ length: amount }, (_, i) => {
+      const z = 0.25 + Math.random() * 0.95;
+      const hue = palette.starHue + (i % 7 === 0 ? 24 : (i % 9 === 0 ? -24 : 0));
+      return {
+        x: Math.random() * W,
+        y: Math.random() * H,
+        z,
+        r: Math.random() * 1.35 + 0.25,
+        tw: Math.random() * Math.PI * 2,
+        drift: (Math.random() - 0.5) * 5,
+        hue,
+        fillColor: `hsla(${hue},85%,${70 + z * 18}%,1)`
+      };
+    });
     nebulae = Array.from({ length: 5 }, (_, i) => ({
       x: Math.random() * W,
       y: Math.random() * H,
@@ -597,7 +602,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.14</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.15</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -3475,6 +3480,7 @@
     else { ctx.fillStyle = '#070b1b'; ctx.fillRect(0, 0, W, H); }
 
     const elapsed = Math.max(0, Math.min(0.1, dt || 0));
+    const baseAlpha = ctx.globalAlpha;
     for (const star of stars) {
       star.y += (7 + star.z * 16) * elapsed * 0.6;
       star.x += star.drift * elapsed * 0.4;
@@ -3482,9 +3488,11 @@
       if (star.x < -3) star.x = W + 3;
       if (star.x > W + 3) star.x = -3;
       const twinkle = 0.52 + Math.sin(worldClock * (1.1 + star.z) + star.tw) * 0.32;
-      ctx.fillStyle = `hsla(${star.hue},85%,${70 + star.z * 18}%,${twinkle * (0.35 + star.z * 0.5)})`;
+      ctx.fillStyle = star.fillColor;
+      ctx.globalAlpha = baseAlpha * twinkle * (0.35 + star.z * 0.5);
       ctx.beginPath(); ctx.arc(star.x, star.y, star.r * (0.75 + twinkle * 0.35), 0, Math.PI * 2); ctx.fill();
     }
+    ctx.globalAlpha = baseAlpha;
 
     ctx.save();
     ctx.translate(W * 0.5, H * 0.48);
