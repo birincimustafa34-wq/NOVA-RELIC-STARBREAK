@@ -126,9 +126,9 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 2.0.13', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.13/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.13/);
+test('runtime title and stage HUD describe Ascension Update 2.0.14', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.14/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.14/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -741,8 +741,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.13/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.13/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.14/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.14/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1775,7 +1775,7 @@ test('pickup render colors are prepared once and reused during drawing', () => {
   const spawnStart = gameSource.indexOf('function spawnPickup(');
   const spawnEnd = gameSource.indexOf('\n  function addEnemyBullet', spawnStart);
   assert.ok(spawnStart >= 0 && spawnEnd > spawnStart, 'spawnPickup should remain a top-level helper');
-  assert.match(gameSource.slice(spawnStart, spawnEnd), /renderStyle: PICKUP_RENDER_STYLES\[type\] \|\| PICKUP_RENDER_STYLES\.fallback/);
+  assert.ok(gameSource.slice(spawnStart, spawnEnd).includes('const renderStyle = PICKUP_RENDER_STYLES[type] || PICKUP_RENDER_STYLES.fallback;'));
 
   const drawStart = gameSource.indexOf('function drawPickups() {');
   const drawEnd = gameSource.indexOf('\n  function drawMeteors()', drawStart);
