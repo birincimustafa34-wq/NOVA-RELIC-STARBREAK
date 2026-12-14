@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.15 — Cached Starfield Colors
+
+- Prepared static star hue/lightness strings once when the backdrop is created instead of formatting an HSLA string for every star on every rendered frame.
+- Applied the existing twinkle opacity through the canvas global alpha while preserving any inherited alpha and restoring the original value after the star loop.
+- Preserved star count, movement, drift, wrap behavior, colors, lightness, twinkle timing and opacity.
+- No gameplay stats, combat cadence, entity limits, campaign pacing, rewards or progression changed.
+- Browser playthrough and FPS/thermal benchmarking were not performed.
+
 ## 2.0.14 — Cached Pickup Render Styles
 
 - Prepared each pickup's existing color, glow color and fill color once at creation instead of repeating color conversion during every rendered frame.

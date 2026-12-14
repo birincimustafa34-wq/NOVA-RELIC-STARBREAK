@@ -1,6 +1,14 @@
-## NOVA//RELIC — STARBREAK 2.0.14: PICKUP RENDER STYLE CACHE
+## NOVA//RELIC — STARBREAK 2.0.15: STARFIELD COLOR CACHE
 
-**Pickup colors and their existing RGBA glow/fill strings are now prepared once and reused while drawing.** The pickup renderer no longer repeats the same color conversion for every pickup on every rendered frame.
+**The starfield now reuses each star's static base color instead of rebuilding an HSLA color string every frame.** Only the existing twinkle opacity changes during rendering.
+
+## 2.0.15 — Cached starfield colors
+
+- Prepare each star's existing hue and lightness as a color string when the backdrop is created.
+- Apply the unchanged twinkle opacity through `globalAlpha` while multiplying by the inherited canvas alpha and restoring it after the star loop.
+- Preserve star count, position updates, drift, wrap behavior, hue, lightness, twinkle timing and apparent opacity.
+- No combat, movement, firing, damage, entity caps, campaign pacing, rewards or progression values changed.
+- Browser playthrough and FPS/thermal benchmarking were not performed; this removes repeated render-time string construction but does not establish a measured frame-rate gain.
 
 ## 2.0.14 — Cached pickup render styles
 
