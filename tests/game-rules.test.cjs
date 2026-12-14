@@ -1787,6 +1787,8 @@ test('pickup render colors are prepared once and reused during drawing', () => {
 });
 
 
+
+
 test('starfield base colors are cached at creation while frame alpha preserves inherited opacity', () => {
   const backdropStart = gameSource.indexOf('function makeBackdrop() {');
   const backgroundStart = gameSource.indexOf('function drawBackground(dt) {');
@@ -1796,12 +1798,12 @@ test('starfield base colors are cached at creation while frame alpha preserves i
   const backdropBody = gameSource.slice(backdropStart, backgroundStart);
   assert.match(backdropBody, /const z = 0\\.25 \\+ Math\\.random\\(\\) \\* 0\\.95;/);
   assert.match(backdropBody, /const hue = palette\\.starHue \\+ \\(i % 7 === 0 \\? 24 : \\(i % 9 === 0 \\? -24 : 0\\)\\);/);
-  assert.match(backdropBody, /fillColor: \`hsla\\(\\$\\{hue\\},85%,\\$\\{70 \\+ z \\* 18\\}%,1\\)\`/);
+  assert.ok(backdropBody.includes('fillColor: `hsla(${hue},85%,${70 + z * 18}%,1)`'));
 
   const backgroundBody = gameSource.slice(backgroundStart, backgroundEnd);
-  assert.match(backgroundBody, /const baseAlpha = ctx\\.globalAlpha;/);
-  assert.match(backgroundBody, /ctx\\.fillStyle = star\\.fillColor;/);
-  assert.match(backgroundBody, /ctx\\.globalAlpha = baseAlpha \\* twinkle \\* \\(0\\.35 \\+ star\\.z \\* 0\\.5\\);/);
-  assert.match(backgroundBody, /ctx\\.globalAlpha = baseAlpha;/);
+  assert.ok(backgroundBody.includes('const baseAlpha = ctx.globalAlpha;'));
+  assert.ok(backgroundBody.includes('ctx.fillStyle = star.fillColor;'));
+  assert.ok(backgroundBody.includes('ctx.globalAlpha = baseAlpha * twinkle * (0.35 + star.z * 0.5);'));
+  assert.ok(backgroundBody.includes('ctx.globalAlpha = baseAlpha;'));
   assert.doesNotMatch(backgroundBody, /hsla\\(\\$\\{star\\.hue\\}/);
 });
