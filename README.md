@@ -1,6 +1,13 @@
-## NOVA//RELIC — STARBREAK 2.0.15: STARFIELD COLOR CACHE
+## NOVA//RELIC — STARBREAK 2.0.16: ENEMY RENDER STYLE CACHE
 
-**The starfield now reuses each star's static base color instead of rebuilding an HSLA color string every frame.** Only the existing twinkle opacity changes during rendering.
+**Enemies now reuse the same rank-aware body and glow colors throughout their lifetime instead of rebuilding the color lookup and RGBA glow string every rendered frame.**
+
+## 2.0.16 — Cached enemy render styles
+
+- Prepare each enemy's existing body color and 0.24-alpha glow color once when it spawns, including splitter fragments.
+- Reuse the cached values in the enemy renderer; normal, elite and hero colors remain unchanged.
+- No enemy stats, movement, attacks, damage, collision, entity caps, campaign pacing, rewards or progression values changed.
+- Browser playthrough and FPS/thermal benchmarking were not performed; this removes repeated render-time work but does not establish a measured frame-rate gain.
 
 ## 2.0.15 — Cached starfield colors
 

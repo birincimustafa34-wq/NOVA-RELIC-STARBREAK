@@ -126,9 +126,9 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 2.0.15', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.15/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.15/);
+test('runtime title and stage HUD describe Ascension Update 2.0.16', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.16/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.16/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -407,11 +407,11 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=starfield-color-cache-20261214',
-    'game.js?v=starfield-color-cache-20261214'
+    'game-rules.js?v=enemy-render-style-cache-20261214',
+    'game.js?v=enemy-render-style-cache-20261214'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
-  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.15/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.16/);
 });
 
 
@@ -741,8 +741,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.15/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.15/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.0.16/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.0.16/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1160,8 +1160,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 6 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=starfield-color-cache-20261214'));
-  assert.ok(indexSource.includes('game.js?v=starfield-color-cache-20261214'));
+  assert.ok(indexSource.includes('game-rules.js?v=enemy-render-style-cache-20261214'));
+  assert.ok(indexSource.includes('game.js?v=enemy-render-style-cache-20261214'));
 });
 
 
@@ -1487,8 +1487,8 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /function drawMissionBeacon\(/);
   assert.match(gameSource, /MISSION OBJECTIVE/);
   assert.match(indexSource, /id="missionHud"/);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.0\.15/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.15/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.0\.16/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.16/);
 });
 
 
@@ -1656,7 +1656,7 @@ test('Stage 9 stores progression locally and exposes the archive and build repor
   assert.match(gameSource, /function showPilotArchive\(/);
   assert.match(gameSource, /id="pilotArchiveButton"/);
   assert.match(gameSource, /BUILD PROFILE/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.15/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.16/);
 });
 
 
@@ -1702,9 +1702,9 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /starfield-color-cache-20261214/);
+  assert.match(indexSource, /enemy-render-style-cache-20261214/);
   assert.match(indexSource, /archivePanel/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.15/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.0\.16/);
 });
 
 test('mouse and pen hold-fire clears when the browser cancels the pointer', () => {
@@ -1790,6 +1790,32 @@ test('pickup render colors are prepared once and reused during drawing', () => {
 
 
 
+
+test('enemy render styles are cached at spawn and reused during drawing', () => {
+  assert.match(gameSource, /function createEnemyRenderStyle\(type, elite = false, hero = false\) \{[\s\S]*?const color = hero \? '#d7a1ff' : \(elite \? '#ffb06b' : enemyColor\(type\)\);[\s\S]*?return \{ color, glowColor: hexToRgba\(color, 0\.24\) \};/);
+
+  const spawnStart = gameSource.indexOf('function spawnEnemy() {');
+  const spawnEnd = gameSource.indexOf('\n  function spawnHerald()', spawnStart);
+  assert.ok(spawnStart >= 0 && spawnEnd > spawnStart, 'spawnEnemy should remain a top-level helper');
+  const spawnBody = gameSource.slice(spawnStart, spawnEnd);
+  assert.ok(spawnBody.includes('const renderStyle = createEnemyRenderStyle(type, stats.elite, stats.hero);'));
+  assert.ok(spawnBody.includes('renderColor: renderStyle.color, glowColor: renderStyle.glowColor,'));
+
+  const killStart = gameSource.indexOf('function killEnemy(enemy) {');
+  const killEnd = gameSource.indexOf('\n  function damageBoss(', killStart);
+  assert.ok(killStart >= 0 && killEnd > killStart, 'killEnemy should remain a top-level helper');
+  const killBody = gameSource.slice(killStart, killEnd);
+  assert.ok(killBody.includes("const renderStyle = createEnemyRenderStyle('mini');"));
+  assert.ok(killBody.includes('renderColor: renderStyle.color, glowColor: renderStyle.glowColor, elite: false, hero: false'));
+
+  const drawStart = gameSource.indexOf('function drawEnemy(enemy) {');
+  const drawEnd = gameSource.indexOf('\n  function drawBoss()', drawStart);
+  assert.ok(drawStart >= 0 && drawEnd > drawStart, 'drawEnemy should remain a top-level renderer');
+  const drawBody = gameSource.slice(drawStart, drawEnd);
+  assert.ok(drawBody.includes('const color = enemy.renderColor;'));
+  assert.ok(drawBody.includes('enemy.glowColor'));
+  assert.doesNotMatch(drawBody, /enemyColor\(|hexToRgba\(/);
+});
 
 test('starfield base colors are cached at creation while frame alpha preserves inherited opacity', () => {
   const backdropStart = gameSource.indexOf('function makeBackdrop() {');
