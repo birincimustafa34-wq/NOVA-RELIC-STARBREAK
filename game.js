@@ -506,6 +506,12 @@
       const entries = planet.enemies.map(enemy => {
         const discovered = hostileCodexState.discovered.includes(enemy.id);
         const defeated = hostileCodexState.defeated.includes(enemy.id);
+        const tacticalIntel = discovered ? `
+          <div class="codexEntryIntel">
+            <span class="codexEntryElement" data-element="${enemy.element}">${enemy.element}</span>
+            <span class="codexEntryThreat" data-threat="${enemy.threat}">DANGER 0${enemy.threat}</span>
+          </div>
+          <div class="codexEntryCounter"><b>COUNTERPLAY</b> ${enemy.counterplay}</div>` : '';
         return `
           <article class="codexEntry ${discovered ? 'isDiscovered' : 'isUnknown'}" data-hostile-codex="${enemy.id}">
             <div class="codexEntryMark">${discovered ? '✦' : '?'}</div>
@@ -513,6 +519,7 @@
               <div class="codexEntryName">${discovered ? enemy.name : 'UNKNOWN HOSTILE'}</div>
               <div class="codexEntryRole">${discovered ? enemy.role : 'UNIDENTIFIED SIGNAL'}</div>
               <p>${discovered ? enemy.description : 'Encounter this hostile in the arena to identify its signature.'}</p>
+              ${tacticalIntel}
             </div>
             <span class="codexEntryState">${defeated ? 'DEFEATED' : (discovered ? 'DISCOVERED' : 'LOCKED')}</span>
           </article>`;
@@ -602,7 +609,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.1.0</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.2.0</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>

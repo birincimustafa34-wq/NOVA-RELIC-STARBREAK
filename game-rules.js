@@ -315,6 +315,39 @@
     mini: { name: 'Splitter Fragment', role: 'Swarm fragment', description: 'A small, fast fragment released when a Rift Splitter is destroyed.' }
   };
 
+  const HOSTILE_TACTICS = Object.freeze({
+    skitter: { element: 'KINETIC', threat: 1, counterplay: 'Keep moving laterally and use a short burst when it commits to a straight approach.' },
+    hunter: { element: 'KINETIC', threat: 1, counterplay: 'Preserve distance; turn sharply around its approach rather than retreating in a straight line.' },
+    artillery: { element: 'KINETIC', threat: 2, counterplay: 'Strafe while its shot is travelling, then close the gap during its firing recovery.' },
+    sentinel: { element: 'KINETIC', threat: 2, counterplay: 'Avoid its frontal pressure and circle around it before committing heavy damage.' },
+    splitter: { element: 'RIFT', threat: 2, counterplay: 'Make room before the final hit, then clear the fragments instead of letting them surround you.' },
+    lancer: { element: 'KINETIC', threat: 2, counterplay: 'Leave the marked charge lane before impact; attack during its recovery.' },
+    siphon: { element: 'RIFT', threat: 2, counterplay: 'Dash out of the locked tether and punish the exposed recovery window.' },
+    sniper: { element: 'KINETIC', threat: 2, counterplay: 'Keep changing direction during its aim tell; do not stand still to trade shots.' },
+    relay: { element: 'RIFT', threat: 3, counterplay: 'Break its visible shield link or destroy the Relay before the transfer completes.' },
+    flanker: { element: 'KINETIC', threat: 2, counterplay: 'Avoid corners and pivot toward it when it changes approach angle.' },
+    ricochet: { element: 'KINETIC', threat: 2, counterplay: 'Track its bounce direction and move across its path rather than following behind it.' },
+    cindermaw: { element: 'THERMAL', threat: 2, counterplay: 'Create space before the finishing hit and leave the blast radius when it falls.' },
+    embercoil: { element: 'THERMAL', threat: 2, counterplay: 'Watch the returning fire line and move through the gaps between its ricochets.' },
+    magmaMortar: { element: 'THERMAL', threat: 3, counterplay: 'Exit the marked impact circle early, then attack while the mortar resets.' },
+    fissureSower: { element: 'THERMAL', threat: 2, counterplay: 'Move away from the marked ground before the fissure opens; do not cross the hot trail.' },
+    thornback: { element: 'BIO', threat: 2, counterplay: 'Move outside the charged seed ring and close in after the volley passes.' },
+    sporeWeaver: { element: 'BIO', threat: 2, counterplay: 'Sidestep the narrow seed fan and keep moving to avoid the rooting shots.' },
+    aegisWarden: { element: 'CRYO', threat: 3, counterplay: 'Keep pressure on its shield between pulses and avoid staying inside its cryogenic range.' },
+    phaseWraith: { element: 'RIFT', threat: 2, counterplay: 'Save a burst for its visible recovery after phasing and keep moving against the seeker.' },
+    shardcaster: { element: 'CRYO', threat: 2, counterplay: 'Sidestep the three-icicle fan instead of retreating along its centre line.' },
+    riftConductor: { element: 'RIFT', threat: 2, counterplay: 'Read the eight-ray lattice and move through the wide gaps before the pulse fires.' },
+    nullAnchor: { element: 'GRAVITY', threat: 3, counterplay: 'Leave the outer warning ring before activation and never remain inside the central core.' },
+    ashwing: { element: 'THERMAL', threat: 2, counterplay: 'Clear its marked dive line, then avoid the short burning trail it leaves behind.' },
+    basaltBulwark: { element: 'THERMAL', threat: 3, counterplay: 'Do not waste shots on its guarded front; circle behind it or wait for the guard to drop.' },
+    cryoSapper: { element: 'CRYO', threat: 2, counterplay: 'Leave the mine warning circle and avoid the armed frost field until it expires.' },
+    auroraLancer: { element: 'CRYO', threat: 2, counterplay: 'Evade its marked dash line, then move away from the shard fan at the end of the charge.' },
+    rootweaver: { element: 'BIO', threat: 3, counterplay: 'Respect the projected root wall; cross only after the living line fades.' },
+    bloomBroodmother: { element: 'BIO', threat: 3, counterplay: 'Prioritize the Broodmother before its minions fill the arena; clear any Sporelings that escape.' },
+    sporeling: { element: 'BIO', threat: 1, counterplay: 'Remove it quickly while it is still fragile and before several can converge.' },
+    mini: { element: 'RIFT', threat: 1, counterplay: 'Sweep through the fragments after the Splitter breaks and avoid letting them cluster.' }
+  });
+
   const PLANET_NAMES = {
     'nova-prime': 'NOVA PRIME',
     pyraxis: 'PYRAXIS',
@@ -331,6 +364,7 @@
         name: HOSTILE_CATALOG[type].name,
         role: HOSTILE_CATALOG[type].role,
         description: HOSTILE_CATALOG[type].description,
+        ...HOSTILE_TACTICS[type],
         unlockStage
       })).concat(
         roster.some(([type]) => type === 'splitter')
@@ -339,6 +373,7 @@
               name: HOSTILE_CATALOG.mini.name,
               role: HOSTILE_CATALOG.mini.role,
               description: HOSTILE_CATALOG.mini.description,
+              ...HOSTILE_TACTICS.mini,
               unlockStage: roster.find(([type]) => type === 'splitter')[1]
             }]
           : []

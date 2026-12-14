@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0 — Hostile Field Manual
+
+- Added six tactical affinities and danger tiers for every Codex entry.
+- Added practical counterplay guidance for all hostile species, including the planetary expansion enemies and Splitter fragments.
+- The Codex reveals these tactical details only after discovery; defeated/discovered persistence remains unchanged.
+- Added responsive element tags and counterplay notes plus full-roster regression coverage.
+- No combat balance, spawn tables or campaign pacing changed.
+
 ## 2.1.0 — Planetary Entity Expansion
 
 - Added nine Codex entries across the four planetary ecosystems: Rift Conductor and Null Anchor (Nova Prime); Ashwing and Basalt Bulwark (Pyraxis); Cryo Sapper and Aurora Lancer (Glaciera); Rootweaver, Bloom Broodmother and its summoned Sporeling (Verdant-9).

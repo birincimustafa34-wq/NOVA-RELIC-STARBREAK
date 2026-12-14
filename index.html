@@ -105,6 +105,16 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
 .codexEntryName{color:#e5f4ff;font-size:9px;font-weight:900;letter-spacing:.08em}
 .codexEntryRole{margin-top:3px;color:#8bdcf0;font-size:7px;letter-spacing:.13em;text-transform:uppercase}
 .codexEntryCopy p{margin:5px 0 0;color:#94a9cd;font-size:8px;line-height:1.45}
+.codexEntryIntel{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:7px}
+.codexEntryElement,.codexEntryThreat{display:inline-flex;align-items:center;min-height:17px;padding:2px 6px;border:1px solid rgba(138,170,225,.22);border-radius:5px;color:#c7d8f7;font-size:7px;font-weight:900;letter-spacing:.12em}
+.codexEntryElement[data-element="THERMAL"]{color:#ffc59b;border-color:rgba(255,146,91,.35);background:rgba(255,116,68,.08)}
+.codexEntryElement[data-element="CRYO"]{color:#a9eaff;border-color:rgba(120,220,255,.35);background:rgba(99,198,255,.08)}
+.codexEntryElement[data-element="BIO"]{color:#b9f4a7;border-color:rgba(145,225,126,.35);background:rgba(117,207,101,.08)}
+.codexEntryElement[data-element="RIFT"]{color:#d2b8ff;border-color:rgba(188,146,255,.35);background:rgba(153,111,241,.08)}
+.codexEntryElement[data-element="GRAVITY"]{color:#dcc8ff;border-color:rgba(165,128,245,.4);background:rgba(127,91,201,.1)}
+.codexEntryThreat[data-threat="3"]{color:#ffbc9e;border-color:rgba(255,133,99,.42)}
+.codexEntryCounter{margin-top:6px;padding:6px 7px;border-left:2px solid rgba(118,245,255,.35);background:rgba(80,139,175,.06);color:#aebfdb;font-size:7px;line-height:1.5}
+.codexEntryCounter b{display:block;margin-bottom:2px;color:#8fe7f7;font-size:6px;letter-spacing:.15em}
 .codexEntryState{color:#83a1c9;font-size:6px;font-weight:900;letter-spacing:.1em;white-space:nowrap}
 .codexEntry.isUnknown{opacity:.68}
 .codexEntry.isUnknown .codexEntryMark{background:rgba(120,140,180,.12);color:#8294b8}
@@ -169,7 +179,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Pilot the last salvage frame through a collapsing starway, harvest relic energy, and silence the thing waiting at the rift's heart.</p>
-      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">25 RIFT STAGES</span><span class="tag">OFFLINE READY</span><span class="tag">ASCENSION UPDATE 2.1.0</span></div>
+      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">25 RIFT STAGES</span><span class="tag">OFFLINE READY</span><span class="tag">ASCENSION UPDATE 2.2.0</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse or pen · hold primary input</span></div>
@@ -180,7 +190,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
     </section>
   </div>
 </div>
-<script src="game-rules.js?v=planetary-entity-expansion-20261215"></script>
-<script src="game.js?v=planetary-entity-expansion-20261215"></script>
+<script src="game-rules.js?v=hostile-field-manual-20261215"></script>
+<script src="game.js?v=hostile-field-manual-20261215"></script>
 </body>
 </html>

@@ -1,6 +1,15 @@
-## NOVA//RELIC — STARBREAK 2.1.0: PLANETARY HOSTILE EXPANSION
+## NOVA//RELIC — STARBREAK 2.2.0: HOSTILE FIELD MANUAL
 
-**Each world now has a deeper, mechanically distinct hostile ecosystem.** Eight new combat archetypes and a summoned Verdant-9 minion expand the planet campaigns without treating each world as a higher-stat copy of the previous one.
+**Every discovered hostile now has a readable elemental signature, danger rating and practical counterplay guide.** The four planetary ecosystems keep their distinct mechanics and visual identities.
+
+## 2.2.0 — Hostile Field Manual
+
+- Added six tactical affinities: Kinetic, Rift, Thermal, Cryo, Bio and Gravity.
+- Added bounded danger tiers and specific counterplay advice for every Codex entry, including the new 2.1.0 entities and Splitter fragments.
+- Tactical details remain hidden until the hostile is discovered; existing discovery and defeated records are unchanged.
+- Expanded the Codex layout with compact elemental tags and responsive counterplay notes.
+- No combat stats, attack timings, spawn tables, player damage, or campaign pacing changed.
+- Added full roster metadata validation to the regression suite.
 
 ## 2.1.0 — Planetary entity expansion
 

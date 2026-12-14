@@ -127,8 +127,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 2.1.0', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.1.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.1.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.2.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.2.0/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -407,8 +407,8 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=planetary-entity-expansion-20261215',
-    'game.js?v=planetary-entity-expansion-20261215'
+    'game-rules.js?v=hostile-field-manual-20261215',
+    'game.js?v=hostile-field-manual-20261215'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
   assert.match(indexSource, /ASCENSION UPDATE 2\.1\.0/);
@@ -741,8 +741,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.1.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.1.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.2.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.2.0/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1054,8 +1054,36 @@ test('shared hostile species keep the same identity across planet catalogues', (
   const verdantSkitter = catalog.find(planet => planet.id === 'verdant-9').enemies.find(enemy => enemy.id === 'skitter');
   assert.equal(novaSkitter.name, verdantSkitter.name);
   assert.equal(novaSkitter.description, verdantSkitter.description);
+  assert.equal(novaSkitter.element, verdantSkitter.element);
+  assert.equal(novaSkitter.counterplay, verdantSkitter.counterplay);
 });
 
+
+test('Hostile Codex exposes elemental affinity, bounded danger tiers and counterplay after discovery', () => {
+  const catalog = Rules.planetEnemyCatalog();
+  const entries = catalog.flatMap(planet => planet.enemies);
+  const allowedElements = new Set(['KINETIC', 'RIFT', 'THERMAL', 'CRYO', 'BIO', 'GRAVITY']);
+  for (const enemy of entries) {
+    assert.ok(allowedElements.has(enemy.element), enemy.id + ' element');
+    assert.ok(Number.isInteger(enemy.threat) && enemy.threat >= 1 && enemy.threat <= 3, enemy.id + ' threat');
+    assert.ok(typeof enemy.counterplay === 'string' && enemy.counterplay.length >= 24, enemy.id + ' counterplay');
+  }
+  const byId = Object.fromEntries(entries.map(enemy => [enemy.id, enemy]));
+  assert.equal(byId.riftConductor.element, 'RIFT');
+  assert.equal(byId.nullAnchor.element, 'GRAVITY');
+  assert.equal(byId.ashwing.element, 'THERMAL');
+  assert.equal(byId.basaltBulwark.element, 'THERMAL');
+  assert.equal(byId.cryoSapper.element, 'CRYO');
+  assert.equal(byId.auroraLancer.element, 'CRYO');
+  assert.equal(byId.rootweaver.element, 'BIO');
+  assert.equal(byId.bloomBroodmother.element, 'BIO');
+  assert.equal(byId.sporeling.element, 'BIO');
+  assert.match(gameSource, /const tacticalIntel = discovered \?/);
+  assert.match(gameSource, /codexEntryElement/);
+  assert.match(gameSource, /codexEntryThreat/);
+  assert.match(gameSource, /codexEntryCounter/);
+  assert.match(gameSource, /enemy\.counterplay/);
+});
 
 test('hostile Codex persistence is versioned and safely falls back when storage is unavailable', () => {
   assert.match(gameSource, /function loadHostileCodex\(\)/);
@@ -1170,8 +1198,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 6 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=planetary-entity-expansion-20261215'));
-  assert.ok(indexSource.includes('game.js?v=planetary-entity-expansion-20261215'));
+  assert.ok(indexSource.includes('game-rules.js?v=hostile-field-manual-20261215'));
+  assert.ok(indexSource.includes('game.js?v=hostile-field-manual-20261215'));
 });
 
 
@@ -1765,7 +1793,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /planetary-entity-expansion-20261215/);
+  assert.match(indexSource, /hostile-field-manual-20261215/);
   assert.match(indexSource, /archivePanel/);
   assert.match(indexSource, /ASCENSION UPDATE 2\.1\.0/);
 });
