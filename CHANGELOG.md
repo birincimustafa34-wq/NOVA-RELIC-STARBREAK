@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.16 — Cached Enemy Render Styles
+
+- Prepared each enemy's existing rank-aware body color and glow RGBA string once when it is spawned, including splitter fragments.
+- Reused those cached values in the per-frame enemy renderer instead of rebuilding the enemy color lookup and converting the glow color each frame.
+- Preserved normal, elite and hero colors, glow alpha, aura behavior and all gameplay rules.
+- No enemy stats, movement, attacks, damage, collision, entity caps, campaign pacing, rewards or progression changed.
+- Browser playthrough and FPS/thermal benchmarking were not performed.
+
 ## 2.0.15 — Cached Starfield Colors
 
 - Prepared static star hue/lightness strings once when the backdrop is created instead of formatting an HSLA string for every star on every rendered frame.

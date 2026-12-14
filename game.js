@@ -602,7 +602,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.15</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.16</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -1105,6 +1105,7 @@
     const rank = Rules.enemyRankForSpawn(wave, game.spawnedThisWave, activeRoster.elite, activeRoster.hero);
     const stats = Rules.enemyStats(type, wave, rank, getPlanetConfig().difficulty);
     const ricochetAngle = angleTo({ x, y }, game.player) + rand(-0.7, 0.7);
+    const renderStyle = createEnemyRenderStyle(type, stats.elite, stats.hero);
     game.enemies.push({
       id: Math.random().toString(36).slice(2), type, x, y,
       vx: type === 'ricochet' || type === 'embercoil' ? Math.cos(ricochetAngle) * stats.speed * 1.35 : 0,
@@ -1112,6 +1113,7 @@
       hp: stats.hp, maxHp: stats.hp, speed: stats.speed,
       radius: stats.radius, damage: stats.damage, score: stats.score, xp: stats.xp,
       rank, elite: stats.elite, hero: stats.hero,
+      renderColor: renderStyle.color, glowColor: renderStyle.glowColor,
       heroShield: stats.heroShieldMax, heroShieldMax: stats.heroShieldMax, heroShieldDelay: 0, heroShieldRegen: 8,
       shieldHp: stats.shieldHp || 0, shieldMax: stats.shieldHp || 0, shieldRegen: stats.shieldRegen || 0, shieldRegenDelay: 0,
       phase: Math.random() * 7, attackTimer: rand(0.7, 1.6), tell: 0,
@@ -1394,7 +1396,8 @@
       for (let i = 0; i < 2 && game.enemies.length < MAX_ENEMIES; i++) {
         const a = Math.PI * i + rand(-0.35, 0.35);
         const stats = Rules.enemyStats('mini', game.wave, false, getPlanetConfig().difficulty);
-        game.enemies.push({ id: Math.random().toString(36).slice(2), type: 'mini', x: enemy.x + Math.cos(a) * 12, y: enemy.y + Math.sin(a) * 12, vx: 0, vy: 0, hp: stats.hp, maxHp: stats.hp, speed: stats.speed, radius: stats.radius, damage: stats.damage, score: stats.score, xp: stats.xp, elite: false, hero: false, rank: 'normal', heroShield: 0, heroShieldMax: 0, heroShieldDelay: 0, heroShieldRegen: 0, phase: Math.random() * 7, attackTimer: 1, tell: 0, flash: 0, slow: 0, contactTimer: 0, dead: false, spin: Math.random() * 6 });
+        const renderStyle = createEnemyRenderStyle('mini');
+        game.enemies.push({ id: Math.random().toString(36).slice(2), type: 'mini', x: enemy.x + Math.cos(a) * 12, y: enemy.y + Math.sin(a) * 12, vx: 0, vy: 0, hp: stats.hp, maxHp: stats.hp, speed: stats.speed, radius: stats.radius, damage: stats.damage, score: stats.score, xp: stats.xp, renderColor: renderStyle.color, glowColor: renderStyle.glowColor, elite: false, hero: false, rank: 'normal', heroShield: 0, heroShieldMax: 0, heroShieldDelay: 0, heroShieldRegen: 0, phase: Math.random() * 7, attackTimer: 1, tell: 0, flash: 0, slow: 0, contactTimer: 0, dead: false, spin: Math.random() * 6 });
       }
     }
   }
@@ -3475,6 +3478,11 @@
     })[type] || '#a9c2ff';
   }
 
+  function createEnemyRenderStyle(type, elite = false, hero = false) {
+    const color = hero ? '#d7a1ff' : (elite ? '#ffb06b' : enemyColor(type));
+    return { color, glowColor: hexToRgba(color, 0.24) };
+  }
+
   function drawBackground(dt) {
     if (backgroundLayer) ctx.drawImage(backgroundLayer, 0, 0, W, H);
     else { ctx.fillStyle = '#070b1b'; ctx.fillRect(0, 0, W, H); }
@@ -3647,11 +3655,11 @@
         enemy.y + enemy.radius >= 0 && enemy.y - enemy.radius <= H) {
       markHostileDiscovered(enemy.type);
     }
-    const color = enemy.hero ? '#d7a1ff' : (enemy.elite ? '#ffb06b' : enemyColor(enemy.type));
+    const color = enemy.renderColor;
     ctx.save();
     ctx.translate(enemy.x, enemy.y);
     ctx.rotate(enemy.spin);
-    glowCircle(0, 0, enemy.radius * (enemy.elite ? 2.5 : 2), hexToRgba(color, 0.24), 0.18);
+    glowCircle(0, 0, enemy.radius * (enemy.elite ? 2.5 : 2), enemy.glowColor, 0.18);
     if (enemy.type === 'thornback') {
       ctx.fillStyle = '#427b3c'; ctx.strokeStyle = '#d4f5a5'; ctx.lineWidth = 1.8;
       ctx.beginPath();
