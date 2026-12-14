@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.0 — Planetary Entity Expansion
+
+- Added nine Codex entries across the four planetary ecosystems: Rift Conductor and Null Anchor (Nova Prime); Ashwing and Basalt Bulwark (Pyraxis); Cryo Sapper and Aurora Lancer (Glaciera); Rootweaver, Bloom Broodmother and its summoned Sporeling (Verdant-9).
+- Added eight distinct combat behaviours: radial lane volleys, gravity wells, dive trails, directional guarding, proximity mines, dash-and-shard attacks, root walls and bounded brood summons.
+- Added unique body silhouettes, elemental palettes and attack-warning telegraphs with stage-based unlocks and active spawn caps.
+- Added bounded cryo-mine projectiles, root-line hazards and brood minion counts.
+- Added regression coverage for unlock stages, profile bounds, Codex metadata and runtime telegraphs.
+- Browser playthrough, physical-device testing and FPS/thermal benchmarking were not performed.
+
 ## 2.0.16 — Cached Enemy Render Styles
 
 - Prepared each enemy's existing rank-aware body color and glow RGBA string once when it is spawned, including splitter fragments.

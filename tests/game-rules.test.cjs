@@ -126,9 +126,9 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 2.0.16', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.16/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.16/);
+test('runtime title and stage HUD describe Ascension Update 2.1.0', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 2.1.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.1.0/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -407,8 +407,8 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=enemy-render-style-cache-20261214',
-    'game.js?v=enemy-render-style-cache-20261214'
+    'game-rules.js?v=planetary-entity-expansion-20261215',
+    'game.js?v=planetary-entity-expansion-20261215'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
   assert.match(indexSource, /ASCENSION UPDATE 2\.0\.16/);
@@ -741,8 +741,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.0.16/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.0.16/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.1.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.1.0/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -961,14 +961,20 @@ test('Pyraxis and Glaciera have exclusive enemy species with staged unlocks', ()
   const glaciera = Rules.planetEnemyTypes('glaciera', 15);
   const verdant = Rules.planetEnemyTypes('verdant-9', 20);
   assert.deepEqual(pyraxisEarly, ['cindermaw']);
-  assert.deepEqual(pyraxis, ['cindermaw', 'magmaMortar', 'embercoil', 'fissureSower']);
+  assert.deepEqual(pyraxis, ['cindermaw', 'magmaMortar', 'embercoil', 'fissureSower', 'ashwing', 'basaltBulwark']);
   assert.deepEqual(glacieraEarly, ['aegisWarden']);
-  assert.deepEqual(glaciera, ['aegisWarden', 'phaseWraith', 'shardcaster']);
+  assert.deepEqual(glaciera, ['aegisWarden', 'phaseWraith', 'shardcaster', 'cryoSapper', 'auroraLancer']);
+  assert.ok(nova.includes('riftConductor') && nova.includes('nullAnchor'));
+  assert.ok(verdant.includes('rootweaver') && verdant.includes('bloomBroodmother') && verdant.includes('sporeling'));
   assert.ok(nova.includes('flanker') && nova.includes('ricochet'));
   assert.ok(verdant.includes('flanker') && verdant.includes('splitter'));
   assert.ok(!pyraxis.some(type => nova.includes(type)));
   assert.ok(!glaciera.some(type => nova.includes(type)));
   assert.notDeepEqual(pyraxis, glaciera);
+  assert.equal(Rules.planetEnemyTypes('nova-prime', 11).includes('riftConductor'), false);
+  assert.equal(Rules.planetEnemyTypes('nova-prime', 12).includes('riftConductor'), true);
+  assert.equal(Rules.planetEnemyTypes('nova-prime', 18).includes('nullAnchor'), false);
+  assert.equal(Rules.planetEnemyTypes('nova-prime', 19).includes('nullAnchor'), true);
 });
 
 test('planet-exclusive enemies expose the expected tactical mechanics', () => {
@@ -986,6 +992,10 @@ test('planet-exclusive enemies expose the expected tactical mechanics', () => {
   assert.match(gameSource, /frostPulseTell/);
   assert.match(gameSource, /enemy\.phaseInvuln > 0/);
   assert.match(gameSource, /enemy\.shieldRegenDelay/);
+  for (const type of ['riftConductor', 'nullAnchor', 'ashwing', 'basaltBulwark', 'cryoSapper', 'auroraLancer', 'rootweaver', 'bloomBroodmother', 'sporeling']) {
+    const stats = Rules.enemyStats(type, 15, 'normal', 1.2);
+    assert.ok(stats.hp > 0 && stats.speed > 0 && stats.damage > 0 && stats.radius > 0, type);
+  }
 });
 
 test('shorter planets always culminate in a major boss, while intermediate boss cadence remains', () => {
@@ -1160,8 +1170,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 6 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=enemy-render-style-cache-20261214'));
-  assert.ok(indexSource.includes('game.js?v=enemy-render-style-cache-20261214'));
+  assert.ok(indexSource.includes('game-rules.js?v=planetary-entity-expansion-20261215'));
+  assert.ok(indexSource.includes('game.js?v=planetary-entity-expansion-20261215'));
 });
 
 
@@ -1172,7 +1182,11 @@ test('Pyraxis enemy unlocks introduce siege and area-denial roles without changi
   assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 4), ['cindermaw', 'magmaMortar', 'embercoil']);
   assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 6), ['cindermaw', 'magmaMortar', 'embercoil']);
   assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 7), ['cindermaw', 'magmaMortar', 'embercoil', 'fissureSower']);
-  assert.equal(Rules.planetEnemyTypes('pyraxis', 18).length, 4);
+  assert.equal(Rules.planetEnemyTypes('pyraxis', 8).includes('ashwing'), false);
+  assert.equal(Rules.planetEnemyTypes('pyraxis', 9).includes('ashwing'), true);
+  assert.equal(Rules.planetEnemyTypes('pyraxis', 12).includes('basaltBulwark'), false);
+  assert.equal(Rules.planetEnemyTypes('pyraxis', 13).includes('basaltBulwark'), true);
+  assert.equal(Rules.planetEnemyTypes('pyraxis', 18).length, 6);
 });
 
 test('Magma Mortar and Fissure Sower expose bounded combat profiles and Codex entries', () => {
@@ -1216,7 +1230,7 @@ test('Verdant-9 unlocks the Thornback and Spore Weaver without changing its open
   assert.deepEqual(Rules.planetEnemyTypes('verdant-9', 3), ['skitter', 'hunter', 'splitter', 'thornback']);
   assert.equal(Rules.planetEnemyTypes('verdant-9', 6).includes('sporeWeaver'), false);
   assert.equal(Rules.planetEnemyTypes('verdant-9', 7).includes('sporeWeaver'), true);
-  assert.equal(Rules.planetEnemyTypes('verdant-9', 20).length, 10);
+  assert.equal(Rules.planetEnemyTypes('verdant-9', 20).length, 13);
 });
 
 test('Verdant-9 enemies have distinct bounded combat profiles and Codex metadata', () => {
@@ -1237,6 +1251,9 @@ test('Verdant-9 enemies have distinct bounded combat profiles and Codex metadata
   assert.equal(catalog.find(enemy => enemy.id === 'sporeWeaver').role, 'Rooting skirmisher');
   assert.equal(catalog.find(enemy => enemy.id === 'thornback').unlockStage, 3);
   assert.equal(catalog.find(enemy => enemy.id === 'sporeWeaver').unlockStage, 7);
+  assert.equal(catalog.find(enemy => enemy.id === 'rootweaver').unlockStage, 9);
+  assert.equal(catalog.find(enemy => enemy.id === 'bloomBroodmother').unlockStage, 13);
+  assert.equal(catalog.find(enemy => enemy.id === 'sporeling').unlockStage, 13);
 });
 
 test('Verdant-9 runtime caps specialist spawns and gives root effects readable counterplay', () => {
@@ -1251,6 +1268,11 @@ test('Verdant-9 runtime caps specialist spawns and gives root effects readable c
   assert.match(gameSource, /SPORE FAN \/\/ EVADE/);
   assert.match(gameSource, /shape: 'thorn'/);
   assert.match(gameSource, /shape: 'spore'/);
+  assert.match(gameSource, /activeRootweavers >= 2/);
+  assert.match(gameSource, /activeBroodmothers >= 1/);
+  assert.match(gameSource, /function spawnSporeling\(/);
+  assert.match(gameSource, /BROOD RELEASE/);
+  assert.match(gameSource, /ROOT WALL \/\/ CROSS AFTER IT FADES/);
 });
 
 // Nova Prime tactical roster expansion — Stage 5.
@@ -1259,6 +1281,10 @@ test('Rift Relay unlocks on Nova Prime stage nine and remains exclusive to that 
   assert.equal(Rules.planetEnemyTypes('nova-prime', 9).includes('relay'), true);
   assert.equal(Rules.planetEnemyTypes('pyraxis', 18).includes('relay'), false);
   assert.equal(Rules.planetEnemyTypes('glaciera', 15).includes('relay'), false);
+  assert.equal(Rules.planetEnemyTypes('glaciera', 7).includes('cryoSapper'), false);
+  assert.equal(Rules.planetEnemyTypes('glaciera', 8).includes('cryoSapper'), true);
+  assert.equal(Rules.planetEnemyTypes('glaciera', 10).includes('auroraLancer'), false);
+  assert.equal(Rules.planetEnemyTypes('glaciera', 11).includes('auroraLancer'), true);
   assert.equal(Rules.planetEnemyTypes('verdant-9', 20).includes('relay'), false);
 
   const entry = Rules.planetEnemyCatalog().find(planet => planet.id === 'nova-prime')
@@ -1310,6 +1336,43 @@ test('Rift Relay runtime caps its presence and gives the ally a readable tempora
   assert.match(gameSource, /enemy\.relayShieldTimer = Math\.max/);
   assert.match(gameSource, /RELAY LINK \/\/ BREAK LINK/);
   assert.match(gameSource, /RELAY SHIELD BROKEN/);
+});
+
+// Planetary entity expansion.
+test('planetary entity expansion adds distinct capped profiles and readable counterplay', () => {
+  const conductor = Rules.riftConductorProfile(20);
+  assert.equal(conductor.count, 8);
+  assert.equal(conductor.warning, 0.82);
+  assert.ok(conductor.damage > 0 && conductor.damage <= 9);
+  const anchor = Rules.nullAnchorProfile(25);
+  assert.equal(anchor.radius, 184);
+  assert.equal(anchor.duration, 2.15);
+  assert.ok(anchor.damage <= 10 && anchor.tickInterval >= 0.8);
+  const dive = Rules.ashwingDiveProfile(30);
+  assert.equal(dive.speed, 565);
+  assert.equal(dive.duration, 0.42);
+  assert.ok(dive.trailDamage <= 8);
+  assert.equal(Rules.basaltBulwarkProfile().damageMultiplier, 0.3);
+  const mine = Rules.cryoSapperMineProfile(30);
+  assert.equal(mine.armTime, 0.86);
+  assert.equal(mine.triggerRadius, 78);
+  assert.ok(mine.damage <= 11 && mine.chillStacks === 1);
+  const aurora = Rules.auroraLancerProfile(30);
+  assert.equal(aurora.count, 5);
+  assert.equal(aurora.dashSpeed, 505);
+  assert.ok(aurora.damage <= 8 && aurora.chillDuration > 0);
+  const root = Rules.rootweaverProfile(30);
+  assert.equal(root.duration, 2.35);
+  assert.equal(root.rootDuration, 0.92);
+  const brood = Rules.bloomBroodmotherProfile(20);
+  assert.equal(brood.count, 3);
+  assert.equal(brood.maxActive, 4);
+  for (const marker of ['RIFT LATTICE // FIND THE GAPS', 'NULL FIELD // ESCAPE', 'ASHWING DIVE', 'FRONT GUARD // FLANK IT', 'FROST MINE // KEEP CLEAR', 'AURORA CHARGE // EVADE', 'ROOT WALL // CROSS AFTER IT FADES', 'BROOD RELEASE']) {
+    assert.ok(gameSource.includes(marker), marker);
+  }
+  assert.match(gameSource, /shape: 'cryoMine'/);
+  assert.match(gameSource, /hazard\.kind === 'root'/);
+  assert.match(gameSource, /Rules\.isAngleInArc\(incomingAngle/);
 });
 
 // Planetary hazard and weather expansion — Stage 6.
@@ -1702,7 +1765,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /enemy-render-style-cache-20261214/);
+  assert.match(indexSource, /planetary-entity-expansion-20261215/);
   assert.match(indexSource, /archivePanel/);
   assert.match(indexSource, /ASCENSION UPDATE 2\.0\.16/);
 });

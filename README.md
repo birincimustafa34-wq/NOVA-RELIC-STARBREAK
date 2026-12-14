@@ -1,6 +1,17 @@
-## NOVA//RELIC — STARBREAK 2.0.16: ENEMY RENDER STYLE CACHE
+## NOVA//RELIC — STARBREAK 2.1.0: PLANETARY HOSTILE EXPANSION
 
-**Enemies now reuse the same rank-aware body and glow colors throughout their lifetime instead of rebuilding the color lookup and RGBA glow string every rendered frame.**
+**Each world now has a deeper, mechanically distinct hostile ecosystem.** Eight new combat archetypes and a summoned Verdant-9 minion expand the planet campaigns without treating each world as a higher-stat copy of the previous one.
+
+## 2.1.0 — Planetary entity expansion
+
+- **Nova Prime:** Rift Conductor creates a rotating eight-ray projectile lattice with safe gaps; Null Anchor marks a position and forms a temporary gravity well.
+- **Pyraxis:** Ashwing marks and dives along a dangerous line, leaving a short-lived burning trail; Basalt Bulwark braces behind a directional guard that rewards flanking.
+- **Glaciera:** Cryo Sapper places armed proximity frost mines; Aurora Lancer commits to a warned dash before releasing a chilling shard fan.
+- **Verdant-9:** Rootweaver lays a temporary root wall across a predicted route; Bloom Broodmother summons a bounded group of Sporelings.
+- Added distinct enemy silhouettes, color identities, readable attack telegraphs, Codex metadata, stage unlocks and per-archetype active-spawn limits.
+- Kept projectile and hazard pools bounded; Sporelings are summoned only by Bloom Broodmother and are capped at four active minions.
+- No external assets, remote runtime dependencies, accounts, telemetry, advertisements or SDKs were added.
+- Browser playthrough, physical-device testing and FPS/thermal benchmarking were not performed for this release.
 
 ## 2.0.16 — Cached enemy render styles
 

@@ -22,7 +22,16 @@
     sporeWeaver: { hp: 76, speed: 70, radius: 15, damage: 12, score: 235, xp: 44, color: 'spore' },
     aegisWarden: { hp: 126, speed: 43, radius: 22, damage: 18, score: 210, xp: 39, color: 'glacier', shieldHp: 82, shieldRegen: 22 },
     phaseWraith: { hp: 72, speed: 112, radius: 14, damage: 16, score: 205, xp: 38, color: 'phase' },
-    shardcaster: { hp: 76, speed: 68, radius: 15, damage: 14, score: 215, xp: 41, color: 'glacierShard' }
+    shardcaster: { hp: 76, speed: 68, radius: 15, damage: 14, score: 215, xp: 41, color: 'glacierShard' },
+    riftConductor: { hp: 82, speed: 62, radius: 16, damage: 12, score: 225, xp: 43, color: 'conduit' },
+    nullAnchor: { hp: 104, speed: 36, radius: 20, damage: 8, score: 245, xp: 48, color: 'null' },
+    ashwing: { hp: 74, speed: 116, radius: 14, damage: 15, score: 225, xp: 44, color: 'ashwing' },
+    basaltBulwark: { hp: 148, speed: 30, radius: 23, damage: 19, score: 245, xp: 49, color: 'basalt' },
+    cryoSapper: { hp: 88, speed: 58, radius: 16, damage: 12, score: 230, xp: 45, color: 'cryoMine' },
+    auroraLancer: { hp: 92, speed: 82, radius: 16, damage: 17, score: 250, xp: 50, color: 'aurora' },
+    rootweaver: { hp: 96, speed: 52, radius: 18, damage: 11, score: 240, xp: 47, color: 'root' },
+    bloomBroodmother: { hp: 132, speed: 36, radius: 22, damage: 10, score: 275, xp: 55, color: 'brood' },
+    sporeling: { hp: 24, speed: 136, radius: 9, damage: 7, score: 30, xp: 7, color: 'sporeling' }
   };
 
   const UPGRADES = {
@@ -267,10 +276,10 @@
   }
 
   const PLANET_ENEMY_TABLES = {
-    'nova-prime': [['skitter',1],['hunter',1],['artillery',2],['sentinel',3],['lancer',3],['splitter',4],['siphon',6],['sniper',7],['relay',9],['flanker',11],['ricochet',16]],
-    pyraxis: [['cindermaw',1],['magmaMortar',3],['embercoil',4],['fissureSower',7]],
-    glaciera: [['aegisWarden',1],['phaseWraith',3],['shardcaster',5]],
-    'verdant-9': [['skitter',1],['hunter',1],['splitter',2],['thornback',3],['flanker',4],['siphon',6],['sporeWeaver',7],['ricochet',8],['sentinel',10],['sniper',14]]
+    'nova-prime': [['skitter',1],['hunter',1],['artillery',2],['sentinel',3],['lancer',3],['splitter',4],['siphon',6],['sniper',7],['relay',9],['flanker',11],['riftConductor',12],['ricochet',16],['nullAnchor',19]],
+    pyraxis: [['cindermaw',1],['magmaMortar',3],['embercoil',4],['fissureSower',7],['ashwing',9],['basaltBulwark',13]],
+    glaciera: [['aegisWarden',1],['phaseWraith',3],['shardcaster',5],['cryoSapper',8],['auroraLancer',11]],
+    'verdant-9': [['skitter',1],['hunter',1],['splitter',2],['thornback',3],['flanker',4],['siphon',6],['sporeWeaver',7],['ricochet',8],['rootweaver',9],['sentinel',10],['bloomBroodmother',13],['sporeling',13],['sniper',14]]
   };
 
   const HOSTILE_CATALOG = {
@@ -294,6 +303,15 @@
     aegisWarden: { name: 'Aegis Warden', role: 'Shielded heavy', description: 'A glacier guardian protected by a regenerating shield and a cryogenic pulse.' },
     phaseWraith: { name: 'Phase Wraith', role: 'Evasive seeker', description: 'A phase-shifting hunter that evades incoming fire, repositions, and launches a lightly guided cryo seeker.' },
     shardcaster: { name: 'Shardcaster', role: 'Cryo skirmisher', description: 'A mobile crystal artillery unit that sidesteps before releasing a readable three-icicle fan.' },
+    riftConductor: { name: 'Rift Conductor', role: 'Radial lane artillery', description: 'A Nova Prime signal-form that orbits at range, then releases a rotating eight-ray pulse. The gaps between rays are the safe lanes.' },
+    nullAnchor: { name: 'Null Anchor', role: 'Gravity field controller', description: 'A heavy anomaly engine that marks a point near the pilot and creates a short-lived gravity well. Leave the marked field before it tightens.' },
+    ashwing: { name: 'Ashwing', role: 'Dive skirmisher', description: 'A fast Pyraxis predator that marks a flight path, dives through it, and leaves a burning trail behind.' },
+    basaltBulwark: { name: 'Basalt Bulwark', role: 'Directional guard', description: 'A plated volcanic carrier that periodically braces behind a forward shield. Flank it while its guard is raised.' },
+    cryoSapper: { name: 'Cryo Sapper', role: 'Proximity mine layer', description: 'A Glaciera trapper that leaves armed frost mines near predicted routes. The expanding warning ring gives time to move clear.' },
+    auroraLancer: { name: 'Aurora Lancer', role: 'Cryo dash attacker', description: 'A high-mobility ice hunter that commits to a marked dash and releases a chilling shard fan at the end of its charge.' },
+    rootweaver: { name: 'Rootweaver', role: 'Vine lane controller', description: 'A Verdant-9 plant-engine that grows a temporary root wall across the pilot’s route. Crossing the living line briefly roots the frame.' },
+    bloomBroodmother: { name: 'Bloom Broodmother', role: 'Brood support', description: 'A slow biological carrier that periodically releases a bounded pair of fast sporelings to pressure open space.' },
+    sporeling: { name: 'Sporeling', role: 'Brood minion', description: 'A small summoned Verdant organism. It has little armour, but accelerates toward the pilot in a pack.' },
     mini: { name: 'Splitter Fragment', role: 'Swarm fragment', description: 'A small, fast fragment released when a Rift Splitter is destroyed.' }
   };
 
@@ -563,6 +581,45 @@
   function sporeWeaverProjectileProfile(enemyDamage) {
     const resolvedDamage = Number.isFinite(enemyDamage) ? Math.max(0, enemyDamage) : 12;
     return { damage: Number(Math.min(9, resolvedDamage * 0.3).toFixed(1)), speed: 225, radius: 5, life: 3.6, warning: 0.62, rootDuration: 0.9, offsets: [-0.2, 0, 0.2] };
+  }
+
+  function riftConductorProfile(enemyDamage) {
+    const resolvedDamage = Number.isFinite(enemyDamage) ? Math.max(0, enemyDamage) : 12;
+    return { warning: 0.82, cooldown: 3.4, count: 8, speed: 188, damage: Number(Math.min(9, resolvedDamage * 0.3).toFixed(1)), radius: 4.6, life: 3.8 };
+  }
+
+  function nullAnchorProfile(stage) {
+    const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
+    return { warning: 0.96, duration: 2.15, cooldown: 5.3, radius: 184, coreRadius: 58, pull: 48, damage: Math.min(10, 6 + Math.floor((resolvedStage - 1) / 6)), tickInterval: 0.82 };
+  }
+
+  function ashwingDiveProfile(enemyDamage) {
+    const resolvedDamage = Number.isFinite(enemyDamage) ? Math.max(0, enemyDamage) : 15;
+    return { warning: 0.74, duration: 0.42, speed: 565, cooldown: 3.6, trailDamage: Number(Math.min(8, resolvedDamage * 0.32).toFixed(1)), trailLife: 0.9 };
+  }
+
+  function basaltBulwarkProfile() {
+    return { warning: 0.68, duration: 1.85, cooldown: 4.6, arcHalfWidth: 0.88, damageMultiplier: 0.3, turnRate: 1.1 };
+  }
+
+  function cryoSapperMineProfile(enemyDamage) {
+    const resolvedDamage = Number.isFinite(enemyDamage) ? Math.max(0, enemyDamage) : 12;
+    return { warning: 0.92, armTime: 0.86, life: 4.6, cooldown: 4.8, triggerRadius: 78, damage: Number(Math.min(11, resolvedDamage * 0.42).toFixed(1)), chillStacks: 1, chillDuration: 1.5 };
+  }
+
+  function auroraLancerProfile(enemyDamage) {
+    const resolvedDamage = Number.isFinite(enemyDamage) ? Math.max(0, enemyDamage) : 17;
+    return { warning: 0.78, dashDuration: 0.36, dashSpeed: 505, cooldown: 3.7, count: 5, spread: 0.58, speed: 235, damage: Number(Math.min(8, resolvedDamage * 0.3).toFixed(1)), radius: 4.5, life: 3.4, chillStacks: 1, chillDuration: 1.45 };
+  }
+
+  function rootweaverProfile(enemyDamage) {
+    const resolvedDamage = Number.isFinite(enemyDamage) ? Math.max(0, enemyDamage) : 11;
+    return { warning: 0.96, cooldown: 4.7, duration: 2.35, length: 246, radius: 11, damage: Number(Math.min(7, resolvedDamage * 0.34).toFixed(1)), rootDuration: 0.92, hitCooldown: 1.05 };
+  }
+
+  function bloomBroodmotherProfile(stage) {
+    const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
+    return { cooldown: Math.max(4.8, 5.8 - Math.floor((resolvedStage - 1) / 8) * 0.35), count: resolvedStage >= 17 ? 3 : 2, maxActive: 4, spawnRadius: 34 };
   }
 
   function enemyStats(type, wave, rank = 'normal', difficultyScale = 1) {
@@ -1006,6 +1063,14 @@
     volcanicFissureProfile,
     thornbackBurstProfile,
     sporeWeaverProjectileProfile,
+    riftConductorProfile,
+    nullAnchorProfile,
+    ashwingDiveProfile,
+    basaltBulwarkProfile,
+    cryoSapperMineProfile,
+    auroraLancerProfile,
+    rootweaverProfile,
+    bloomBroodmotherProfile,
     bossEncounterForStage,
     bossEncounterCount,
     stageMissionProfile,

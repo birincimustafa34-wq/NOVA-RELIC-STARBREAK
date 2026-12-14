@@ -602,7 +602,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.0.16</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.1.0</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -1069,7 +1069,7 @@
   function spawnEnemy() {
     if (game.enemies.length >= MAX_ENEMIES) return;
     const wave = game.wave;
-    let types = Rules.planetEnemyTypes(game.planetId, wave);
+    let types = Rules.planetEnemyTypes(game.planetId, wave).filter(type => type !== 'sporeling');
     if (!types.length) types = ['skitter', 'hunter'];
     if (wave === 1 && game.spawnedThisWave % 4 === 3) types = [types[0]];
     const activeRoster = Rules.activeEnemyRoster(game.enemies);
@@ -1082,6 +1082,14 @@
     const activeThornbacks = activeTypes.thornback || 0;
     const activeSporeWeavers = activeTypes.sporeWeaver || 0;
     const activeRelays = activeTypes.relay || 0;
+    const activeConductors = activeTypes.riftConductor || 0;
+    const activeAnchors = activeTypes.nullAnchor || 0;
+    const activeAshwings = activeTypes.ashwing || 0;
+    const activeBulwarks = activeTypes.basaltBulwark || 0;
+    const activeSappers = activeTypes.cryoSapper || 0;
+    const activeAuroraLancers = activeTypes.auroraLancer || 0;
+    const activeRootweavers = activeTypes.rootweaver || 0;
+    const activeBroodmothers = activeTypes.bloomBroodmother || 0;
     if (types.includes('embercoil') && activeEmbercoils >= 2) types = types.filter(type => type !== 'embercoil');
     if (types.includes('phaseWraith') && activeWraiths >= 3) types = types.filter(type => type !== 'phaseWraith');
     if (types.includes('shardcaster') && activeShardcasters >= 2) types = types.filter(type => type !== 'shardcaster');
@@ -1090,6 +1098,14 @@
     if (types.includes('thornback') && activeThornbacks >= 2) types = types.filter(type => type !== 'thornback');
     if (types.includes('sporeWeaver') && activeSporeWeavers >= 2) types = types.filter(type => type !== 'sporeWeaver');
     if (types.includes('relay') && activeRelays >= 1) types = types.filter(type => type !== 'relay');
+    if (types.includes('riftConductor') && activeConductors >= 2) types = types.filter(type => type !== 'riftConductor');
+    if (types.includes('nullAnchor') && activeAnchors >= 1) types = types.filter(type => type !== 'nullAnchor');
+    if (types.includes('ashwing') && activeAshwings >= 2) types = types.filter(type => type !== 'ashwing');
+    if (types.includes('basaltBulwark') && activeBulwarks >= 1) types = types.filter(type => type !== 'basaltBulwark');
+    if (types.includes('cryoSapper') && activeSappers >= 1) types = types.filter(type => type !== 'cryoSapper');
+    if (types.includes('auroraLancer') && activeAuroraLancers >= 1) types = types.filter(type => type !== 'auroraLancer');
+    if (types.includes('rootweaver') && activeRootweavers >= 2) types = types.filter(type => type !== 'rootweaver');
+    if (types.includes('bloomBroodmother') && activeBroodmothers >= 1) types = types.filter(type => type !== 'bloomBroodmother');
     if (!types.length) return;
     const activeSiphons = activeTypes.siphon || 0;
     if (types.includes('siphon') && wave >= 6 && game.spawnedThisWave % 9 === 6 && activeSiphons < 2) types = ['siphon'];
@@ -1133,7 +1149,15 @@
       flash: 0, slow: 0, contactTimer: 0, dead: false, spin: Math.random() * Math.PI * 2,
       orbitDirection: Math.random() < 0.5 ? -1 : 1, orbitTimer: rand(1.8, 3.2), trailTimer: 0,
       trailX: x, trailY: y,
-      sniperTell: 0, ricochetTrailTimer: 0
+      sniperTell: 0, ricochetTrailTimer: 0,
+      conductorTell: 0, conductorTimer: rand(2.1, 2.8), conductorAngle: 0,
+      anchorTell: 0, anchorTimer: rand(3.8, 4.8), anchorX: x, anchorY: y, anchorActive: 0, anchorHitTimer: 0,
+      ashwingState: type === 'ashwing' ? 'stalk' : null, ashwingTimer: rand(2.5, 3.3), ashwingTell: 0, ashwingAngle: 0, ashwingDashTimer: 0, ashwingVX: 0, ashwingVY: 0, ashwingTrailTimer: 0,
+      guardTell: 0, guardTimer: rand(3.1, 4.1), guardActive: 0, guardAngle: 0,
+      mineTell: 0, mineTimer: rand(3.4, 4.2), mineX: x, mineY: y,
+      auroraState: type === 'auroraLancer' ? 'stalk' : null, auroraTell: 0, auroraTimer: rand(2.6, 3.4), auroraDashTimer: 0, auroraDashVX: 0, auroraDashVY: 0, auroraAngle: 0,
+      rootTell: 0, rootTimer: rand(3.2, 4), rootX1: x, rootY1: y, rootX2: x, rootY2: y,
+      broodTimer: rand(4.8, 5.8)
     });
     game.spawnedThisWave++;
   }
@@ -1255,6 +1279,82 @@
     addBurst(enemy.x, enemy.y, '#a9e89d', 5, 72);
   }
 
+  function fireRiftConductorBurst(enemy) {
+    const profile = Rules.riftConductorProfile(enemy.damage);
+    for (let i = 0; i < profile.count; i++) {
+      const angle = enemy.conductorAngle + i * Math.PI * 2 / profile.count;
+      addEnemyBullet({
+        x: enemy.x, y: enemy.y,
+        vx: Math.cos(angle) * profile.speed, vy: Math.sin(angle) * profile.speed,
+        damage: profile.damage, radius: profile.radius, life: profile.life,
+        color: '#c5a5ff', shape: 'cross'
+      });
+    }
+    addBurst(enemy.x, enemy.y, '#c5a5ff', 10, 118);
+  }
+
+  function addCryoMine(x, y, enemyDamage) {
+    const profile = Rules.cryoSapperMineProfile(enemyDamage);
+    addEnemyBullet({
+      x, y, vx: 0, vy: 0, damage: profile.damage, radius: 6, life: profile.life,
+      color: '#9ceaff', shape: 'cryoMine', armTimer: profile.armTime,
+      triggerRadius: profile.triggerRadius, chillStacks: profile.chillStacks,
+      chillDuration: profile.chillDuration, armed: false
+    });
+    addBurst(x, y, '#9ceaff', 7, 68);
+  }
+
+  function fireAuroraLancerBurst(enemy) {
+    const profile = Rules.auroraLancerProfile(enemy.damage);
+    for (let i = 0; i < profile.count; i++) {
+      const offset = (i - (profile.count - 1) / 2) * (profile.spread / ((profile.count - 1) / 2));
+      const angle = enemy.auroraAngle + offset * 0.5;
+      addEnemyBullet({
+        x: enemy.x, y: enemy.y,
+        vx: Math.cos(angle) * profile.speed, vy: Math.sin(angle) * profile.speed,
+        damage: profile.damage, radius: profile.radius, life: profile.life,
+        color: '#a9edff', shape: 'ice', chillStacks: profile.chillStacks,
+        chillDuration: profile.chillDuration
+      });
+    }
+    addBurst(enemy.x, enemy.y, '#a9edff', 12, 128);
+  }
+
+  function addRootVine(x1, y1, x2, y2, profile) {
+    if (Math.hypot(x2 - x1, y2 - y1) < 1.5) return false;
+    if (game.enemyHazards.length >= 110) game.enemyHazards.shift();
+    game.enemyHazards.push({
+      x1, y1, x2, y2, radius: profile.radius, damage: profile.damage,
+      life: profile.duration, maxLife: profile.duration, kind: 'root',
+      rootDuration: profile.rootDuration, hitCooldown: 0, hitCooldownMax: profile.hitCooldown
+    });
+    return true;
+  }
+
+  function spawnSporeling(parent) {
+    if (game.enemies.length >= MAX_ENEMIES) return false;
+    const stats = Rules.enemyStats('sporeling', game.wave, 'normal', getPlanetConfig().difficulty);
+    const angle = Math.random() * Math.PI * 2;
+    const x = clamp(parent.x + Math.cos(angle) * (stats.radius + 14), stats.radius + 4, W - stats.radius - 4);
+    const y = clamp(parent.y + Math.sin(angle) * (stats.radius + 14), stats.radius + 4, H - stats.radius - 4);
+    const renderStyle = createEnemyRenderStyle('sporeling');
+    game.enemies.push({
+      id: 'sporeling-' + Math.random().toString(36).slice(2), type: 'sporeling', x, y,
+      previousX: x, previousY: y, vx: 0, vy: 0,
+      hp: stats.hp, maxHp: stats.hp, speed: stats.speed, radius: stats.radius,
+      damage: stats.damage, score: stats.score, xp: stats.xp,
+      rank: 'normal', elite: false, hero: false,
+      renderColor: renderStyle.color, glowColor: renderStyle.glowColor,
+      heroShield: 0, heroShieldMax: 0, heroShieldDelay: 0, heroShieldRegen: 0,
+      shieldHp: 0, shieldMax: 0, shieldRegen: 0, shieldRegenDelay: 0,
+      phase: Math.random() * 6.28, attackTimer: 1, tell: 0,
+      phaseInvuln: 0, evadeTimer: 0, evadeCooldown: 1.2,
+      flash: 0, slow: 0, contactTimer: 0, dead: false,
+      spin: Math.random() * Math.PI * 2, orbitDirection: Math.random() < 0.5 ? -1 : 1
+    });
+    return true;
+  }
+
   function fireLancerCrossBurst(enemy) {
     const life = Math.hypot(W, H) / LANCER_BURST_SPEED + 0.2;
     for (const direction of Rules.crossDirections()) {
@@ -1323,6 +1423,13 @@
 
   function damageEnemy(enemy, amount, fromPulse = false) {
     if (!enemy || enemy.dead) return;
+    if (enemy.type === 'basaltBulwark' && enemy.guardActive > 0 && game.player) {
+      const guardProfile = Rules.basaltBulwarkProfile();
+      const incomingAngle = angleTo(enemy, game.player);
+      if (Rules.isAngleInArc(incomingAngle, enemy.guardAngle, guardProfile.arcHalfWidth)) {
+        amount = Math.max(1, amount * guardProfile.damageMultiplier);
+      }
+    }
     if (enemy.shieldMax > 0 && enemy.shieldHp > 0) {
       const shieldHit = Rules.absorbHeroShield(enemy.shieldHp, amount);
       enemy.shieldHp = shieldHit.shield;
@@ -2050,7 +2157,165 @@
       const dir = { x: dx / dist, y: dy / dist };
       const inGravityWake = game.weather?.type === 'gravity' && Math.hypot(enemy.x - game.weather.x, enemy.y - game.weather.y) < game.weather.radius;
       const speed = enemy.speed * (enemy.slow > 0 ? 0.48 : 1) * (inGravityWake ? 0.74 : 1);
-      if (enemy.type === 'thornback') {
+      if (enemy.type === 'riftConductor') {
+        const desired = 286;
+        if (dist > desired + 38) { enemy.x += dir.x * speed * 0.58 * dt; enemy.y += dir.y * speed * 0.58 * dt; }
+        else if (dist < desired - 48) { enemy.x -= dir.x * speed * 0.32 * dt; enemy.y -= dir.y * speed * 0.32 * dt; }
+        else { enemy.x += -dir.y * speed * 0.24 * enemy.orbitDirection * dt; enemy.y += dir.x * speed * 0.24 * enemy.orbitDirection * dt; }
+        if (enemy.conductorTell > 0) {
+          enemy.conductorTell = Math.max(0, enemy.conductorTell - dt);
+          if (enemy.conductorTell <= 0) { fireRiftConductorBurst(enemy); enemy.conductorTimer = Rules.riftConductorProfile(enemy.damage).cooldown; }
+        } else {
+          enemy.conductorTimer -= dt;
+          if (enemy.conductorTimer <= 0 && dist < 650) { enemy.conductorAngle = angleTo(enemy, p); enemy.conductorTell = Rules.riftConductorProfile(enemy.damage).warning; }
+        }
+      } else if (enemy.type === 'nullAnchor') {
+        const profile = Rules.nullAnchorProfile(game.wave);
+        if (enemy.anchorActive > 0) {
+          enemy.anchorActive = Math.max(0, enemy.anchorActive - dt);
+          const anchorDX = enemy.anchorX - p.x, anchorDY = enemy.anchorY - p.y;
+          const anchorDistance = Math.max(1, Math.hypot(anchorDX, anchorDY));
+          if (anchorDistance < profile.radius) {
+            const pull = (1 - anchorDistance / profile.radius) * profile.pull * dt;
+            p.x = clamp(p.x + anchorDX / anchorDistance * pull, p.radius, W - p.radius);
+            p.y = clamp(p.y + anchorDY / anchorDistance * pull, p.radius, H - p.radius);
+            enemy.anchorHitTimer = Math.max(0, enemy.anchorHitTimer - dt);
+            if (anchorDistance < profile.coreRadius && enemy.anchorHitTimer <= 0 && p.invuln <= 0) {
+              hitPlayer(profile.damage, enemy.anchorX, enemy.anchorY);
+              enemy.anchorHitTimer = profile.tickInterval;
+            }
+          }
+          if (enemy.anchorActive <= 0) enemy.anchorHitTimer = 0;
+        } else if (enemy.anchorTell > 0) {
+          enemy.anchorTell = Math.max(0, enemy.anchorTell - dt);
+          if (enemy.anchorTell <= 0) {
+            enemy.anchorActive = profile.duration; enemy.anchorHitTimer = 0.25;
+            game.rings.push({ x: enemy.anchorX, y: enemy.anchorY, radius: 12, maxRadius: profile.radius, life: 0.45, maxLife: 0.45, color: '#b59cff', heavy: true });
+            addBurst(enemy.anchorX, enemy.anchorY, '#9b80ff', 18, 155);
+          }
+        } else {
+          enemy.anchorTimer -= dt;
+          if (enemy.anchorTimer <= 0 && dist < 570) {
+            const angle = angleTo(enemy, p);
+            enemy.anchorX = clamp(p.x + (p.vx || 0) * 0.42 + Math.cos(angle) * 128, 82, W - 82);
+            enemy.anchorY = clamp(p.y + (p.vy || 0) * 0.42 + Math.sin(angle) * 128, 82, H - 82);
+            enemy.anchorTell = profile.warning; enemy.anchorTimer = profile.cooldown;
+          }
+        }
+        if (dist > 350) { enemy.x += dir.x * speed * 0.48 * dt; enemy.y += dir.y * speed * 0.48 * dt; }
+        else { enemy.x += -dir.y * speed * 0.18 * enemy.orbitDirection * dt; enemy.y += dir.x * speed * 0.18 * enemy.orbitDirection * dt; }
+      } else if (enemy.type === 'ashwing') {
+        const profile = Rules.ashwingDiveProfile(enemy.damage);
+        if (enemy.ashwingState === 'tell') {
+          enemy.ashwingTell = Math.max(0, enemy.ashwingTell - dt);
+          if (enemy.ashwingTell <= 0) {
+            enemy.ashwingState = 'dash'; enemy.ashwingDashTimer = profile.duration;
+            enemy.ashwingVX = Math.cos(enemy.ashwingAngle) * profile.speed; enemy.ashwingVY = Math.sin(enemy.ashwingAngle) * profile.speed;
+            sound('dash');
+          }
+        } else if (enemy.ashwingState === 'dash') {
+          const oldX = enemy.x, oldY = enemy.y;
+          enemy.x = clamp(enemy.x + enemy.ashwingVX * dt, enemy.radius, W - enemy.radius);
+          enemy.y = clamp(enemy.y + enemy.ashwingVY * dt, enemy.radius, H - enemy.radius);
+          enemy.ashwingTrailTimer -= dt;
+          if (enemy.ashwingTrailTimer <= 0) { addEnemyHazardSegment(oldX, oldY, enemy.x, enemy.y, profile.trailDamage, profile.trailLife); enemy.ashwingTrailTimer = 0.075; }
+          enemy.ashwingDashTimer = Math.max(0, enemy.ashwingDashTimer - dt);
+          if (enemy.ashwingDashTimer <= 0 || enemy.x === enemy.radius || enemy.x === W - enemy.radius || enemy.y === enemy.radius || enemy.y === H - enemy.radius) {
+            enemy.ashwingState = 'stalk'; enemy.ashwingTimer = profile.cooldown; addBurst(enemy.x, enemy.y, '#ff9a57', 14, 145);
+          }
+        } else {
+          if (dist > 270) { enemy.x += dir.x * speed * 0.88 * dt; enemy.y += dir.y * speed * 0.88 * dt; }
+          else { enemy.x += -dir.y * speed * 0.28 * enemy.orbitDirection * dt; enemy.y += dir.x * speed * 0.28 * enemy.orbitDirection * dt; }
+          enemy.ashwingTimer -= dt;
+          if (enemy.ashwingTimer <= 0 && dist < 620) {
+            const tx = p.x + (p.vx || 0) * 0.42, ty = p.y + (p.vy || 0) * 0.42;
+            enemy.ashwingAngle = Math.atan2(ty - enemy.y, tx - enemy.x); enemy.ashwingState = 'tell'; enemy.ashwingTell = profile.warning;
+          }
+        }
+      } else if (enemy.type === 'basaltBulwark') {
+        const profile = Rules.basaltBulwarkProfile(); enemy.guardActive = Math.max(0, (enemy.guardActive || 0) - dt);
+        if (enemy.guardTell > 0) {
+          enemy.guardTell = Math.max(0, enemy.guardTell - dt);
+          if (enemy.guardTell <= 0) { enemy.guardActive = profile.duration; enemy.guardTimer = profile.cooldown; addBurst(enemy.x, enemy.y, '#ffc18a', 12, 95); }
+        } else if (enemy.guardActive <= 0) {
+          enemy.guardTimer -= dt;
+          if (enemy.guardTimer <= 0 && dist < 560) { enemy.guardAngle = angleTo(enemy, p); enemy.guardTell = profile.warning; }
+        }
+        if (dist > 224) { enemy.x += dir.x * speed * 0.56 * dt; enemy.y += dir.y * speed * 0.56 * dt; }
+        else if (dist < 156) { enemy.x -= dir.x * speed * 0.22 * dt; enemy.y -= dir.y * speed * 0.22 * dt; }
+        else { enemy.x += -dir.y * speed * 0.1 * enemy.orbitDirection * dt; enemy.y += dir.x * speed * 0.1 * enemy.orbitDirection * dt; }
+      } else if (enemy.type === 'cryoSapper') {
+        const profile = Rules.cryoSapperMineProfile(enemy.damage);
+        if (dist > 328) { enemy.x += dir.x * speed * 0.66 * dt; enemy.y += dir.y * speed * 0.66 * dt; }
+        else if (dist < 205) { enemy.x -= dir.x * speed * 0.42 * dt; enemy.y -= dir.y * speed * 0.42 * dt; }
+        else { enemy.x += -dir.y * speed * 0.24 * enemy.orbitDirection * dt; enemy.y += dir.x * speed * 0.24 * enemy.orbitDirection * dt; }
+        if (enemy.mineTell > 0) {
+          enemy.mineTell = Math.max(0, enemy.mineTell - dt);
+          if (enemy.mineTell <= 0) { addCryoMine(enemy.mineX, enemy.mineY, enemy.damage); enemy.mineTimer = profile.cooldown; }
+        } else {
+          enemy.mineTimer -= dt;
+          if (enemy.mineTimer <= 0 && dist < 560) {
+            const angle = angleTo(enemy, p);
+            enemy.mineX = clamp(p.x + (p.vx || 0) * 0.48 + Math.cos(angle + Math.PI) * 132, 68, W - 68);
+            enemy.mineY = clamp(p.y + (p.vy || 0) * 0.48 + Math.sin(angle + Math.PI) * 132, 68, H - 68);
+            enemy.mineTell = profile.warning;
+          }
+        }
+      } else if (enemy.type === 'auroraLancer') {
+        const profile = Rules.auroraLancerProfile(enemy.damage);
+        if (enemy.auroraState === 'tell') {
+          enemy.auroraTell = Math.max(0, enemy.auroraTell - dt);
+          if (enemy.auroraTell <= 0) {
+            enemy.auroraState = 'dash'; enemy.auroraDashTimer = profile.dashDuration;
+            enemy.auroraDashVX = Math.cos(enemy.auroraAngle) * profile.dashSpeed; enemy.auroraDashVY = Math.sin(enemy.auroraAngle) * profile.dashSpeed;
+            sound('dash');
+          }
+        } else if (enemy.auroraState === 'dash') {
+          enemy.x = clamp(enemy.x + enemy.auroraDashVX * dt, enemy.radius, W - enemy.radius);
+          enemy.y = clamp(enemy.y + enemy.auroraDashVY * dt, enemy.radius, H - enemy.radius);
+          enemy.auroraDashTimer = Math.max(0, enemy.auroraDashTimer - dt);
+          if (enemy.auroraDashTimer <= 0) { fireAuroraLancerBurst(enemy); enemy.auroraState = 'stalk'; enemy.auroraTimer = profile.cooldown; }
+        } else {
+          if (dist > 252) { enemy.x += dir.x * speed * 0.84 * dt; enemy.y += dir.y * speed * 0.84 * dt; }
+          else if (dist < 172) { enemy.x -= dir.x * speed * 0.36 * dt; enemy.y -= dir.y * speed * 0.36 * dt; }
+          else { enemy.x += -dir.y * speed * 0.32 * enemy.orbitDirection * dt; enemy.y += dir.x * speed * 0.32 * enemy.orbitDirection * dt; }
+          enemy.auroraTimer -= dt;
+          if (enemy.auroraTimer <= 0 && dist < 560) { enemy.auroraAngle = angleTo(enemy, p); enemy.auroraState = 'tell'; enemy.auroraTell = profile.warning; }
+        }
+      } else if (enemy.type === 'rootweaver') {
+        const profile = Rules.rootweaverProfile(enemy.damage);
+        if (dist > 338) { enemy.x += dir.x * speed * 0.62 * dt; enemy.y += dir.y * speed * 0.62 * dt; }
+        else if (dist < 214) { enemy.x -= dir.x * speed * 0.38 * dt; enemy.y -= dir.y * speed * 0.38 * dt; }
+        else { enemy.x += -dir.y * speed * 0.28 * enemy.orbitDirection * dt; enemy.y += dir.x * speed * 0.28 * enemy.orbitDirection * dt; }
+        if (enemy.rootTell > 0) {
+          enemy.rootTell = Math.max(0, enemy.rootTell - dt);
+          if (enemy.rootTell <= 0) { addRootVine(enemy.rootX1, enemy.rootY1, enemy.rootX2, enemy.rootY2, profile); enemy.rootTimer = profile.cooldown; addBurst((enemy.rootX1 + enemy.rootX2) * 0.5, (enemy.rootY1 + enemy.rootY2) * 0.5, '#9be89a', 10, 84); }
+        } else {
+          enemy.rootTimer -= dt;
+          if (enemy.rootTimer <= 0 && dist < 570) {
+            const tx = clamp(p.x + (p.vx || 0) * 0.48, 70, W - 70);
+            const ty = clamp(p.y + (p.vy || 0) * 0.48, 70, H - 70);
+            const angle = Math.atan2(p.y - enemy.y, p.x - enemy.x) + Math.PI / 2;
+            const dx = Math.cos(angle) * profile.length * 0.5, dy = Math.sin(angle) * profile.length * 0.5;
+            enemy.rootX1 = clamp(tx - dx, 12, W - 12); enemy.rootY1 = clamp(ty - dy, 12, H - 12);
+            enemy.rootX2 = clamp(tx + dx, 12, W - 12); enemy.rootY2 = clamp(ty + dy, 12, H - 12);
+            enemy.rootTell = profile.warning;
+          }
+        }
+      } else if (enemy.type === 'bloomBroodmother') {
+        const profile = Rules.bloomBroodmotherProfile(game.wave);
+        if (dist > 374) { enemy.x += dir.x * speed * 0.55 * dt; enemy.y += dir.y * speed * 0.55 * dt; }
+        else { enemy.x += -dir.y * speed * 0.16 * enemy.orbitDirection * dt; enemy.y += dir.x * speed * 0.16 * enemy.orbitDirection * dt; }
+        enemy.broodTimer -= dt;
+        if (enemy.broodTimer <= 0) {
+          const activeBrood = game.enemies.filter(candidate => !candidate.dead && candidate.type === 'sporeling').length;
+          const available = Math.max(0, Math.min(profile.maxActive - activeBrood, MAX_ENEMIES - game.enemies.length));
+          let summoned = 0;
+          for (let i = 0; i < Math.min(profile.count, available); i++) if (spawnSporeling(enemy)) summoned++;
+          enemy.broodTimer = profile.cooldown;
+          if (summoned) { addBurst(enemy.x, enemy.y, '#9be89a', 12 + summoned * 3, 110); floatText(enemy.x, enemy.y - enemy.radius - 10, 'BROOD RELEASE', '#caffb0', 8); }
+        }
+      } else if (enemy.type === 'thornback') {
         if (dist > 236) { enemy.x += dir.x * speed * 0.58 * dt; enemy.y += dir.y * speed * 0.58 * dt; }
         else if (dist < 148) { enemy.x -= dir.x * speed * 0.38 * dt; enemy.y -= dir.y * speed * 0.38 * dt; }
         else { enemy.x += -dir.y * speed * 0.26 * enemy.orbitDirection * dt; enemy.y += dir.x * speed * 0.26 * enemy.orbitDirection * dt; }
@@ -2698,6 +2963,19 @@
 
     for (const bullet of game.enemyBullets) {
       const pilot = game.player;
+      if (bullet.shape === 'cryoMine') {
+        bullet.armTimer = Math.max(0, (bullet.armTimer || 0) - dt);
+        if (bullet.armTimer <= 0) bullet.armed = true;
+        bullet.life -= dt;
+        if (bullet.life > 0 && bullet.armed && Math.hypot(pilot.x - bullet.x, pilot.y - bullet.y) <= bullet.triggerRadius + pilot.radius) {
+          const canChill = pilot.invuln <= 0;
+          hitPlayer(bullet.damage, bullet.x, bullet.y);
+          if (canChill && game.phase === 'playing') applyPlayerChill(bullet.chillStacks, bullet.chillDuration);
+          addBurst(bullet.x, bullet.y, '#9ceaff', 18, 155);
+          bullet.life = 0;
+        }
+        continue;
+      }
       if (bullet.seeker) {
         const steering = Rules.steerProjectile(
           bullet.vx, bullet.vy, pilot.x - bullet.x, pilot.y - bullet.y, bullet.turnRate || 1.15, dt
@@ -3328,8 +3606,18 @@
     if (pilot) {
       for (const hazard of game.enemyHazards) {
         hazard.life -= dt;
-        if (hazard.life > 0 && game.phase === 'playing' && pilot.fireHazardCooldown <= 0 &&
-            pointSegmentDistance(pilot.x, pilot.y, hazard.x1, hazard.y1, hazard.x2, hazard.y2) <= pilot.radius + hazard.radius) {
+        const withinSegment = hazard.life > 0 && pointSegmentDistance(pilot.x, pilot.y, hazard.x1, hazard.y1, hazard.x2, hazard.y2) <= pilot.radius + hazard.radius;
+        if (hazard.kind === 'root') {
+          hazard.hitCooldown = Math.max(0, (hazard.hitCooldown || 0) - dt);
+          if (withinSegment && game.phase === 'playing' && hazard.hitCooldown <= 0) {
+            const sourceX = (hazard.x1 + hazard.x2) * 0.5;
+            const sourceY = (hazard.y1 + hazard.y2) * 0.5;
+            const canRoot = pilot.invuln <= 0;
+            hitPlayer(hazard.damage, sourceX, sourceY);
+            if (canRoot && game.phase === 'playing') applyPlayerRoot(hazard.rootDuration);
+            hazard.hitCooldown = hazard.hitCooldownMax || 1.05;
+          }
+        } else if (withinSegment && game.phase === 'playing' && pilot.fireHazardCooldown <= 0) {
           const sourceX = (hazard.x1 + hazard.x2) * 0.5;
           const sourceY = (hazard.y1 + hazard.y2) * 0.5;
           const canIgnite = pilot.invuln <= 0;
@@ -3474,7 +3762,9 @@
       skitter: '#ff829a', hunter: '#b88cff', artillery: '#ffbf79', sentinel: '#79d7ff',
       splitter: '#b2ee91', lancer: '#83efff', siphon: '#79f1d5', mini: '#c4f7a2',
       sniper: '#ffd27b', flanker: '#ec9dff', ricochet: '#ff9b61', relay: '#a48cff',
-      cindermaw: '#ff6849', embercoil: '#ffad56', magmaMortar: '#ff945b', fissureSower: '#ff7d51', thornback: '#b8e978', sporeWeaver: '#91e8a2', aegisWarden: '#8ceaff', phaseWraith: '#b4c8ff', shardcaster: '#b5f1ff'
+      cindermaw: '#ff6849', embercoil: '#ffad56', magmaMortar: '#ff945b', fissureSower: '#ff7d51', thornback: '#b8e978', sporeWeaver: '#91e8a2', aegisWarden: '#8ceaff', phaseWraith: '#b4c8ff', shardcaster: '#b5f1ff',
+      riftConductor: '#c5a5ff', nullAnchor: '#a48cff', ashwing: '#ff9a57', basaltBulwark: '#d0a17a',
+      cryoSapper: '#9ceaff', auroraLancer: '#a9edff', rootweaver: '#91dc83', bloomBroodmother: '#9be89a', sporeling: '#b5f3a5'
     })[type] || '#a9c2ff';
   }
 
@@ -3660,7 +3950,43 @@
     ctx.translate(enemy.x, enemy.y);
     ctx.rotate(enemy.spin);
     glowCircle(0, 0, enemy.radius * (enemy.elite ? 2.5 : 2), enemy.glowColor, 0.18);
-    if (enemy.type === 'thornback') {
+    if (enemy.type === 'riftConductor') {
+      ctx.fillStyle = '#49356f'; ctx.strokeStyle = '#e5d3ff'; ctx.lineWidth = 1.8; polygon(ctx, 0, 0, enemy.radius * 1.12, 8, Math.PI / 8); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(214,190,255,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, enemy.radius * 0.74, 0, Math.PI * 2); ctx.stroke();
+      for (let node = 0; node < 4; node++) { const a = node * Math.PI / 2 + worldClock * 0.65; ctx.fillStyle = '#f2eaff'; ctx.beginPath(); ctx.arc(Math.cos(a) * enemy.radius * 0.94, Math.sin(a) * enemy.radius * 0.94, 2.8, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#fff'; ctx.shadowColor = '#b68aff'; ctx.shadowBlur = 13; ctx.beginPath(); ctx.arc(0, 0, 4.6, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    } else if (enemy.type === 'nullAnchor') {
+      ctx.fillStyle = '#201a3f'; ctx.strokeStyle = '#d2c0ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, enemy.radius * 0.92, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#a78aff'; ctx.lineWidth = 2.3; ctx.beginPath(); ctx.ellipse(0, 0, enemy.radius * 1.42, enemy.radius * 0.56, worldClock * 0.44, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#f3eaff'; ctx.shadowColor = '#a989ff'; ctx.shadowBlur = 16; ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    } else if (enemy.type === 'ashwing') {
+      ctx.fillStyle = color; ctx.strokeStyle = '#ffe2b8'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(enemy.radius * 1.55, 0); ctx.lineTo(-enemy.radius * 0.1, -enemy.radius * 0.38); ctx.lineTo(-enemy.radius * 1.45, -enemy.radius * 1.1); ctx.lineTo(-enemy.radius * 0.74, 0); ctx.lineTo(-enemy.radius * 1.45, enemy.radius * 1.1); ctx.lineTo(-enemy.radius * 0.1, enemy.radius * 0.38); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#fff0c5'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-enemy.radius * 0.2, -enemy.radius * 0.35); ctx.lineTo(enemy.radius * 0.88, 0); ctx.lineTo(-enemy.radius * 0.2, enemy.radius * 0.35); ctx.stroke();
+      ctx.fillStyle = '#fff5cf'; ctx.shadowColor = '#ff7041'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(enemy.radius * 0.28, 0, 3.7, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    } else if (enemy.type === 'basaltBulwark') {
+      ctx.fillStyle = '#69483b'; ctx.strokeStyle = '#ffe0bb'; ctx.lineWidth = 2; polygon(ctx, 0, 0, enemy.radius * 1.12, 6, Math.PI / 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#b9815e'; ctx.strokeStyle = '#fff0d2'; ctx.lineWidth = 2.3; ctx.beginPath(); ctx.moveTo(enemy.radius * 1.02, -enemy.radius * 0.92); ctx.lineTo(enemy.radius * 1.56, -enemy.radius * 0.62); ctx.lineTo(enemy.radius * 1.56, enemy.radius * 0.62); ctx.lineTo(enemy.radius * 1.02, enemy.radius * 0.92); ctx.lineTo(enemy.radius * 0.48, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#ffcf9e'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-enemy.radius * 0.56, -enemy.radius * 0.45); ctx.lineTo(enemy.radius * 0.38, 0); ctx.lineTo(-enemy.radius * 0.56, enemy.radius * 0.45); ctx.stroke();
+    } else if (enemy.type === 'cryoSapper') {
+      ctx.fillStyle = '#4c7d9e'; ctx.strokeStyle = '#e4fbff'; ctx.lineWidth = 1.7; polygon(ctx, 0, 0, enemy.radius, 5, Math.PI / 2); ctx.fill(); ctx.stroke();
+      for (let crystal = 0; crystal < 4; crystal++) { const a = crystal * Math.PI / 2 + worldClock * 0.28; ctx.save(); ctx.rotate(a); ctx.fillStyle = '#b6efff'; ctx.beginPath(); ctx.moveTo(enemy.radius * 0.34, 0); ctx.lineTo(enemy.radius * 1.3, -3.2); ctx.lineTo(enemy.radius * 1.3, 3.2); ctx.closePath(); ctx.fill(); ctx.restore(); }
+      ctx.fillStyle = '#f1fdff'; ctx.shadowColor = '#83dfff'; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    } else if (enemy.type === 'auroraLancer') {
+      ctx.fillStyle = '#5b82b7'; ctx.strokeStyle = '#e8fbff'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(enemy.radius * 1.55, 0); ctx.lineTo(-enemy.radius * 0.38, -enemy.radius * 0.76); ctx.lineTo(-enemy.radius * 0.96, 0); ctx.lineTo(-enemy.radius * 0.38, enemy.radius * 0.76); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#9feaff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(-2, 0, enemy.radius * 0.78, enemy.radius * 0.38, worldClock * 0.45, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#f6ffff'; ctx.shadowColor = '#9ceaff'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(3, 0, 4, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    } else if (enemy.type === 'rootweaver') {
+      ctx.fillStyle = '#316847'; ctx.strokeStyle = '#d0ffb6'; ctx.lineWidth = 1.8; polygon(ctx, 0, 0, enemy.radius * 0.86, 6, Math.PI / 6); ctx.fill(); ctx.stroke();
+      for (let vine = 0; vine < 5; vine++) { const a = vine * Math.PI * 2 / 5 + worldClock * 0.2; ctx.strokeStyle = '#a8ee91'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(Math.cos(a) * enemy.radius * 0.45, Math.sin(a) * enemy.radius * 0.45); ctx.quadraticCurveTo(Math.cos(a + 0.38) * enemy.radius * 1.1, Math.sin(a + 0.38) * enemy.radius * 1.1, Math.cos(a) * enemy.radius * 1.48, Math.sin(a) * enemy.radius * 1.48); ctx.stroke(); }
+      ctx.fillStyle = '#e2ffbd'; ctx.shadowColor = '#8ee88a'; ctx.shadowBlur = 11; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    } else if (enemy.type === 'bloomBroodmother') {
+      ctx.fillStyle = '#386d4e'; ctx.strokeStyle = '#d4ffb9'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, enemy.radius * 1.18, enemy.radius * 0.84, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      for (let sac = 0; sac < 4; sac++) { const a = sac * Math.PI / 2 + worldClock * 0.2; ctx.fillStyle = '#9ee99b'; ctx.strokeStyle = '#e2ffd4'; ctx.beginPath(); ctx.arc(Math.cos(a) * enemy.radius * 0.9, Math.sin(a) * enemy.radius * 0.72, enemy.radius * 0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      ctx.fillStyle = '#f0ffd6'; ctx.shadowColor = '#a5f49b'; ctx.shadowBlur = 13; ctx.beginPath(); ctx.arc(0, 0, 5.3, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    } else if (enemy.type === 'sporeling') {
+      ctx.fillStyle = '#77b96d'; ctx.strokeStyle = '#e1ffd0'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(0, 0, enemy.radius * 1.18, enemy.radius * 0.82, Math.sin(worldClock * 4) * 0.12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#eaffd6'; ctx.beginPath(); ctx.arc(enemy.radius * 0.28, -enemy.radius * 0.1, 2.2, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.moveTo(-enemy.radius * 0.3, -enemy.radius * 0.6); ctx.lineTo(0, -enemy.radius * 1.2); ctx.lineTo(enemy.radius * 0.25, -enemy.radius * 0.55); ctx.fill();
+    } else if (enemy.type === 'thornback') {
       ctx.fillStyle = '#427b3c'; ctx.strokeStyle = '#d4f5a5'; ctx.lineWidth = 1.8;
       ctx.beginPath();
       for (let spine = 0; spine < 12; spine++) {
@@ -3907,6 +4233,34 @@
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(245, -57); ctx.lineTo(245, 57); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = '#dbfaff'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
       ctx.fillText('ICICLE FAN // EVADE', 150, -70); ctx.restore();
+    }
+    if (enemy.type === 'riftConductor' && enemy.conductorTell > 0) {
+      ctx.save(); ctx.strokeStyle = 'rgba(202,176,255,.78)'; ctx.lineWidth = 1.8; ctx.setLineDash([5, 6]);
+      for (let ray = 0; ray < 8; ray++) { const angle = enemy.conductorAngle + ray * Math.PI / 4; ctx.beginPath(); ctx.moveTo(enemy.x, enemy.y); ctx.lineTo(enemy.x + Math.cos(angle) * 190, enemy.y + Math.sin(angle) * 190); ctx.stroke(); }
+      ctx.setLineDash([]); ctx.fillStyle = '#eadcff'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('RIFT LATTICE // FIND THE GAPS', enemy.x, enemy.y - enemy.radius - 15); ctx.restore();
+    }
+    if (enemy.type === 'nullAnchor' && (enemy.anchorTell > 0 || enemy.anchorActive > 0)) {
+      const pulse = 0.46 + Math.sin(worldClock * 22) * 0.2; ctx.save(); ctx.strokeStyle = `rgba(181,154,255,${pulse})`; ctx.fillStyle = 'rgba(92,63,170,.11)'; ctx.lineWidth = 2; ctx.setLineDash([7, 6]);
+      ctx.beginPath(); ctx.arc(enemy.anchorX, enemy.anchorY, 184, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = '#d9c7ff'; ctx.beginPath(); ctx.arc(enemy.anchorX, enemy.anchorY, 58, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = '#efe6ff'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText(enemy.anchorActive > 0 ? 'NULL FIELD // ESCAPE' : 'ANCHOR LOCK // MOVE', enemy.anchorX, enemy.anchorY - 198); ctx.restore();
+    }
+    if (enemy.type === 'ashwing' && enemy.ashwingState === 'tell') {
+      ctx.save(); ctx.strokeStyle = 'rgba(255,168,96,.9)'; ctx.lineWidth = 3; ctx.setLineDash([10, 7]); ctx.beginPath(); ctx.moveTo(enemy.x, enemy.y); ctx.lineTo(enemy.x + Math.cos(enemy.ashwingAngle) * 260, enemy.y + Math.sin(enemy.ashwingAngle) * 260); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#ffe0bb'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('ASHWING DIVE // CLEAR THE LINE', enemy.x, enemy.y - enemy.radius - 15); ctx.restore();
+    }
+    if (enemy.type === 'basaltBulwark' && (enemy.guardTell > 0 || enemy.guardActive > 0)) {
+      const profile = Rules.basaltBulwarkProfile(); const alpha = enemy.guardActive > 0 ? 0.9 : 0.48; ctx.save(); ctx.strokeStyle = `rgba(255,194,139,${alpha})`; ctx.lineWidth = enemy.guardActive > 0 ? 4 : 2; ctx.setLineDash(enemy.guardActive > 0 ? [] : [6, 5]); ctx.beginPath(); ctx.arc(enemy.x, enemy.y, enemy.radius + 15, enemy.guardAngle - profile.arcHalfWidth, enemy.guardAngle + profile.arcHalfWidth); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#ffe0bb'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText(enemy.guardActive > 0 ? 'FRONT GUARD // FLANK IT' : 'GUARD RAISING', enemy.x, enemy.y - enemy.radius - 17); ctx.restore();
+    }
+    if (enemy.type === 'cryoSapper' && enemy.mineTell > 0) {
+      ctx.save(); ctx.strokeStyle = 'rgba(157,232,255,.88)'; ctx.fillStyle = 'rgba(98,205,255,.08)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.arc(enemy.mineX, enemy.mineY, 78, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#e1faff'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('FROST MINE // KEEP CLEAR', enemy.mineX, enemy.mineY - 92); ctx.restore();
+    }
+    if (enemy.type === 'auroraLancer' && enemy.auroraState === 'tell') {
+      ctx.save(); ctx.strokeStyle = 'rgba(167,239,255,.9)'; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]); ctx.beginPath(); ctx.moveTo(enemy.x, enemy.y); ctx.lineTo(enemy.x + Math.cos(enemy.auroraAngle) * 240, enemy.y + Math.sin(enemy.auroraAngle) * 240); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#e0fbff'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('AURORA CHARGE // EVADE', enemy.x, enemy.y - enemy.radius - 15); ctx.restore();
+    }
+    if (enemy.type === 'rootweaver' && enemy.rootTell > 0) {
+      ctx.save(); ctx.strokeStyle = 'rgba(173,245,147,.9)'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.moveTo(enemy.rootX1, enemy.rootY1); ctx.lineTo(enemy.rootX2, enemy.rootY2); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#e1ffd2'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('ROOT WALL // CROSS AFTER IT FADES', (enemy.rootX1 + enemy.rootX2) * 0.5, (enemy.rootY1 + enemy.rootY2) * 0.5 - 13); ctx.restore();
+    }
+    if (enemy.type === 'bloomBroodmother') {
+      const count = game.enemies.filter(candidate => !candidate.dead && candidate.type === 'sporeling').length; ctx.save(); ctx.fillStyle = '#d7ffd0'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText(`BROOD ${count}/4`, enemy.x, enemy.y - enemy.radius - 15); ctx.restore();
     }
     if (enemy.type === 'thornback' && enemy.thornTell > 0) {
       const pulse = 0.42 + Math.sin(worldClock * 24) * 0.22;
@@ -4182,7 +4536,13 @@
     for (const bullet of game.enemyBullets) {
       const color = bullet.color || '#ff89b7';
       glowCircle(bullet.x, bullet.y, bullet.radius * 3.5, bullet.glowColor, 0.18);
-      if (bullet.shape === 'cross') {
+      if (bullet.shape === 'cryoMine') {
+        const pulse = bullet.armed ? 0.52 + Math.sin(worldClock * 19) * 0.22 : 0.34 + Math.sin(worldClock * 11) * 0.12;
+        ctx.save(); ctx.strokeStyle = `rgba(157,234,255,${pulse})`; ctx.fillStyle = 'rgba(96,198,255,.13)'; ctx.lineWidth = 2; ctx.setLineDash(bullet.armed ? [4, 4] : [7, 6]);
+        ctx.beginPath(); ctx.arc(bullet.x, bullet.y, bullet.triggerRadius, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+        ctx.translate(bullet.x, bullet.y); ctx.rotate(worldClock * 0.65); ctx.fillStyle = color; ctx.strokeStyle = '#f0ffff'; ctx.lineWidth = 1.4; polygon(ctx, 0, 0, 10, 6, Math.PI / 6); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#e2fbff'; ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(14, 0); ctx.moveTo(0, -14); ctx.lineTo(0, 14); ctx.stroke(); ctx.restore();
+      } else if (bullet.shape === 'cross') {
         ctx.save();
         ctx.translate(bullet.x, bullet.y);
         ctx.rotate(Math.atan2(bullet.vy, bullet.vx) * 0.35);
@@ -4279,16 +4639,18 @@
     }
     for (const hazard of game.enemyHazards) {
       const alpha = clamp(hazard.life / hazard.maxLife, 0, 1);
-      ctx.save();
-      ctx.globalAlpha = alpha * 0.88;
-      ctx.strokeStyle = '#ff874e';
-      ctx.lineWidth = hazard.radius * 1.5;
-      ctx.lineCap = 'round';
-      ctx.shadowColor = '#ff633e'; ctx.shadowBlur = 13;
-      ctx.beginPath(); ctx.moveTo(hazard.x1, hazard.y1); ctx.lineTo(hazard.x2, hazard.y2); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,226,165,.86)';
-      ctx.lineWidth = Math.max(2, hazard.radius * 0.38); ctx.shadowBlur = 5;
-      ctx.beginPath(); ctx.moveTo(hazard.x1, hazard.y1); ctx.lineTo(hazard.x2, hazard.y2); ctx.stroke();
+      ctx.save(); ctx.globalAlpha = alpha * 0.88;
+      if (hazard.kind === 'root') {
+        ctx.strokeStyle = '#75c96d'; ctx.lineWidth = hazard.radius * 1.65; ctx.lineCap = 'round'; ctx.shadowColor = '#72e47e'; ctx.shadowBlur = 12; ctx.setLineDash([10, 6]);
+        ctx.beginPath(); ctx.moveTo(hazard.x1, hazard.y1); ctx.lineTo(hazard.x2, hazard.y2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(222,255,188,.9)'; ctx.lineWidth = Math.max(2, hazard.radius * 0.35); ctx.shadowBlur = 4;
+        ctx.beginPath(); ctx.moveTo(hazard.x1, hazard.y1); ctx.lineTo(hazard.x2, hazard.y2); ctx.stroke();
+      } else {
+        ctx.strokeStyle = '#ff874e'; ctx.lineWidth = hazard.radius * 1.5; ctx.lineCap = 'round'; ctx.shadowColor = '#ff633e'; ctx.shadowBlur = 13;
+        ctx.beginPath(); ctx.moveTo(hazard.x1, hazard.y1); ctx.lineTo(hazard.x2, hazard.y2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,226,165,.86)'; ctx.lineWidth = Math.max(2, hazard.radius * 0.38); ctx.shadowBlur = 5;
+        ctx.beginPath(); ctx.moveTo(hazard.x1, hazard.y1); ctx.lineTo(hazard.x2, hazard.y2); ctx.stroke();
+      }
       ctx.restore();
     }
     for (const ring of game.rings) {
