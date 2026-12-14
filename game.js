@@ -500,8 +500,9 @@
 
   function renderHostileCodexMarkup() {
     const catalog = Rules.planetEnemyCatalog();
-    const total = catalog.reduce((count, planet) => count + planet.enemies.length, 0);
-    const discoveredCount = hostileCodexState.discovered.length;
+    const uniqueHostileIds = new Set(catalog.flatMap(planet => planet.enemies.map(enemy => enemy.id)));
+    const total = uniqueHostileIds.size;
+    const discoveredCount = hostileCodexState.discovered.filter(id => uniqueHostileIds.has(id)).length;
     const sections = catalog.map(planet => {
       const entries = planet.enemies.map(enemy => {
         const discovered = hostileCodexState.discovered.includes(enemy.id);

@@ -1059,6 +1059,12 @@ test('shared hostile species keep the same identity across planet catalogues', (
 });
 
 
+test('Hostile Codex completion counts shared species once across planetary sections', () => {
+  assert.match(gameSource, /const uniqueHostileIds = new Set\(catalog\.flatMap\(planet => planet\.enemies\.map\(enemy => enemy\.id\)\)\)/);
+  assert.match(gameSource, /const total = uniqueHostileIds\.size/);
+  assert.match(gameSource, /hostileCodexState\.discovered\.filter\(id => uniqueHostileIds\.has\(id\)\)\.length/);
+});
+
 test('Hostile Codex exposes elemental affinity, bounded danger tiers and counterplay after discovery', () => {
   const catalog = Rules.planetEnemyCatalog();
   const entries = catalog.flatMap(planet => planet.enemies);
