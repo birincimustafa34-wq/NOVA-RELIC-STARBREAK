@@ -2142,3 +2142,79 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
     assert.equal(Rules.planetBossProfile(planet, encounter).hp, hp, planet + ' ' + encounter);
   }
 });
+
+
+// Stage 15 — Mechanically distinct elite traits.
+test('Stage 15 assigns one deterministic elite trait across all four planetary rosters', () => {
+  const examples = [
+    ['nova-prime', 'hunter'],
+    ['pyraxis', 'cindermaw'],
+    ['glaciera', 'cryoSapper'],
+    ['verdant-9', 'thornback']
+  ];
+  for (const [planetId, type] of examples) {
+    const profile = Rules.eliteTraitProfile(planetId, type, 4);
+    assert.ok(profile, planetId + ' ' + type);
+    assert.equal(profile.planetId, planetId);
+    assert.ok(['step', 'guard'].includes(profile.mechanic));
+    assert.ok(profile.warning >= 0.45 && profile.warning <= 0.7);
+    assert.ok(profile.duration > 0 && profile.cooldown >= 4.5);
+    assert.ok(profile.color.startsWith('#'));
+    assert.ok(profile.counterplay.length > 35);
+    assert.deepEqual(Rules.eliteTraitProfile(planetId, type, 4), profile);
+  }
+
+  const mechanics = new Set();
+  for (const planetId of ['nova-prime', 'pyraxis', 'glaciera', 'verdant-9']) {
+    for (const type of Rules.planetEnemyTypes(planetId, 25)) {
+      for (let spawnIndex = 0; spawnIndex < 8; spawnIndex++) {
+        const profile = Rules.eliteTraitProfile(planetId, type, spawnIndex);
+        if (profile) mechanics.add(profile.mechanic);
+      }
+    }
+  }
+  assert.ok(mechanics.has('step'));
+  assert.ok(mechanics.has('guard'));
+});
+
+test('Stage 15 excludes minions, unknown records and invalid spawn ordinals from elite traits', () => {
+  assert.equal(Rules.eliteTraitProfile('nova-prime', 'mini', 0), null);
+  assert.equal(Rules.eliteTraitProfile('verdant-9', 'sporeling', 0), null);
+  assert.equal(Rules.eliteTraitProfile('unknown-world', 'hunter', 0), null);
+  assert.equal(Rules.eliteTraitProfile('nova-prime', 'unknown-hostile', 0), null);
+  assert.equal(Rules.eliteTraitProfile('nova-prime', 'hunter', -1), null);
+  assert.equal(Rules.eliteTraitProfile('nova-prime', 'hunter', 1.5), null);
+  assert.equal(Rules.eliteTraitProfile('nova-prime', 'hunter', NaN), null);
+
+  const mutable = Rules.eliteTraitProfile('pyraxis', 'cindermaw', 2);
+  mutable.counterplay = 'MUTATED';
+  assert.notEqual(Rules.eliteTraitProfile('pyraxis', 'cindermaw', 2).counterplay, 'MUTATED');
+});
+
+test('Stage 15 leaves elite base health and damage scaling unchanged', () => {
+  const stats = Rules.enemyStats('hunter', 3, 'elite');
+  assert.equal(stats.hp, Math.round(52 * Rules.campaignProgression(3).hp * 1.85));
+  assert.equal(stats.damage, Math.round(12 * Rules.campaignProgression(3).damage * 1.5));
+  assert.equal(stats.elite, true);
+  assert.equal(stats.hero, false);
+});
+
+test('Stage 15 attaches one trait to elites and runs its tell, response and visible mark', () => {
+  const spawn = gameSource.slice(gameSource.indexOf('function spawnEnemy()'), gameSource.indexOf('function spawnHerald()'));
+  const update = gameSource.slice(gameSource.indexOf('function updateEliteTrait('), gameSource.indexOf('function updateEnemies(dt)'));
+  const enemyLoop = gameSource.slice(gameSource.indexOf('function updateEnemies(dt)'), gameSource.indexOf('function updateHerald(dt)'));
+  const damage = gameSource.slice(gameSource.indexOf('function damageEnemy('), gameSource.indexOf('function killEnemy('));
+  const draw = gameSource.slice(gameSource.indexOf('function drawEnemy(enemy)'), gameSource.indexOf('function drawBoss()'));
+
+  assert.match(spawn, /eliteTrait:\s*stats\.elite\s*\?\s*Rules\.eliteTraitProfile\(game\.planetId,\s*type,\s*game\.spawnedThisWave\)\s*:\s*null/);
+  assert.match(update, /enemy\.eliteTraitState\s*===\s*'tell'/);
+  assert.match(update, /enemy\.eliteTraitState\s*===\s*'active'/);
+  assert.match(update, /trait\.mechanic\s*===\s*'step'/);
+  assert.match(enemyLoop, /updateEliteTrait\(enemy,\s*p,\s*dt\)/);
+  assert.match(damage, /enemy\.eliteTrait\?\.mechanic\s*===\s*'guard'/);
+  assert.match(damage, /Rules\.isAngleInArc\(incomingAngle,\s*enemy\.eliteTraitAngle/);
+  assert.match(draw, /enemy\.eliteTrait/);
+  assert.match(draw, /trait\.mechanic\s*===\s*'step'/);
+  assert.match(draw, /enemy\.eliteTraitActive/);
+  assert.match(gameSource, /eliteTraitTravelled/);
+});
