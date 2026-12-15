@@ -411,7 +411,7 @@ test('release page keeps runtime scripts local and updates both cache keys', () 
     'game.js?v=arena-interactions-20261215'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
-  assert.match(indexSource, /ASCENSION UPDATE 2\.7\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.8\.0/);
 });
 
 
@@ -1584,8 +1584,8 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /function drawMissionBeacon\(/);
   assert.match(gameSource, /MISSION OBJECTIVE/);
   assert.match(indexSource, /id="missionHud"/);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.7\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.7\.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.8\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.8\.0/);
 });
 
 
@@ -1662,8 +1662,8 @@ test('planet contracts are optional side objectives with distinct HUD, world mar
   assert.match(gameSource, /game\.waveMode === 'clearing'/);
   assert.match(indexSource, /id="planetContractHud"/);
   assert.match(gameSource, /never block stage or boss progression/i);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.7\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.7\.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.8\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.8\.0/);
 });
 
 
@@ -1807,7 +1807,7 @@ test('Stage 9 stores progression locally and exposes the archive and build repor
   assert.match(gameSource, /function showPilotArchive\(/);
   assert.match(gameSource, /id="pilotArchiveButton"/);
   assert.match(gameSource, /BUILD PROFILE/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.7\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.8\.0/);
 });
 
 
@@ -1855,7 +1855,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
   assert.match(indexSource, /arena-interactions-20261215/);
   assert.match(indexSource, /archivePanel/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.7\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.8\.0/);
 });
 
 test('mouse and pen hold-fire clears when the browser cancels the pointer', () => {
@@ -2127,8 +2127,8 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
   assert.match(indexSource, /arena-interactions-20261215/);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.7\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.7\.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.8\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.8\.0/);
 
   const unchanged = [
     ['pyraxis', 'midboss', 1420],
