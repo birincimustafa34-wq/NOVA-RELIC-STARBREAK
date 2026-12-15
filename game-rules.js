@@ -168,6 +168,35 @@
     return { type, title: 'RELAY DEFENSE', targetSeconds: Math.min(18, 12 + Math.floor((stage - 2) / 5) * 2), beaconHp: 100, beaconRadius: 64, controlRadius: 190, beaconDamage: 3.5, damageInterval: 1.05, reward };
   }
 
+  const PLANET_CONTRACTS = {
+    'nova-prime': { id:'rift-resonators', title:'ALIGN RIFT RESONATORS', action:'SCAN', instruction:'Hold near each resonator until its signal locks.', mechanic:'scan', marker:'resonator', label:'RESONATOR', color:'#c5a5ff', duration:0.65 },
+    pyraxis: { id:'magma-vents', title:'SEAL MAGMA VENTS', action:'PHASE DASH', instruction:'Phase-dash through each marked magma vent.', mechanic:'dash', marker:'vent', label:'MAGMA VENT', color:'#ff936b', duration:0 },
+    glaciera: { id:'cryo-anchors', title:'SHATTER CRYO ANCHORS', action:'RELIC PULSE', instruction:'Detonate a charged relic pulse near each cryo anchor.', mechanic:'pulse', marker:'crystal', label:'CRYO ANCHOR', color:'#9ceaff', duration:0 },
+    'verdant-9': { id:'spore-nests', title:'PURGE SPORE NESTS', action:'CHANNEL', instruction:'Stop inside each nest ring and hold position to cleanse it.', mechanic:'channel', marker:'nest', label:'SPORE NEST', color:'#a5e98e', duration:1.25 }
+  };
+
+  function planetContractProfile(stage, planetId = 'nova-prime', campaignLength = 25) {
+    if (!Number.isInteger(stage) || !Number.isInteger(campaignLength) || campaignLength < 1 ||
+        campaignLength > 25 || stage < 2 || stage > campaignLength || bossEncounterForStage(stage, campaignLength)) return null;
+    const profile = PLANET_CONTRACTS[planetId];
+    if (!profile) return null;
+    return { ...profile, target: 3, radius: 48, reward: Math.min(120, 74 + stage * 2) };
+  }
+
+  function planetContractNodeStep(mechanic, input = {}, progress = 0, delta = 0, duration = 1) {
+    const safeInput = input && typeof input === 'object' ? input : {};
+    const safeProgress = Number.isFinite(progress) ? Math.max(0, progress) : 0;
+    const safeDelta = Number.isFinite(delta) ? Math.max(0, delta) : 0;
+    const safeDuration = Number.isFinite(duration) ? Math.max(0.1, Math.min(4, duration)) : 1;
+    if (mechanic === 'dash') return { progress: 0, complete: safeInput.dashHit === true };
+    if (mechanic === 'pulse') return { progress: 0, complete: safeInput.pulseHit === true };
+    if (mechanic !== 'scan' && mechanic !== 'channel') return { progress: 0, complete: false };
+    const engaged = safeInput.inRange === true && (mechanic !== 'channel' || safeInput.channeling === true);
+    const next = engaged ? Math.min(safeDuration, safeProgress + safeDelta) : Math.max(0, safeProgress - safeDelta * (mechanic === 'channel' ? 1.25 : 1.5));
+    const resolved = Number(next.toFixed(3));
+    return { progress: resolved, complete: resolved >= safeDuration };
+  }
+
 
   function stageDuration(stage) {
     const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
@@ -1173,6 +1202,8 @@
     bossEncounterForStage,
     bossEncounterCount,
     stageMissionProfile,
+    planetContractProfile,
+    planetContractNodeStep,
     stageDuration,
     magnetPullStrength,
     magnetPullSpeed,
