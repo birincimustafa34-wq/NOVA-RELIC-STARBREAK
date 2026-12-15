@@ -1336,6 +1336,7 @@
     }
   }
 
+  const PLANETARY_ENEMY_TELEGRAPH_DASH = [7, 6];
   const PLANETARY_ENEMY_RENDER_TYPES = new Set(Rules.planetaryEnemyTypes());
   const PLANETARY_ENEMY_RUNTIME_PROFILES = Object.freeze(Object.fromEntries(
     Rules.planetaryEnemyTypes().map(type => [type, Rules.planetaryEnemyProfile(type)])
@@ -5325,60 +5326,72 @@
     }
   }
 
+  function drawPlanetaryEnemyLineTelegraph(color, x1, y1, x2, y2, alpha = null) {
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = alpha ?? (0.45 + Math.sin(worldClock * 22) * 0.22);
+    ctx.lineWidth = 2;
+    ctx.setLineDash(PLANETARY_ENEMY_TELEGRAPH_DASH);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawPlanetaryEnemyCircleTelegraph(color, x, y, radius, alpha = null) {
+    const opacity = alpha ?? (0.45 + Math.sin(worldClock * 22) * 0.22);
+    ctx.strokeStyle = color; ctx.fillStyle = color;
+    ctx.globalAlpha = opacity; ctx.lineWidth = 2;
+    ctx.setLineDash(PLANETARY_ENEMY_TELEGRAPH_DASH);
+    ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.globalAlpha = opacity * 0.08; ctx.fill();
+    ctx.globalAlpha = opacity; ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
   function drawPlanetaryEnemyTelegraph(enemy) {
     if (!PLANETARY_ENEMY_RENDER_TYPES.has(enemy.type)) return;
     const color = enemy.renderColor || '#c8eeff';
     const tell = enemy.planetaryTell > 0;
     const pulse = 0.45 + Math.sin(worldClock * 22) * 0.22;
-    const line = (x1, y1, x2, y2, alpha = pulse) => {
-      ctx.strokeStyle = color; ctx.globalAlpha = alpha; ctx.lineWidth = 2;
-      ctx.setLineDash([7, 6]); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);
-    };
-    const circle = (x, y, radius, alpha = pulse) => {
-      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.globalAlpha = alpha;
-      ctx.lineWidth = 2; ctx.setLineDash([7, 6]); ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fillStyle = color; ctx.globalAlpha = alpha * 0.08; ctx.fill(); ctx.globalAlpha = alpha; ctx.stroke(); ctx.setLineDash([]);
-    };
     ctx.save();
     if (tell) {
       const tx = enemy.planetaryTargetX, ty = enemy.planetaryTargetY;
-      if (['riftReaver','slagBurrower','vinePouncer'].includes(enemy.type)) {
-        circle(tx, ty, enemy.type === 'riftReaver' ? 46 : 38);
+      if (enemy.type === 'riftReaver' || enemy.type === 'slagBurrower' || enemy.type === 'vinePouncer') {
+        drawPlanetaryEnemyCircleTelegraph(color, tx, ty, enemy.type === 'riftReaver' ? 46 : 38);
         ctx.fillStyle = color; ctx.globalAlpha = 0.95; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
         ctx.fillText(enemy.type === 'riftReaver' ? 'EXIT GATE // REPOSITION' : (enemy.type === 'slagBurrower' ? 'ERUPTION POINT' : 'LEAP LANDING'), tx, ty - 52);
       } else if (enemy.type === 'prismSentry' || enemy.type === 'echoStalker') {
         const length = enemy.type === 'prismSentry' ? 420 : 320;
-        line(enemy.x, enemy.y, enemy.x + Math.cos(enemy.planetaryAngle) * length, enemy.y + Math.sin(enemy.planetaryAngle) * length);
-        if (enemy.type === 'prismSentry') { line(enemy.x, enemy.y, enemy.x + Math.cos(enemy.planetaryAngle - 0.34) * length, enemy.y + Math.sin(enemy.planetaryAngle - 0.34) * length, 0.45); line(enemy.x, enemy.y, enemy.x + Math.cos(enemy.planetaryAngle + 0.34) * length, enemy.y + Math.sin(enemy.planetaryAngle + 0.34) * length, 0.45); }
+        drawPlanetaryEnemyLineTelegraph(color, enemy.x, enemy.y, enemy.x + Math.cos(enemy.planetaryAngle) * length, enemy.y + Math.sin(enemy.planetaryAngle) * length);
+        if (enemy.type === 'prismSentry') { drawPlanetaryEnemyLineTelegraph(color, enemy.x, enemy.y, enemy.x + Math.cos(enemy.planetaryAngle - 0.34) * length, enemy.y + Math.sin(enemy.planetaryAngle - 0.34) * length, 0.45); drawPlanetaryEnemyLineTelegraph(color, enemy.x, enemy.y, enemy.x + Math.cos(enemy.planetaryAngle + 0.34) * length, enemy.y + Math.sin(enemy.planetaryAngle + 0.34) * length, 0.45); }
       } else if (enemy.type === 'foldMarauder') {
-        circle(tx, ty, 36); circle(enemy.x, enemy.y, 30, 0.55);
-        line(tx, ty, enemy.x, enemy.y, 0.55);
+        drawPlanetaryEnemyCircleTelegraph(color, tx, ty, 36); drawPlanetaryEnemyCircleTelegraph(color, enemy.x, enemy.y, 30, 0.55);
+        drawPlanetaryEnemyLineTelegraph(color, tx, ty, enemy.x, enemy.y, 0.55);
       } else if (enemy.type === 'obsidianReaver') {
         ctx.translate(enemy.x, enemy.y); ctx.rotate(enemy.planetaryAngle);
         ctx.fillStyle = color; ctx.globalAlpha = 0.13; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 158, -0.88, 0.88); ctx.closePath(); ctx.fill();
         ctx.globalAlpha = pulse; ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 158, -0.88, 0.88); ctx.stroke();
       } else if (enemy.type === 'ventCaller' || enemy.type === 'emberBomber' || enemy.type === 'seedMortar') {
         const count = enemy.type === 'ventCaller' || enemy.type === 'seedMortar' ? 3 : 2;
-        for (let i = 0; i < count; i++) circle(tx + Math.cos(enemy.planetaryAngle + i * Math.PI * 2 / count) * (enemy.type === 'emberBomber' ? 84 : 98), ty + Math.sin(enemy.planetaryAngle + i * Math.PI * 2 / count) * (enemy.type === 'emberBomber' ? 84 : 98), 34, pulse - i * 0.08);
+        for (let i = 0; i < count; i++) drawPlanetaryEnemyCircleTelegraph(color, tx + Math.cos(enemy.planetaryAngle + i * Math.PI * 2 / count) * (enemy.type === 'emberBomber' ? 84 : 98), ty + Math.sin(enemy.planetaryAngle + i * Math.PI * 2 / count) * (enemy.type === 'emberBomber' ? 84 : 98), 34, pulse - i * 0.08);
       } else if (enemy.type === 'ashMason') {
         const angle = enemy.planetaryAngle + Math.PI / 2, length = Math.hypot(W, H) * 0.52;
-        line(tx - Math.cos(angle) * length, ty - Math.sin(angle) * length, tx + Math.cos(angle) * length, ty + Math.sin(angle) * length);
+        drawPlanetaryEnemyLineTelegraph(color, tx - Math.cos(angle) * length, ty - Math.sin(angle) * length, tx + Math.cos(angle) * length, ty + Math.sin(angle) * length);
       } else if (enemy.type === 'frostHowler') {
-        circle(enemy.x, enemy.y, 86 + (1 - enemy.planetaryTell / Math.max(0.01, PLANETARY_ENEMY_RUNTIME_PROFILES[enemy.type].warning)) * 50);
+        drawPlanetaryEnemyCircleTelegraph(color, enemy.x, enemy.y, 86 + (1 - enemy.planetaryTell / Math.max(0.01, PLANETARY_ENEMY_RUNTIME_PROFILES[enemy.type].warning)) * 50);
       } else if (enemy.type === 'crystalMason') {
         const radius = 82; const p = [];
         for (let i = 0; i < 3; i++) p.push({ x: tx + Math.cos(enemy.planetaryAngle + i * Math.PI * 2 / 3) * radius, y: ty + Math.sin(enemy.planetaryAngle + i * Math.PI * 2 / 3) * radius });
-        line(p[0].x,p[0].y,p[1].x,p[1].y); line(p[1].x,p[1].y,p[2].x,p[2].y); line(p[2].x,p[2].y,p[0].x,p[0].y);
+        drawPlanetaryEnemyLineTelegraph(color, p[0].x,p[0].y,p[1].x,p[1].y); drawPlanetaryEnemyLineTelegraph(color, p[1].x,p[1].y,p[2].x,p[2].y); drawPlanetaryEnemyLineTelegraph(color, p[2].x,p[2].y,p[0].x,p[0].y);
       } else if (enemy.type === 'mirrorStag' || enemy.type === 'avalancheManta') {
-        line(enemy.x, enemy.y, enemy.x + Math.cos(enemy.planetaryAngle) * 360, enemy.y + Math.sin(enemy.planetaryAngle) * 360);
-        if (enemy.type === 'mirrorStag') line(enemy.x, enemy.y, enemy.x + Math.cos(enemy.planetaryAngle + 0.48) * 280, enemy.y + Math.sin(enemy.planetaryAngle + 0.48) * 280, 0.48);
+        drawPlanetaryEnemyLineTelegraph(color, enemy.x, enemy.y, enemy.x + Math.cos(enemy.planetaryAngle) * 360, enemy.y + Math.sin(enemy.planetaryAngle) * 360);
+        if (enemy.type === 'mirrorStag') drawPlanetaryEnemyLineTelegraph(color, enemy.x, enemy.y, enemy.x + Math.cos(enemy.planetaryAngle + 0.48) * 280, enemy.y + Math.sin(enemy.planetaryAngle + 0.48) * 280, 0.48);
       } else if (enemy.type === 'snowSeer' || enemy.type === 'pollenHexer') {
-        circle(tx, ty, enemy.type === 'snowSeer' ? 84 : 92);
+        drawPlanetaryEnemyCircleTelegraph(color, tx, ty, enemy.type === 'snowSeer' ? 84 : 92);
       } else if (enemy.type === 'thornTitan') {
         const reach = Math.hypot(W, H) * 0.42;
-        for (const angle of [0, Math.PI / 2, Math.PI]) line(tx, ty, tx + Math.cos(angle) * reach, ty + Math.sin(angle) * reach);
+        for (const angle of [0, Math.PI / 2, Math.PI]) drawPlanetaryEnemyLineTelegraph(color, tx, ty, tx + Math.cos(angle) * reach, ty + Math.sin(angle) * reach);
       }
     } else if (enemy.type === 'avalancheManta' && enemy.planetaryState === 'glide') {
-      line(enemy.x, enemy.y, enemy.x + enemy.planetaryVX * 0.65, enemy.y + enemy.planetaryVY * 0.65);
+      drawPlanetaryEnemyLineTelegraph(color, enemy.x, enemy.y, enemy.x + enemy.planetaryVX * 0.65, enemy.y + enemy.planetaryVY * 0.65);
     } else if (enemy.type === 'mycelialOracle') {
       ctx.strokeStyle = color; ctx.globalAlpha = 0.22 + Math.sin(worldClock * 4) * 0.08; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(enemy.x, enemy.y, 285, 0, Math.PI * 2); ctx.stroke();
