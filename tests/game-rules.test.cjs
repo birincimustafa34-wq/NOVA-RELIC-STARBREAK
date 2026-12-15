@@ -2310,7 +2310,7 @@ test('Stage 16 build reports and the Pilot Archive derive named synergies from s
   assert.match(gameSource, /ACTIVE RELIC SYNERGIES/);
   assert.match(gameSource, /SYNERGIES: /);
   assert.match(gameSource, /Rules\.relicBuildProfile\(run\.build\?\.ranks/);
-  assert.match(gameSource, /item\.name \+ '<\\/b> · ' \+ item\.description/);
+  assert.ok(gameSource.includes("'<span class=\"tag\"><b>' + item.name + '</b> · ' + item.description"));
   assert.match(gameSource, /item\.name \+ ' — ' \+ item\.description/);
   assert.match(gameSource, /NO SYNERGY FORGED/);
 });
