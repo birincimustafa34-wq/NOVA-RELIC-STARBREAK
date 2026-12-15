@@ -2658,6 +2658,11 @@ test('Stage 20 makes every exclusive enemy reachable before its planet campaign 
   };
   for (const [planetId, types] of Object.entries(exclusiveTypes)) {
     const finalStage = campaignStageLimits[planetId];
+    const fullRoster = Rules.planetEnemyTypes(planetId, 25);
+    const campaignRoster = Rules.planetEnemyTypes(planetId, finalStage);
+    for (const type of fullRoster) {
+      assert.ok(campaignRoster.includes(type), `${type} is unreachable in the ${planetId} campaign`);
+    }
     for (const type of types) {
       assert.ok(
         Rules.planetEnemyTypes(planetId, finalStage).includes(type),
