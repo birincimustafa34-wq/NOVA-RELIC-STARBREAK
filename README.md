@@ -1,3 +1,19 @@
+## NOVA//RELIC — STARBREAK 3.0.0: INPUT AND ACCESSIBILITY PASS
+
+**Keyboard, touch and standard-mapped gamepad input now share clearer controls, menu navigation and reduced-motion options.**
+
+## 3.0.0 — Input and Accessibility Pass
+
+- Added standard Gamepad API support: left stick movement, right stick aiming, right trigger fire, A dash, B Relic Pulse, X arena interaction, Start pause, and D-pad menu navigation/selection.
+- Added F assisted auto-aim fire. Existing WASD / arrow movement, mouse aim-and-hold fire, Space dash, Q pulse, E interact, P pause and M mute remain available.
+- Menus and upgrade choices now expose dialog semantics and managed focus, with Tab trapping, arrow/Home/End navigation, Escape back behavior and focus return to the game canvas.
+- Touch action controls activate via accessible click input as well as pointer input; mouse/pen canvas input restores canvas focus. Pointer cancellation and window focus loss clear held inputs.
+- Added OS-preference-aware and user-toggleable reduced-motion mode; screen shake and CSS transitions are suppressed when enabled.
+- Added visible focus rings, 44-pixel minimum button height, larger planet/pause touch targets, forced-colors styles, descriptive control labels, keyboard shortcuts, and screen-reader help linked to the canvas.
+- No new runtime dependency or network request. Existing campaign/challenge record schemas, game balance and entity caps are unchanged. No key-remapping UI was added; original keyboard defaults remain.
+- GitHub Actions run [49651737383](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49651737383) passed both JavaScript syntax checks and **202/202** regression tests.
+- Browser playthrough, real gamepad/physical-device testing, touch hardware checks, screen-reader audit and FPS/thermal benchmarking were not performed.
+
 ## NOVA//RELIC — STARBREAK 2.9.0: EXPEDITION CHALLENGE PROTOCOLS
 
 **Three optional challenge protocols add controlled difficulty trade-offs with separate local records.**
