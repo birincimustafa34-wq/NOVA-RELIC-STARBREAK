@@ -126,9 +126,9 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 3.1.0', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 3.1.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.1.0/);
+test('runtime title and stage HUD describe Ascension Update 3.1.1', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 3.1.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.1.1/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -407,8 +407,8 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=planetary-enemy-overhaul-20261216',
-    'game.js?v=planetary-enemy-overhaul-20261216'
+    'game-rules.js?v=planetary-enemy-overhaul-20261216b',
+    'game.js?v=planetary-enemy-overhaul-20261216b'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
   assert.match(indexSource, /ASCENSION UPDATE 3\.1\.0/);
@@ -740,9 +740,9 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 });
 
 
-test('3.1.0 release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 3.1.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.1.0/);
+test('3.1.1 release labels the 25-stage campaign in both runtime and static shell', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 3.1.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.1.1/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1200,8 +1200,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 12 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=planetary-enemy-overhaul-20261216'));
-  assert.ok(indexSource.includes('game.js?v=planetary-enemy-overhaul-20261216'));
+  assert.ok(indexSource.includes('game-rules.js?v=planetary-enemy-overhaul-20261216b'));
+  assert.ok(indexSource.includes('game.js?v=planetary-enemy-overhaul-20261216b'));
 });
 
 
@@ -1848,7 +1848,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /planetary-enemy-overhaul-20261216/);
+  assert.match(indexSource, /planetary-enemy-overhaul-20261216b/);
   assert.match(indexSource, /archivePanel/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.1\.0/);
 });
@@ -2121,7 +2121,7 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /PREDICTIVE CROSSFIRE \/\/ LEAVE BOTH FANS/);
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
-  assert.match(indexSource, /planetary-enemy-overhaul-20261216/);
+  assert.match(indexSource, /planetary-enemy-overhaul-20261216b/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.1\.0/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.1\.0/);
 
@@ -2289,7 +2289,7 @@ test('Stage 17 runtime keeps one world device, bounds its effect lifetime and ex
   assert.match(indexSource, /id="touchInteract"/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.1\.0/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.1\.0/);
-  assert.match(indexSource, /planetary-enemy-overhaul-20261216/);
+  assert.match(indexSource, /planetary-enemy-overhaul-20261216b/);
 });
 
   
@@ -2534,7 +2534,7 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   assert.match(gameSource, /CHALLENGE BEST SCORES/);
   assert.match(indexSource, /\.challengeGrid/);
   assert.match(indexSource, /\.challengePanel/);
-  assert.match(indexSource, /planetary-enemy-overhaul-20261216/);
+  assert.match(indexSource, /planetary-enemy-overhaul-20261216b/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.1\.0/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.1\.0/);
 });
@@ -2607,7 +2607,7 @@ test('Stage 19 exposes reduced-motion controls, accessible labels and minimum bu
   assert.match(indexSource, /aria-describedby="gameControlHelp"/);
   assert.match(indexSource, /tabindex="0" role="img"/);
   assert.match(indexSource, /aria-hidden="false"/);
-  assert.match(indexSource, /planetary-enemy-overhaul-20261216/);
+  assert.match(indexSource, /planetary-enemy-overhaul-20261216b/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.1\.0/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.1\.0/);
 });
@@ -2641,6 +2641,34 @@ test('Stage 20 adds exactly twenty new enemies, five to each planet, without sha
   profile.mechanic = 'tampered';
   assert.equal(Rules.planetaryEnemyProfile('riftReaver').mechanic, 'portal-flank');
   assert.equal(Rules.planetaryEnemyProfile('unknownEnemy'), null);
+});
+
+test('Stage 20 makes every exclusive enemy reachable before its planet campaign ends', () => {
+  const campaignStageLimits = {
+    'nova-prime': 25,
+    pyraxis: 18,
+    glaciera: 15,
+    'verdant-9': 20
+  };
+  const exclusiveTypes = {
+    'nova-prime': ['riftReaver','prismSentry','echoStalker','foldMarauder','voidHarrier'],
+    pyraxis: ['slagBurrower','emberBomber','obsidianReaver','ventCaller','ashMason'],
+    glaciera: ['frostHowler','crystalMason','mirrorStag','snowSeer','avalancheManta'],
+    'verdant-9': ['vinePouncer','pollenHexer','seedMortar','mycelialOracle','thornTitan']
+  };
+  for (const [planetId, types] of Object.entries(exclusiveTypes)) {
+    const finalStage = campaignStageLimits[planetId];
+    for (const type of types) {
+      assert.ok(
+        Rules.planetEnemyTypes(planetId, finalStage).includes(type),
+        `${type} must unlock within ${planetId}'s ${finalStage}-stage campaign`
+      );
+      assert.equal(Rules.planetaryEnemyProfile(type).planetId, planetId);
+    }
+  }
+  assert.equal(Rules.bossEncounterForStage(14, 15), null);
+  assert.equal(Rules.planetEnemyTypes('glaciera', 13).includes('avalancheManta'), false);
+  assert.equal(Rules.planetEnemyTypes('glaciera', 14).includes('avalancheManta'), true);
 });
 
 test('Stage 20 planetary enemy attacks use bounded projectiles and hazards with readable telegraphs', () => {
