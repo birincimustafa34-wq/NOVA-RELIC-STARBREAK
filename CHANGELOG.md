@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.0 — Planet Contracts 2.0
+
+- Added four optional planet-specific side contracts with distinct interaction mechanics and world markers.
+- Added three deterministic objective nodes per eligible non-boss stage, with capped score rewards and a dedicated HUD line.
+- Unfinished side contracts expire without increasing mission failures or blocking the campaign; boss encounters and original mission rotation remain intact.
+- Added tests for planet profiles, action gates, stage/boss exclusions and runtime integration.
+- Browser playthrough, device testing and frame-rate benchmarking were not performed.
+
 ## 2.3.0 — Planetary Encounter Director
 
 - Added planet-specific deterministic encounter role cycles and role-aware spawn selection.
