@@ -601,7 +601,7 @@
     splitter: 'swarm',
     siphon: 'control', nullAnchor: 'control', fissureSower: 'control',
     cryoSapper: 'control', rootweaver: 'control',
-    relay: 'support', bloomBroodmother: 'support'
+    relay: 'support', bloomBroodmother: 'swarm'
   });
 
   const PLANET_ENCOUNTER_DIRECTORS = Object.freeze({
@@ -618,7 +618,7 @@
       conflicts: { cryoSapper: ['auroraLancer', 'crystalMason'], auroraLancer: ['cryoSapper'], crystalMason: ['cryoSapper'] }
     },
     'verdant-9': {
-      cycle: ['pressure', 'swarm', 'artillery', 'skirmish', 'control', 'support', 'striker', 'pressure'],
+      cycle: ['striker', 'swarm', 'artillery', 'skirmish', 'control', 'support', 'tank', 'striker'],
       conflicts: { rootweaver: ['sporeWeaver', 'thornTitan'], sporeWeaver: ['rootweaver'], thornTitan: ['rootweaver'] }
     }
   });
@@ -641,15 +641,20 @@
 
     const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
     const resolvedSpawnIndex = Number.isFinite(spawnIndex) ? Math.max(0, Math.floor(spawnIndex)) : 0;
-    const role = profile.cycle[(resolvedSpawnIndex + resolvedStage - 1) % profile.cycle.length];
-    if (!safeTypes.length) return { role, types: [], usedFallback: false };
+    const startIndex = (resolvedSpawnIndex + resolvedStage - 1) % profile.cycle.length;
+    const scheduledRole = profile.cycle[startIndex];
+    if (!safeTypes.length) return { role: scheduledRole, types: [], usedFallback: false };
 
-    const roleTypes = safeTypes.filter(type => ENCOUNTER_ROLE_BY_TYPE[type] === role);
-    return {
-      role,
-      types: roleTypes.length ? roleTypes : safeTypes,
-      usedFallback: roleTypes.length === 0
-    };
+    // Skip roles whose archetypes have not unlocked yet. This keeps early-world
+    // encounters purposeful instead of silently mixing every available species.
+    for (let offset = 0; offset < profile.cycle.length; offset++) {
+      const role = profile.cycle[(startIndex + offset) % profile.cycle.length];
+      const roleTypes = safeTypes.filter(type => ENCOUNTER_ROLE_BY_TYPE[type] === role);
+      if (roleTypes.length) return { role, types: roleTypes, usedFallback: false };
+    }
+
+    // Preserve forward compatibility for future enemy IDs without role metadata.
+    return { role: scheduledRole, types: safeTypes, usedFallback: true };
   }
 
   const PLANETARY_ENEMY_PROFILES = Object.freeze({
