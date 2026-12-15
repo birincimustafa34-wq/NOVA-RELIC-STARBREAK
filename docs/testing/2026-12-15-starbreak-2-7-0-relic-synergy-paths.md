@@ -3,8 +3,9 @@
 - Date: 2026-12-15
 - Release: 2.7.0
 - Roadmap: Stage 16 — Relic Synergy Paths
-- Verified code/test commit: `5bc687386b97a4eeca851a3c9fa16a1a1c5e1c63`
-- GitHub Actions: [run #280](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49637929066) — success
+- Verified code/test commit: `f686da4530a17d6e3ad94da519078b962025c402`
+- GitHub Actions: [run #290](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49638890202) — success
+- Final UI refinements: visible synergy effect descriptions in upgrade previews, build reports, unlock toasts and Pilot Archive; refreshed asset cache key.
 
 ## Automated verification
 
@@ -32,4 +33,4 @@ The effects are derived from the existing upgrade-rank map. Additional ranks do 
 
 ## Scope note
 
-The CI run validates the code and regression suite at the verified code/test commit above. Documentation-only release-record commits followed it; the final repository head is checked separately after this QA record is added.
+The CI run validates the final 2.7.0 runtime, rules, tests and UI/cache-key refinements at the verified code/test commit above. Documentation release-record changes are checked by the subsequent final-head CI run.
