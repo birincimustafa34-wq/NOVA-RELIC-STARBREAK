@@ -381,6 +381,69 @@
     }));
   }
 
+
+  const ENCOUNTER_ROLE_BY_TYPE = Object.freeze({
+    skitter: 'pressure', hunter: 'pressure', cindermaw: 'pressure',
+    flanker: 'skirmish', embercoil: 'skirmish', phaseWraith: 'skirmish',
+    lancer: 'striker', ashwing: 'striker', auroraLancer: 'striker', ricochet: 'striker',
+    artillery: 'artillery', sniper: 'artillery', magmaMortar: 'artillery',
+    shardcaster: 'artillery', riftConductor: 'artillery', thornback: 'artillery',
+    sporeWeaver: 'artillery',
+    sentinel: 'tank', aegisWarden: 'tank', basaltBulwark: 'tank',
+    splitter: 'swarm',
+    siphon: 'control', nullAnchor: 'control', fissureSower: 'control',
+    cryoSapper: 'control', rootweaver: 'control',
+    relay: 'support', bloomBroodmother: 'support'
+  });
+
+  const PLANET_ENCOUNTER_DIRECTORS = Object.freeze({
+    'nova-prime': {
+      cycle: ['pressure', 'artillery', 'pressure', 'tank', 'striker', 'control', 'support', 'skirmish'],
+      conflicts: { siphon: ['nullAnchor'], nullAnchor: ['siphon'] }
+    },
+    pyraxis: {
+      cycle: ['pressure', 'artillery', 'skirmish', 'control', 'striker', 'tank', 'pressure'],
+      conflicts: { fissureSower: ['ashwing'], ashwing: ['fissureSower'] }
+    },
+    glaciera: {
+      cycle: ['tank', 'skirmish', 'artillery', 'pressure', 'control', 'striker'],
+      conflicts: { cryoSapper: ['auroraLancer'], auroraLancer: ['cryoSapper'] }
+    },
+    'verdant-9': {
+      cycle: ['pressure', 'swarm', 'artillery', 'skirmish', 'control', 'support', 'striker', 'pressure'],
+      conflicts: { rootweaver: ['sporeWeaver'], sporeWeaver: ['rootweaver'] }
+    }
+  });
+
+  function planetEncounterPlan(planetId, stage, spawnIndex, availableTypes, activeTypes = {}) {
+    const profile = PLANET_ENCOUNTER_DIRECTORS[planetId];
+    if (!profile || !Array.isArray(availableTypes)) return null;
+
+    const unlockedTypes = [];
+    for (const type of availableTypes) {
+      if (typeof type === 'string' && type && !unlockedTypes.includes(type)) unlockedTypes.push(type);
+    }
+    if (!unlockedTypes.length) return { role: null, types: [], usedFallback: false };
+
+    const active = activeTypes && typeof activeTypes === 'object' ? activeTypes : {};
+    const safeTypes = unlockedTypes.filter(type => {
+      const conflicts = profile.conflicts[type];
+      return !Array.isArray(conflicts) || !conflicts.some(conflict => Number(active[conflict]) > 0);
+    });
+
+    const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
+    const resolvedSpawnIndex = Number.isFinite(spawnIndex) ? Math.max(0, Math.floor(spawnIndex)) : 0;
+    const role = profile.cycle[(resolvedSpawnIndex + resolvedStage - 1) % profile.cycle.length];
+    if (!safeTypes.length) return { role, types: [], usedFallback: false };
+
+    const roleTypes = safeTypes.filter(type => ENCOUNTER_ROLE_BY_TYPE[type] === role);
+    return {
+      role,
+      types: roleTypes.length ? roleTypes : safeTypes,
+      usedFallback: roleTypes.length === 0
+    };
+  }
+
   function planetEnemyTypes(planetId, stage) {
     const table = PLANET_ENEMY_TABLES[planetId] || PLANET_ENEMY_TABLES['nova-prime'];
     const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
@@ -1079,6 +1142,7 @@
     normalizeVector,
     campaignProgression,
     planetEnemyTypes,
+    planetEncounterPlan,
     planetEnemyCatalog,
     relayShieldProfile,
     relayCanShieldTarget,
