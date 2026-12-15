@@ -4194,7 +4194,7 @@
       if (bullet.shape === 'planetField') {
         bullet.life -= dt;
         bullet.tickTimer = Math.max(0, (bullet.tickTimer || 0) - dt);
-        const inside = Math.hypot(pilot.x - bullet.x, pilot.y - bullet.y) <= bullet.fieldRadius + pilot.radius;
+        const inside = Rules.segmentCircleHit(pilot.previousX, pilot.previousY, pilot.x, pilot.y, bullet.x, bullet.y, bullet.fieldRadius + pilot.radius);
         if (bullet.life > 0 && inside && bullet.tickTimer <= 0 && pilot.invuln <= 0) {
           hitPlayer(bullet.damage, bullet.x, bullet.y);
           if (game.phase === 'playing') {
@@ -4211,9 +4211,10 @@
         bullet.armed = bullet.armTimer <= 0;
         bullet.life -= dt;
         const distanceToMine = Math.hypot(pilot.x - bullet.x, pilot.y - bullet.y);
+        const crossedMineTrigger = Rules.segmentCircleHit(pilot.previousX, pilot.previousY, pilot.x, pilot.y, bullet.x, bullet.y, bullet.triggerRadius + pilot.radius);
         const triggered = bullet.triggerMode === 'timer'
           ? previousFuse > 0 && bullet.armTimer <= 0
-          : bullet.armed && distanceToMine <= bullet.triggerRadius + pilot.radius;
+          : bullet.armed && crossedMineTrigger;
         if (triggered || bullet.life <= 0) {
           if (distanceToMine <= bullet.blastRadius + pilot.radius && pilot.invuln <= 0) {
             hitPlayer(bullet.damage, bullet.x, bullet.y);
@@ -5386,6 +5387,10 @@
         if (enemy.type === 'mirrorStag') drawPlanetaryEnemyLineTelegraph(color, enemy.x, enemy.y, enemy.x + Math.cos(enemy.planetaryAngle + 0.48) * 280, enemy.y + Math.sin(enemy.planetaryAngle + 0.48) * 280, 0.48);
       } else if (enemy.type === 'snowSeer' || enemy.type === 'pollenHexer') {
         drawPlanetaryEnemyCircleTelegraph(color, tx, ty, enemy.type === 'snowSeer' ? 84 : 92);
+      } else if (enemy.type === 'mycelialOracle') {
+        drawPlanetaryEnemyCircleTelegraph(color, enemy.x, enemy.y, 285, 0.35 + pulse * 0.5);
+        ctx.fillStyle = color; ctx.globalAlpha = 0.96; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
+        ctx.fillText('MYCELIAL PULSE // BREAK SUPPORT LINK', enemy.x, enemy.y - 300);
       } else if (enemy.type === 'thornTitan') {
         const reach = Math.hypot(W, H) * 0.42;
         for (const angle of [0, Math.PI / 2, Math.PI]) drawPlanetaryEnemyLineTelegraph(color, tx, ty, tx + Math.cos(angle) * reach, ty + Math.sin(angle) * reach);
