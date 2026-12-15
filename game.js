@@ -1336,6 +1336,14 @@
     }
   }
 
+  const PLANETARY_ENEMY_RENDER_TYPES = new Set(Rules.planetaryEnemyTypes());
+  const PLANETARY_ENEMY_ACTIVE_CAPS = Object.freeze({
+    riftReaver: 1, prismSentry: 1, echoStalker: 2, foldMarauder: 1, voidHarrier: 1,
+    slagBurrower: 1, emberBomber: 2, obsidianReaver: 1, ventCaller: 1, ashMason: 1,
+    frostHowler: 1, crystalMason: 1, mirrorStag: 2, snowSeer: 1, avalancheManta: 1,
+    vinePouncer: 2, pollenHexer: 1, seedMortar: 1, mycelialOracle: 1, thornTitan: 1
+  });
+
   function spawnEnemy() {
     if (game.enemies.length >= MAX_ENEMIES) return;
     const wave = game.wave;
@@ -1376,6 +1384,10 @@
     if (types.includes('auroraLancer') && activeAuroraLancers >= 1) types = types.filter(type => type !== 'auroraLancer');
     if (types.includes('rootweaver') && activeRootweavers >= 2) types = types.filter(type => type !== 'rootweaver');
     if (types.includes('bloomBroodmother') && activeBroodmothers >= 1) types = types.filter(type => type !== 'bloomBroodmother');
+    types = types.filter(type => {
+      const cap = PLANETARY_ENEMY_ACTIVE_CAPS[type];
+      return !cap || (activeTypes[type] || 0) < cap;
+    });
     if (!types.length) return;
     const activeSiphons = activeTypes.siphon || 0;
     if (types.includes('siphon') && wave >= 6 && game.spawnedThisWave % 9 === 6 && activeSiphons < 2) types = ['siphon'];
@@ -1433,7 +1445,13 @@
       mineTell: 0, mineTimer: rand(3.4, 4.2), mineX: x, mineY: y,
       auroraState: type === 'auroraLancer' ? 'stalk' : null, auroraTell: 0, auroraTimer: rand(2.6, 3.4), auroraDashTimer: 0, auroraDashVX: 0, auroraDashVY: 0, auroraAngle: 0,
       rootTell: 0, rootTimer: rand(3.2, 4), rootX1: x, rootY1: y, rootX2: x, rootY2: y,
-      broodTimer: rand(4.8, 5.8)
+      broodTimer: rand(4.8, 5.8),
+      planetaryTimer: rand(1.7, 2.8), planetaryTell: 0, planetaryState: 'stalk',
+      planetaryAngle: 0, planetaryAngle2: 0, planetaryTargetX: x, planetaryTargetY: y,
+      planetaryOriginX: x, planetaryOriginY: y, planetaryTimer2: 0,
+      planetaryVX: 0, planetaryVY: 0, planetaryDashTimer: 0,
+      planetaryBurrowed: false, planetaryPulseCooldown: 0,
+      planetaryHitCooldown: 0, planetaryFieldCooldown: 0
     });
     game.spawnedThisWave++;
   }
@@ -2691,6 +2709,457 @@
     }
   }
 
+  function firePlanetaryEnemyShot(x, y, angle, speed, damage, color, shape = 'planetShard', extra = {}) {
+    addEnemyBullet({
+      x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+      damage, radius: extra.radius || 5, life: extra.life || 3.4,
+      color, shape, ...extra
+    });
+  }
+
+  function addPlanetaryRing(enemy, color, speed, maxRadius, damage, gapAngle = null, chillStacks = 0) {
+    if (game.enemyBullets.length >= 150) game.enemyBullets.shift();
+    addEnemyBullet({
+      x: enemy.x, y: enemy.y, vx: 0, vy: 0, damage, radius: 8, life: maxRadius / speed,
+      color, shape: 'planetRing', radialSpeed: speed, ringRadius: 10, maxRadius,
+      gapAngle, gapHalfAngle: gapAngle === null ? Math.PI : 0.46,
+      gapRotation: gapAngle === null ? 0 : 0.42, chillStacks, edgeWidth: 12
+    });
+  }
+
+  function addPlanetaryField(x, y, radius, life, damage, color, effect = 'chill') {
+    if (game.enemyBullets.length >= 150) game.enemyBullets.shift();
+    addEnemyBullet({
+      x, y, vx: 0, vy: 0, damage, radius: 7, life,
+      color, shape: 'planetField', fieldRadius: radius, fieldEffect: effect,
+      tickTimer: 0, tickInterval: effect === 'pollen' ? 0.68 : 0.92,
+      chillStacks: effect === 'pollen' ? 2 : 1
+    });
+  }
+
+  function addPlanetaryMine(x, y, enemy, settings = {}) {
+    if (game.enemyBullets.length >= 150) game.enemyBullets.shift();
+    addEnemyBullet({
+      x: clamp(x, 36, W - 36), y: clamp(y, 36, H - 36), vx: 0, vy: 0,
+      damage: settings.damage ?? Math.max(5, Math.round(enemy.damage * 0.42)),
+      radius: settings.radius || 7, life: settings.life || 4.4,
+      color: settings.color || enemy.renderColor, shape: 'planetMine',
+      armTimer: settings.armTimer ?? 0.82, triggerRadius: settings.triggerRadius || 62,
+      blastRadius: settings.blastRadius || 76, effect: settings.effect || 'burn',
+      triggerMode: settings.triggerMode || 'proximity', burstCount: settings.burstCount || 0,
+      burstSpeed: settings.burstSpeed || 190, burstDamage: settings.burstDamage || 4
+    });
+  }
+
+  function addPlanetaryHazard(x1, y1, x2, y2, enemy, kind = 'fire', duration = 1.65, radius = 9) {
+    if (Math.hypot(x2 - x1, y2 - y1) < 1.5) return false;
+    if (game.enemyHazards.length >= 110) game.enemyHazards.shift();
+    game.enemyHazards.push({
+      x1, y1, x2, y2, radius, damage: Math.max(4, Math.round(enemy.damage * 0.34)),
+      life: duration, maxLife: duration, kind,
+      rootDuration: kind === 'root' ? 0.62 : 0,
+      hitCooldown: 0, hitCooldownMax: 0.72
+    });
+    return true;
+  }
+
+  function updatePlanetaryEnemy(enemy, pilot, dt, distanceToPilot, direction, speed) {
+    const profile = Rules.planetaryEnemyProfile(enemy.type);
+    if (!profile) return false;
+    const dx = direction.x, dy = direction.y;
+    const perpendicularX = -dy * enemy.orbitDirection;
+    const perpendicularY = dx * enemy.orbitDirection;
+    const inRange = distanceToPilot < profile.range;
+    const predict = (lead = 0.38) => ({
+      x: clamp(pilot.x + (pilot.vx || 0) * lead, 64, W - 64),
+      y: clamp(pilot.y + (pilot.vy || 0) * lead, 64, H - 64)
+    });
+    const warn = () => {
+      enemy.planetaryTell = profile.warning;
+      enemy.planetaryAngle = angleTo(enemy, pilot);
+      enemy.planetaryTargetX = predict().x;
+      enemy.planetaryTargetY = predict().y;
+    };
+    const finish = () => {
+      enemy.planetaryTimer = profile.cooldown;
+      enemy.planetaryTell = 0;
+      enemy.planetaryState = 'stalk';
+    };
+    const damage = (scale = profile.damageScale) => Math.max(4, Math.round(enemy.damage * scale));
+    const moveToward = (desired, approach = 0.62, retreat = 0.28, orbit = 0.16) => {
+      if (distanceToPilot > desired + 35) {
+        enemy.x += dx * speed * approach * dt; enemy.y += dy * speed * approach * dt;
+      } else if (distanceToPilot < desired - 45) {
+        enemy.x -= dx * speed * retreat * dt; enemy.y -= dy * speed * retreat * dt;
+      } else {
+        enemy.x += perpendicularX * speed * orbit * dt; enemy.y += perpendicularY * speed * orbit * dt;
+      }
+    };
+
+    if (enemy.type === 'riftReaver') {
+      moveToward(250, 0.74, 0.12, 0.18);
+      if (enemy.planetaryState === 'tell') {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          enemy.planetaryOriginX = enemy.x; enemy.planetaryOriginY = enemy.y;
+          const away = Rules.normalizeVector(enemy.x - pilot.x, enemy.y - pilot.y);
+          enemy.x = clamp(pilot.x + away.x * 156 + perpendicularX * 86, enemy.radius + 8, W - enemy.radius - 8);
+          enemy.y = clamp(pilot.y + away.y * 156 + perpendicularY * 86, enemy.radius + 8, H - enemy.radius - 8);
+          enemy.phaseInvuln = 0.34; enemy.planetaryState = 'recovery'; enemy.planetaryTimer2 = 0.42;
+          const attackAngle = angleTo(enemy, pilot);
+          for (const offset of [-0.28, 0, 0.28]) firePlanetaryEnemyShot(enemy.x, enemy.y, attackAngle + offset, 225, damage(), '#bd9dff', 'planetShard', { radius: 5 });
+          addBurst(enemy.x, enemy.y, '#b99aff', 14, 138);
+        }
+      } else if (enemy.planetaryState === 'recovery') {
+        enemy.planetaryTimer2 -= dt;
+        if (enemy.planetaryTimer2 <= 0) finish();
+      } else {
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && inRange) {
+          warn(); enemy.planetaryState = 'tell';
+          enemy.planetaryTargetX = clamp(pilot.x + dx * 118, 70, W - 70);
+          enemy.planetaryTargetY = clamp(pilot.y + dy * 118, 70, H - 70);
+        }
+      }
+    } else if (enemy.type === 'prismSentry') {
+      moveToward(328, 0.28, 0.08, 0.06);
+      if (enemy.planetaryTell > 0) {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          const angle = enemy.planetaryAngle;
+          for (const offset of [-0.34, 0, 0.34]) firePlanetaryEnemyShot(enemy.x, enemy.y, angle + offset, 238, damage(), '#f7b4ff', 'prism', { radius: 5 });
+          finish(); addBurst(enemy.x, enemy.y, '#f5b8ff', 9, 100);
+        }
+      } else {
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && inRange) warn();
+      }
+    } else if (enemy.type === 'echoStalker') {
+      moveToward(288, 0.82, 0.3, 0.32);
+      if (enemy.planetaryState === 'echo-second') {
+        enemy.planetaryTimer2 -= dt;
+        if (enemy.planetaryTimer2 <= 0) {
+          firePlanetaryEnemyShot(enemy.x, enemy.y, angleTo(enemy, pilot), 258, damage(), '#a7d8ff', 'echo', { radius: 5 });
+          finish();
+        }
+      } else if (enemy.planetaryTell > 0) {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          firePlanetaryEnemyShot(enemy.x, enemy.y, enemy.planetaryAngle, 235, damage(), '#d0b5ff', 'echo', { radius: 5 });
+          enemy.planetaryState = 'echo-second'; enemy.planetaryTimer2 = 0.34;
+        }
+      } else {
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && inRange) warn();
+      }
+    } else if (enemy.type === 'foldMarauder') {
+      moveToward(310, 0.66, 0.2, 0.18);
+      if (enemy.planetaryTell > 0) {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          const gateX = enemy.planetaryTargetX, gateY = enemy.planetaryTargetY;
+          const oldX = enemy.x, oldY = enemy.y;
+          enemy.x = clamp(gateX - dx * 72, enemy.radius, W - enemy.radius);
+          enemy.y = clamp(gateY - dy * 72, enemy.radius, H - enemy.radius);
+          enemy.phaseInvuln = 0.24;
+          const gateAngle = Math.atan2(gateY - oldY, gateX - oldX);
+          firePlanetaryEnemyShot(oldX, oldY, gateAngle, 215, damage(), '#b59aff', 'cross', { radius: 5 });
+          firePlanetaryEnemyShot(enemy.x, enemy.y, angleTo(enemy, pilot), 238, damage(0.82), '#91dcff', 'cross', { radius: 5 });
+          addBurst(oldX, oldY, '#aa8fff', 8, 100); addBurst(enemy.x, enemy.y, '#95dfff', 13, 135);
+          finish();
+        }
+      } else {
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && inRange) {
+          warn();
+          const offset = enemy.orbitDirection * 176;
+          enemy.planetaryTargetX = clamp(pilot.x + perpendicularX * offset, 66, W - 66);
+          enemy.planetaryTargetY = clamp(pilot.y + perpendicularY * offset, 66, H - 66);
+        }
+      }
+    } else if (enemy.type === 'voidHarrier') {
+      moveToward(340, 0.48, 0.12, 0.3);
+      enemy.planetaryTimer -= dt;
+      if (enemy.planetaryTimer <= 0 && inRange) {
+        addPlanetaryRing(enemy, '#b5a0ff', 142, Math.min(470, Math.hypot(W, H) * 0.47), damage(), enemy.planetaryAngle, 0);
+        enemy.planetaryAngle = Math.atan2(pilot.y - enemy.y, pilot.x - enemy.x) + worldClock * 0.18;
+        finish();
+        addBurst(enemy.x, enemy.y, '#ad9cff', 15, 148);
+      }
+      enemy.planetaryAngle += dt * 0.34;
+    } else if (enemy.type === 'slagBurrower') {
+      if (enemy.planetaryState === 'burrow') {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        const travel = Math.min(1, dt * 2.2);
+        enemy.x += (enemy.planetaryTargetX - enemy.x) * travel;
+        enemy.y += (enemy.planetaryTargetY - enemy.y) * travel;
+        if (enemy.planetaryTell <= 0) {
+          enemy.planetaryBurrowed = false; enemy.phaseInvuln = 0.24;
+          addPlanetaryRing(enemy, '#ff8a54', 180, 180, damage(0.58), null, 0);
+          addBurst(enemy.x, enemy.y, '#ff7b4a', 22, 185);
+          enemy.planetaryState = 'recovery'; enemy.planetaryTimer2 = 0.5;
+        }
+      } else if (enemy.planetaryState === 'recovery') {
+        enemy.planetaryTimer2 -= dt;
+        if (enemy.planetaryTimer2 <= 0) finish();
+      } else {
+        moveToward(240, 0.58, 0.2, 0.14);
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && inRange) {
+          warn(); enemy.planetaryState = 'burrow'; enemy.planetaryBurrowed = true;
+          enemy.phaseInvuln = 1.4;
+        }
+      }
+    } else if (enemy.type === 'emberBomber') {
+      moveToward(360, 0.48, 0.08, 0.12);
+      if (enemy.planetaryTell > 0) {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          const point = predict(0.62);
+          const sideX = -Math.sin(enemy.planetaryAngle) * 86;
+          const sideY = Math.cos(enemy.planetaryAngle) * 86;
+          addPlanetaryMine(point.x + sideX, point.y + sideY, enemy, { armTimer: 0.7, life: 3.6, triggerMode: 'timer', effect: 'burn', color: '#ff9251', blastRadius: 78 });
+          addPlanetaryMine(point.x - sideX, point.y - sideY, enemy, { armTimer: 1.18, life: 3.9, triggerMode: 'timer', effect: 'burn', color: '#ffc06a', blastRadius: 78 });
+          finish();
+        }
+      } else {
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && inRange) warn();
+      }
+    } else if (enemy.type === 'obsidianReaver') {
+      if (enemy.planetaryTell > 0) {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          const angle = angleTo(enemy, pilot);
+          const targetAngle = angleTo(enemy, pilot);
+          if (distanceToPilot < 158 && Rules.isAngleInArc(targetAngle, enemy.planetaryAngle, 0.88)) {
+            const canBurn = pilot.invuln <= 0;
+            hitPlayer(damage(), enemy.x, enemy.y);
+            if (canBurn && game.phase === 'playing') ignitePlayer(2.4, 1.1);
+          }
+          addPlanetaryRing(enemy, '#ff965e', 220, 106, damage(0.18), null, 0);
+          finish(); addBurst(enemy.x, enemy.y, '#ffad72', 12, 126);
+        }
+      } else {
+        moveToward(126, 0.92, 0.12, 0.1);
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && distanceToPilot < 250) {
+          enemy.planetaryAngle = angleTo(enemy, pilot);
+          enemy.planetaryTell = profile.warning;
+        }
+      }
+    } else if (enemy.type === 'ventCaller') {
+      moveToward(390, 0.32, 0.08, 0.2);
+      if (enemy.planetaryTell > 0) {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          const point = predict(0.44);
+          for (let i = 0; i < 3; i++) addPlanetaryMine(
+            point.x + Math.cos(enemy.planetaryAngle + i * Math.PI * 2 / 3) * 98,
+            point.y + Math.sin(enemy.planetaryAngle + i * Math.PI * 2 / 3) * 98,
+            enemy, { armTimer: 0.95 + i * 0.48, life: 3.2 + i * 0.48, triggerMode: 'timer',
+              effect: 'burn', color: '#ff754d', blastRadius: 58, radius: 8 }
+          );
+          finish();
+        }
+      } else {
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && inRange) warn();
+      }
+    } else if (enemy.type === 'ashMason') {
+      moveToward(360, 0.28, 0.08, 0.08);
+      if (enemy.planetaryTell > 0) {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          const length = Math.hypot(W, H) * 0.55;
+          const a = enemy.planetaryAngle + Math.PI / 2;
+          addPlanetaryHazard(
+            clamp(enemy.planetaryTargetX - Math.cos(a) * length, 8, W - 8),
+            clamp(enemy.planetaryTargetY - Math.sin(a) * length, 8, H - 8),
+            clamp(enemy.planetaryTargetX + Math.cos(a) * length, 8, W - 8),
+            clamp(enemy.planetaryTargetY + Math.sin(a) * length, 8, H - 8),
+            enemy, 'fire', 1.65, 11
+          );
+          finish();
+        }
+      } else {
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && inRange) warn();
+      }
+    } else if (enemy.type === 'frostHowler') {
+      moveToward(220, 0.72, 0.18, 0.18);
+      if (enemy.planetaryTell > 0) {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          addPlanetaryRing(enemy, '#9deaff', 152, 310, damage(), null, 1);
+          finish(); addBurst(enemy.x, enemy.y, '#9deaff', 18, 170);
+        }
+      } else {
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && distanceToPilot < profile.range) warn();
+      }
+    } else if (enemy.type === 'crystalMason') {
+      moveToward(330, 0.32, 0.08, 0.12);
+      if (enemy.planetaryTell > 0) {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          const radius = 82, centerX = enemy.planetaryTargetX, centerY = enemy.planetaryTargetY;
+          const points = Array.from({ length: 3 }, (_, i) => ({
+            x: centerX + Math.cos(enemy.planetaryAngle + i * Math.PI * 2 / 3) * radius,
+            y: centerY + Math.sin(enemy.planetaryAngle + i * Math.PI * 2 / 3) * radius
+          }));
+          for (let i = 0; i < 3; i++) addPlanetaryHazard(points[i].x, points[i].y, points[(i + 1) % 3].x, points[(i + 1) % 3].y, enemy, 'ice', 2.25, 8);
+          finish();
+        }
+      } else {
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && inRange) warn();
+      }
+    } else if (enemy.type === 'mirrorStag') {
+      moveToward(260, 0.92, 0.26, 0.3);
+      if (enemy.planetaryTell > 0) {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          const oldAngle = enemy.planetaryAngle;
+          enemy.x = clamp(enemy.x + perpendicularX * 108, enemy.radius, W - enemy.radius);
+          enemy.y = clamp(enemy.y + perpendicularY * 108, enemy.radius, H - enemy.radius);
+          const newAngle = angleTo(enemy, pilot);
+          firePlanetaryEnemyShot(enemy.x, enemy.y, oldAngle, 240, damage(), '#a8d9ff', 'ice', { radius: 5, chillStacks: 1, chillDuration: 1.2 });
+          firePlanetaryEnemyShot(enemy.x, enemy.y, newAngle, 240, damage(), '#dcf7ff', 'ice', { radius: 5, chillStacks: 1, chillDuration: 1.2 });
+          enemy.phaseInvuln = 0.2; finish();
+        }
+      } else {
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && inRange) warn();
+      }
+    } else if (enemy.type === 'snowSeer') {
+      moveToward(430, 0.3, 0.06, 0.1);
+      if (enemy.planetaryTell > 0) {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          addPlanetaryField(enemy.planetaryTargetX, enemy.planetaryTargetY, 84, 3.6, damage(0.12), '#9cecff', 'chill');
+          finish();
+        }
+      } else {
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && inRange) warn();
+      }
+    } else if (enemy.type === 'avalancheManta') {
+      if (enemy.planetaryState === 'glide') {
+        const oldX = enemy.x, oldY = enemy.y;
+        enemy.x = clamp(enemy.x + enemy.planetaryVX * dt, enemy.radius, W - enemy.radius);
+        enemy.y = clamp(enemy.y + enemy.planetaryVY * dt, enemy.radius, H - enemy.radius);
+        enemy.planetaryDashTimer -= dt;
+        if (Math.hypot(enemy.x - oldX, enemy.y - oldY) > 4) addPlanetaryHazard(oldX, oldY, enemy.x, enemy.y, enemy, 'ice', 1.5, 8);
+        if (enemy.planetaryDashTimer <= 0) {
+          for (let i = -2; i <= 2; i++) firePlanetaryEnemyShot(enemy.x, enemy.y, enemy.planetaryAngle + i * 0.2, 215, damage(0.5), '#a8ecff', 'ice', { radius: 4.5, chillStacks: 1, chillDuration: 1.2 });
+          finish();
+        }
+      } else if (enemy.planetaryTell > 0) {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          enemy.planetaryState = 'glide'; enemy.planetaryDashTimer = 0.72;
+          enemy.planetaryVX = Math.cos(enemy.planetaryAngle) * 430;
+          enemy.planetaryVY = Math.sin(enemy.planetaryAngle) * 430;
+        }
+      } else {
+        moveToward(300, 0.65, 0.14, 0.22);
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && inRange) warn();
+      }
+    } else if (enemy.type === 'vinePouncer') {
+      if (enemy.planetaryState === 'leap') {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        const travel = Math.min(1, dt * 2.8);
+        enemy.x += (enemy.planetaryTargetX - enemy.x) * travel;
+        enemy.y += (enemy.planetaryTargetY - enemy.y) * travel;
+        if (enemy.planetaryTell <= 0) {
+          enemy.phaseInvuln = 0; enemy.planetaryState = 'stalk';
+          const a = enemy.planetaryAngle, length = 118;
+          addPlanetaryHazard(enemy.x - Math.cos(a) * length, enemy.y - Math.sin(a) * length, enemy.x + Math.cos(a) * length, enemy.y + Math.sin(a) * length, enemy, 'root', 2.1, 9);
+          addPlanetaryHazard(enemy.x - Math.cos(a + Math.PI / 2) * length, enemy.y - Math.sin(a + Math.PI / 2) * length, enemy.x + Math.cos(a + Math.PI / 2) * length, enemy.y + Math.sin(a + Math.PI / 2) * length, enemy, 'root', 2.1, 9);
+          enemy.planetaryTimer = profile.cooldown;
+        }
+      } else {
+        moveToward(244, 0.82, 0.18, 0.16);
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && distanceToPilot < profile.range) {
+          warn(); enemy.planetaryState = 'leap'; enemy.phaseInvuln = profile.warning + 0.1;
+        }
+      }
+    } else if (enemy.type === 'pollenHexer') {
+      moveToward(380, 0.35, 0.08, 0.24);
+      if (enemy.planetaryTell > 0) {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          addPlanetaryField(enemy.planetaryTargetX, enemy.planetaryTargetY, 92, 4.0, damage(0.1), '#b8ea82', 'pollen');
+          finish();
+        }
+      } else {
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && inRange) warn();
+      }
+    } else if (enemy.type === 'seedMortar') {
+      moveToward(435, 0.24, 0.05, 0.08);
+      if (enemy.planetaryTell > 0) {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          const point = predict(0.5);
+          for (let i = 0; i < 3; i++) addPlanetaryMine(
+            point.x + Math.cos(enemy.planetaryAngle + i * Math.PI * 2 / 3) * 104,
+            point.y + Math.sin(enemy.planetaryAngle + i * Math.PI * 2 / 3) * 104,
+            enemy, { armTimer: 0.92, life: 4.6, triggerMode: 'proximity', effect: 'thorn',
+              color: '#a7e88b', triggerRadius: 72, burstCount: 6, burstDamage: damage(0.18), blastRadius: 54 }
+          );
+          finish();
+        }
+      } else {
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && inRange) warn();
+      }
+    } else if (enemy.type === 'mycelialOracle') {
+      moveToward(410, 0.26, 0.05, 0.14);
+      enemy.planetaryTimer -= dt;
+      if (enemy.planetaryTell > 0) {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          let healed = 0;
+          for (const ally of game.enemies) {
+            if (ally.dead || ally === enemy || Math.hypot(ally.x - enemy.x, ally.y - enemy.y) > 285) continue;
+            const repair = Math.min(ally.maxHp * 0.16, ally.maxHp - ally.hp);
+            if (repair > 0) { ally.hp += repair; ally.flash = Math.max(ally.flash, 0.08); healed++; }
+            ally.mycelialSpeedTimer = Math.max(ally.mycelialSpeedTimer || 0, 1.7);
+          }
+          addBurst(enemy.x, enemy.y, '#a4ed91', 18 + healed * 2, 150);
+          finish();
+        }
+      } else if (enemy.planetaryTimer <= 0 && distanceToPilot < profile.range) warn();
+    } else if (enemy.type === 'thornTitan') {
+      moveToward(360, 0.26, 0.05, 0.1);
+      if (enemy.planetaryTell > 0) {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          const cx = enemy.planetaryTargetX, cy = enemy.planetaryTargetY;
+          const directions = [0, Math.PI / 2, Math.PI];
+          for (const angle of directions) {
+            const reach = Math.hypot(W, H) * 0.43;
+            addPlanetaryHazard(
+              clamp(cx, 10, W - 10), clamp(cy, 10, H - 10),
+              clamp(cx + Math.cos(angle) * reach, 10, W - 10),
+              clamp(cy + Math.sin(angle) * reach, 10, H - 10),
+              enemy, 'root', 2.15, 12
+            );
+          }
+          finish();
+        }
+      } else {
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && inRange) warn();
+      }
+    }
+    return true;
+  }
+
   function updateEnemies(dt) {
     const p = game.player;
     for (const enemy of game.enemies) {
@@ -2731,8 +3200,11 @@
       const dist = Math.max(1, Math.hypot(dx, dy));
       const dir = { x: dx / dist, y: dy / dist };
       const inGravityWake = game.weather?.type === 'gravity' && Math.hypot(enemy.x - game.weather.x, enemy.y - game.weather.y) < game.weather.radius;
-      const speed = enemy.speed * (enemy.slow > 0 ? 0.48 : 1) * (inGravityWake ? 0.74 : 1);
-      if (enemy.type === 'riftConductor') {
+      const speed = enemy.speed * (enemy.slow > 0 ? 0.48 : 1) * (inGravityWake ? 0.74 : 1) * ((enemy.mycelialSpeedTimer || 0) > 0 ? 1.18 : 1);
+      enemy.mycelialSpeedTimer = Math.max(0, (enemy.mycelialSpeedTimer || 0) - dt);
+      if (updatePlanetaryEnemy(enemy, p, dt, dist, dir, speed)) {
+        // Planet-exclusive enemies use their own bounded behavior profile.
+      } else if (enemy.type === 'riftConductor') {
         const desired = 286;
         if (dist > desired + 38) { enemy.x += dir.x * speed * 0.58 * dt; enemy.y += dir.y * speed * 0.58 * dt; }
         else if (dist < desired - 48) { enemy.x -= dir.x * speed * 0.32 * dt; enemy.y -= dir.y * speed * 0.32 * dt; }
@@ -3617,7 +4089,7 @@
       }
       bullet.hitTargets ||= [];
       for (const enemy of game.enemies) {
-        if (enemy.dead || enemy.phaseInvuln > 0 || !Rules.segmentCircleHit(previousX, previousY, bullet.x, bullet.y, enemy.x, enemy.y, enemy.radius + bullet.radius)) continue;
+        if (enemy.dead || enemy.planetaryBurrowed || enemy.phaseInvuln > 0 || !Rules.segmentCircleHit(previousX, previousY, bullet.x, bullet.y, enemy.x, enemy.y, enemy.radius + bullet.radius)) continue;
         if (!Rules.registerHit(bullet.hitTargets, enemy.id)) continue;
         damageEnemy(enemy, bullet.damage);
         addParticle(bullet.x, bullet.y, bullet.drone ? '#c0a4ff' : '#a4f9ff', 70, 0.16, 2.2);
