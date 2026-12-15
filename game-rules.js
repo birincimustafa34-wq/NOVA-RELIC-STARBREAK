@@ -1166,8 +1166,61 @@
     return ranks;
   }
 
+
+  const RELIC_SYNERGY_DEFS = Object.freeze([
+    Object.freeze({
+      id: 'arc-overdrive', name: 'ARC OVERDRIVE',
+      requires: Object.freeze({ overclock: 2, chain: 1 }),
+      description: 'Chain-Arc cadence stabilizes the firing loop: 6% shorter primary-shot interval.',
+      modifiers: Object.freeze({ fireIntervalMultiplier: 0.94 })
+    }),
+    Object.freeze({
+      id: 'phase-striker', name: 'PHASE STRIKER',
+      requires: Object.freeze({ phase: 1, phaseEcho: 1 }),
+      description: 'Phase Echo rides the dash vector: 12% more dash-wake damage.',
+      modifiers: Object.freeze({ dashDamageMultiplier: 1.12 })
+    }),
+    Object.freeze({
+      id: 'prismatic-pyre', name: 'PRISMATIC ARTILLERY',
+      requires: Object.freeze({ pyre: 1, fireDamage: 1 }),
+      description: 'Thermal embers sustain a hotter burn: 12% more burn damage per tick.',
+      modifiers: Object.freeze({ burnDamageMultiplier: 1.12 })
+    }),
+    Object.freeze({
+      id: 'aegis-bulwark', name: 'AEGIS BULWARK',
+      requires: Object.freeze({ aegis: 1, aegisOrbit: 1 }),
+      description: 'The orbital guard feeds the matrix: +0.4 shield regeneration per second after the normal recovery delay.',
+      modifiers: Object.freeze({ shieldRegenBonus: 0.4 })
+    })
+  ]);
+
+  function relicSynergyProfile(upgrades) {
+    const ranks = normalizeRelicRanks(upgrades);
+    const active = RELIC_SYNERGY_DEFS.filter(definition =>
+      Object.entries(definition.requires).every(([key, rank]) => (ranks[key] || 0) >= rank)
+    ).map(definition => ({
+      id: definition.id,
+      name: definition.name,
+      description: definition.description,
+      requires: { ...definition.requires }
+    }));
+    const modifiers = {
+      fireIntervalMultiplier: 1,
+      dashDamageMultiplier: 1,
+      burnDamageMultiplier: 1,
+      shieldRegenBonus: 0
+    };
+    for (const definition of RELIC_SYNERGY_DEFS) {
+      if (!active.some(item => item.id === definition.id)) continue;
+      for (const [key, value] of Object.entries(definition.modifiers)) modifiers[key] = value;
+    }
+    return { active, modifiers };
+  }
+
   function relicBuildProfile(upgrades) {
     const ranks = normalizeRelicRanks(upgrades);
+    const synergyProfile = relicSynergyProfile(ranks);
+    const synergies = synergyProfile.active;
     const categoryCounts = { weapon: 0, defense: 0, mobility: 0, utility: 0 };
     const categoryFor = {};
     for (const [category, keys] of Object.entries(RELIC_CATEGORY_KEYS)) {
@@ -1184,19 +1237,18 @@
     if (!totalRanks) {
       return {
         name: 'UNFORGED FRAME', focus: 'none', categoryCounts, strength: 'No active relic focus',
-        tradeoff: 'No relics integrated yet', upgrades: []
+        tradeoff: 'No relics integrated yet', upgrades: [], synergies
       };
     }
     const priority = ['weapon', 'defense', 'mobility', 'utility'];
     const focus = [...priority].sort((a, b) => categoryCounts[b] - categoryCounts[a] || priority.indexOf(a) - priority.indexOf(b))[0];
     const weapon = categoryCounts.weapon;
-    const defense = categoryCounts.defense;
-    const mobility = categoryCounts.mobility;
     let name;
-    if (weapon >= 4 && ranks.pyre > 0 && ranks.fireDamage > 0) name = 'PRISMATIC ARTILLERY';
-    else if (weapon >= 3 && ranks.overclock > 0 && (ranks.chain > 0 || ranks.drones > 0)) name = 'ARC OVERDRIVE';
-    else if (defense >= 3 && (ranks.aegis > 0 || ranks.aegisOrbit > 0)) name = 'AEGIS BULWARK';
-    else if (mobility >= 2 && (ranks.phase > 0 || ranks.phaseEcho > 0)) name = 'PHASE STRIKER';
+    if (synergies.some(item => item.id === 'prismatic-pyre')) name = 'PRISMATIC ARTILLERY';
+    else if (synergies.some(item => item.id === 'arc-overdrive')) name = 'ARC OVERDRIVE';
+    else if (synergies.some(item => item.id === 'aegis-bulwark')) name = 'AEGIS BULWARK';
+    else if (synergies.some(item => item.id === 'phase-striker')) name = 'PHASE STRIKER';
+    else if (weapon >= 3 && ranks.overclock > 0 && (ranks.chain > 0 || ranks.drones > 0)) name = 'WEAPON SPECIALIST';
     else name = ({
       weapon: 'WEAPON SPECIALIST',
       defense: 'DEFENSE WARDEN',
@@ -1213,7 +1265,7 @@
       .filter(category => category !== focus)
       .sort((a, b) => categoryCounts[a] - categoryCounts[b] || priority.indexOf(a) - priority.indexOf(b))[0];
     const tradeoff = 'Less investment in ' + leastInvested;
-    return { name, focus, categoryCounts, strength, tradeoff, upgrades: ordered };
+    return { name, focus, categoryCounts, strength, tradeoff, upgrades: ordered, synergies };
   }
 
   function normalizeProgressionProfile(raw, planetIds = DEFAULT_PROGRESSION_PLANETS) {
@@ -1414,6 +1466,7 @@
     recordProgressionRun,
     progressionCommendations,
     relicBuildProfile,
+    relicSynergyProfile,
     enemyTypes: Object.keys(ENEMIES),
     upgradeTypes: Object.keys(UPGRADES)
   };
