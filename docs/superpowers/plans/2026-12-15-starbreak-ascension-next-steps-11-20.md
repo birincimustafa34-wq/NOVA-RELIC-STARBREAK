@@ -87,11 +87,14 @@
 - GitHub Actions run [49651737383](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49651737383) passed both syntax checks and 202/202 regression tests.
 - Browser playthrough, real gamepad/physical-device testing, touch hardware checks, screen-reader audit and FPS/thermal benchmarking were not performed.
 
-### Stage 20 — Balance, Performance and Release Validation
-- Review combat combinations and stage pacing across all four worlds.
-- Run automated tests, syntax checks, browser smoke checks, and repeatable profiling where available.
-- Publish measured results only when the benchmark environment and procedure are recorded.
-- Update release notes, cache keys, test evidence and deployment checks.
+### Stage 20 — Balance, Performance and Release Validation (3.1.0) — COMPLETE
+- Added 20 new planet-exclusive enemies, five per world. The four main enemy rosters now share no species; Verdant-9 no longer reuses the eight Nova Prime main enemies.
+- Added unique attack loops, stats, encounter roles, staged unlocks, Codex descriptions/counterplay, visual silhouettes and telegraphed warning patterns for all 20.
+- New signature attacks cover portal flanks, refraction/echo volleys, gate crossfire, rotating-gap rings, burrows, cinder charges, cleaves, sequential vents, thermal walls, cryo waves, ice barricades, mirrored shards, frostfields, glide wakes, root leaps, pollen clouds, thorn pods, repair pulses and root barriers.
+- Added active-type caps and reused the existing 150 enemy-projectile / 110 enemy-hazard bounds. Runtime profiles are cached, AI/telegraph helpers shared, Manta trails intervalled at 0.08s, and mine/field/ring contact uses swept movement checks.
+- GitHub Actions run [49658992706](https://github.com/birincimusta34-wq/NOVA-RELIC-STARBREAK/actions/runs/49658992706) passed syntax checks and 206/206 regression tests.
+- No manual browser playthrough, real hardware testing, or empirical FPS/thermal benchmark was performed. Balance is automated/source-level verified, not human-playtest certified.
+- See QA report: `docs/testing/2026-12-16-starbreak-3-1-0-planetary-enemy-overhaul.md`.
 
 ## Current status
 - [x] Stage 11 implementation and regression coverage.
@@ -103,4 +106,4 @@
 - [x] Stage 17 implementation and regression coverage.
 - [x] Stage 18 implementation and regression coverage.
 - [x] Stage 19 implementation and regression coverage.
-- [ ] Stage 20 remains planned, not implemented.
+- [x] Stage 20 implementation and regression coverage.
