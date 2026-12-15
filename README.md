@@ -1,3 +1,20 @@
+## NOVA//RELIC — STARBREAK 3.1.0: PLANETARY ENEMY OVERHAUL
+
+**20 new planet-exclusive hostile species. Four distinct enemy rosters. Unique attack loops, silhouettes, warning tells and Codex counterplay.**
+
+## 3.1.0 — Planetary Enemy Overhaul (Stage 20)
+
+- Added five new enemies to each world: Nova Prime, Pyraxis, Glaciera and Verdant-9.
+- Removed the eight reused Nova Prime main enemies from Verdant-9. The four main planet rosters now share no enemy species.
+- Added 20 unique attack mechanics, combat stats, encounter roles, staged unlocks, Codex entries and visual silhouettes.
+- Added portal ambushes, refracted and delayed volleys, gate crossfire, rotating-gap waves, burrowing eruptions, timed cinder mines, frontal cleaves, staggered vents, thermal walls, cryo waves, ice barricades, mirrored shards, frostfields, glide wakes, root-jumps, pollen clouds, thorn pods, healing support pulses and root-lane barriers.
+- Added warning tells and player counterplay for every new attack.
+- Special enemy active counts, enemy bullets and hazards remain bounded. Shared runtime helpers, cached profiles and intervalled Manta trails reduce avoidable update/render work.
+- Swept pilot movement is checked for the new ring, field and proximity-mine attacks.
+- No save schema, campaign scoring, challenge-record schema, runtime dependency or network asset changed.
+- GitHub Actions [run #49658992706](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49658992706) passed both syntax checks and **206/206** regression tests.
+- Manual playthrough, hardware/device testing and FPS/thermal benchmarking were not performed.
+
 ## NOVA//RELIC — STARBREAK 3.0.0: INPUT AND ACCESSIBILITY PASS
 
 **Keyboard, touch and standard-mapped gamepad input now share clearer controls, menu navigation and reduced-motion options.**
