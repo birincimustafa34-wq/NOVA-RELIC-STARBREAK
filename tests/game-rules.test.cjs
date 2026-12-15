@@ -2310,6 +2310,8 @@ test('Stage 16 build reports and the Pilot Archive derive named synergies from s
   assert.match(gameSource, /ACTIVE RELIC SYNERGIES/);
   assert.match(gameSource, /SYNERGIES: /);
   assert.match(gameSource, /Rules\.relicBuildProfile\(run\.build\?\.ranks/);
+  assert.match(gameSource, /item\.name \+ '<\\/b> · ' \+ item\.description/);
+  assert.match(gameSource, /item\.name \+ ' — ' \+ item\.description/);
   assert.match(gameSource, /NO SYNERGY FORGED/);
 });
 
@@ -2319,6 +2321,8 @@ test('Stage 16 applies synergy modifiers only to their named mechanics and previ
   assert.match(gameSource, /burnDamageMultiplier/);
   assert.match(gameSource, /shieldRegenBonus/);
   assert.match(gameSource, /const synergyToForge = Rules\.relicSynergyProfile\(projectedRanks\)/);
+  assert.match(gameSource, /synergyToForge\.description/);
+  assert.match(gameSource, /newlyForgedSynergy\.description/);
   assert.match(gameSource, /RELIC SYNERGY FORGED/);
   assert.match(gameSource, /extra ranks do not multiply/i);
   assert.match(gameSource, /p\.relicSynergies = updatedSynergyProfile\.modifiers/);
