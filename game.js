@@ -1250,11 +1250,6 @@
   }
 
 
-  function setBossHudIntelVisible(visible) {
-    const element = $('bossIntel');
-    if (element && !visible) element.textContent = '';
-  }
-
   function spawnMeteor() {
     if (game.meteors.length > 2) return;
     const p = game.player;
@@ -2926,7 +2921,7 @@
     if (!boss.attack && boss.attackTimer <= 0) {
       if (boss.kind === 'starbreaker') { const tx=p.x+(p.vx||0)*0.42, ty=p.y+(p.vy||0)*0.42; boss.attack={type:'charge',state:'tell',timer:1.05,angle:angleTo(boss,{x:tx,y:ty})}; boss.attackTimer=3.2; }
       else if (boss.kind === 'gravity' && boss.phase >= 2) { boss.attack={type:'gravity',state:'tell',timer:0.85}; boss.attackTimer=3.0; }
-      else if (boss.kind === 'hydra') { boss.attack={type:'hydra',state:'tell',timer:0.82,bursts:0}; boss.attackTimer=2.6; }
+      else if (boss.kind === 'hydra') { boss.attack={type:'hydra',state:'tell',timer:0.82,bursts:0,angle:angleTo(boss,p)}; boss.attackTimer=2.6; }
       else if (boss.kind === 'cartographer') { const tx=p.x+(p.vx||0)*0.65,ty=p.y+(p.vy||0)*0.65; boss.attack={type:'cartograph',state:'tell',timer:0.96,angle:angleTo(boss,{x:tx,y:ty})}; boss.attackTimer=2.3; }
       else if (boss.planetId) { const profile=Rules.planetBossAttackProfile(boss.planetId,'major',boss.phase); boss.attack={type:'planetary',state:'tell',timer:profile.warning,angle:angleTo(boss,p)}; boss.attackTimer=profile.cooldown; }
       else if (boss.phase===1) { boss.attack={type:'radial',state:'tell',timer:0.86}; boss.attackTimer=2.15; }
@@ -2944,7 +2939,7 @@
         const dx=boss.x-p.x,dy=boss.y-p.y,d=Math.max(1,Math.hypot(dx,dy)); if(d<435){const pull=Math.min(30,(1-d/435)*30)*dt;p.x=clamp(p.x+dx/d*pull,p.radius,W-p.radius);p.y=clamp(p.y+dy/d*pull,p.radius,H-p.radius);}
         boss.beamHitTimer-=dt;if(d<100&&boss.beamHitTimer<=0){hitPlayer(9,boss.x,boss.y);boss.beamHitTimer=0.8;}if(a.timer<=0)boss.attack=null;
       } else if(a.type==='hydra' && a.state==='tell' && a.timer<=0){a.state='active';a.timer=0.26;a.bursts=0;sound('boss');}
-      else if(a.type==='hydra' && a.state==='active'){if(a.timer<=0&&a.bursts<3){const base=angleTo(boss,p)+(a.bursts-1)*0.16;for(let i=-2;i<=2;i++){const angle=base+i*0.13;addEnemyBullet({x:boss.x,y:boss.y,vx:Math.cos(angle)*265,vy:Math.sin(angle)*265,damage:13,radius:5,life:3.2,color:['#8af8ff','#ba9bff','#ff9ed0'][a.bursts]});}a.bursts++;a.timer=0.34;}if(a.bursts>=3)boss.attack=null;}
+      else if(a.type==='hydra' && a.state==='active'){if(a.timer<=0&&a.bursts<3){const base=a.bursts===0?a.angle:angleTo(boss,p)+(a.bursts-1)*0.16;for(let i=-2;i<=2;i++){const angle=base+i*0.13;addEnemyBullet({x:boss.x,y:boss.y,vx:Math.cos(angle)*265,vy:Math.sin(angle)*265,damage:13,radius:5,life:3.2,color:['#8af8ff','#ba9bff','#ff9ed0'][a.bursts]});}a.bursts++;a.timer=0.34;}if(a.bursts>=3)boss.attack=null;}
       else if(a.type==='cartograph' && a.state==='tell' && a.timer<=0){for(let i=-2;i<=2;i++){const angle=a.angle+i*0.115;addEnemyBullet({x:boss.x,y:boss.y,vx:Math.cos(angle)*305,vy:Math.sin(angle)*305,damage:15,radius:5,life:3.5,color:'#cb9bff',shape:'cross'});}for(let i=-1;i<=1;i++){const angle=a.angle+Math.PI/2+i*0.28;addEnemyBullet({x:boss.x,y:boss.y,vx:Math.cos(angle)*235,vy:Math.sin(angle)*235,damage:11,radius:4,life:3.6,color:'#8be9ff'});}boss.attack=null;sound('boss');}
       else if(a.type==='radial' && a.state==='tell' && a.timer<=0){const count=boss.phase===1?13:17;for(let i=0;i<count;i++){const angle=i/count*Math.PI*2+worldClock*0.18;addEnemyBullet({x:boss.x,y:boss.y,vx:Math.cos(angle)*(boss.phase===1?190:225),vy:Math.sin(angle)*(boss.phase===1?190:225),damage:15,radius:6,life:4,color:boss.color||'#ff77ae'});}boss.attack=null;sound('boss');}
       else if((a.type==='beam'||a.type==='lattice')&&a.state==='tell'&&a.timer<=0){a.state='active';a.timer=a.type==='lattice'?1.3:1.05;boss.beamHitTimer=0;sound('boss');}
@@ -3064,6 +3059,29 @@
 
   function drawBossLaneTelegraph(target, angle, halfWidth, range, color, label) {
     drawBossLaneShape(target, angle, halfWidth, range, color);
+    drawBossLabel(target, label, color);
+  }
+
+  function drawBossCrossFanTelegraph(target, angle, firstHalfAngle, secondHalfAngle, range, color, label) {
+    const drawFan = (direction, halfAngle) => {
+      ctx.save();
+      ctx.translate(target.x, target.y);
+      ctx.rotate(direction);
+      ctx.fillStyle = hexToRgba(color, 0.08);
+      ctx.strokeStyle = hexToRgba(color, 0.84);
+      ctx.lineWidth = 2;
+      ctx.setLineDash([9, 7]);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, range, -halfAngle, halfAngle);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    };
+    drawFan(angle, firstHalfAngle);
+    drawFan(angle + Math.PI / 2, secondHalfAngle);
     drawBossLabel(target, label, color);
   }
 
@@ -4644,10 +4662,10 @@
       if (attack.state === 'tell') drawBossLabel(boss, 'GRAVITY WELL // GET OUTSIDE THE PULL RING', '#dfd2ff');
     }
     if (attack?.type === 'hydra' && attack.state === 'tell') {
-      drawBossFanTelegraph(boss, attack.angle || angleTo(boss, game.player), 0.26, '#8af8ff', 'TRIPLE ION FAN // CHANGE DIRECTION BETWEEN BURSTS', 265 * 3.2);
+      drawBossFanTelegraph(boss, attack.angle, 0.26, '#8af8ff', 'TRIPLE ION FAN // CHANGE DIRECTION BETWEEN BURSTS', 265 * 3.2);
     }
     if (attack?.type === 'cartograph' && attack.state === 'tell') {
-      drawBossCrossTelegraph(boss, attack.angle, 0.23, 0.28, 305 * 3.5, '#cb9bff', 'PREDICTIVE CROSSFIRE // LEAVE BOTH FANS');
+      drawBossCrossFanTelegraph(boss, attack.angle, 0.23, 0.28, 305 * 3.5, '#cb9bff', 'PREDICTIVE CROSSFIRE // LEAVE BOTH FANS');
     }
     if (attack?.type === 'lattice') {
       const a = attack.state === 'tell' ? attack.angle : boss.beamAngle;
