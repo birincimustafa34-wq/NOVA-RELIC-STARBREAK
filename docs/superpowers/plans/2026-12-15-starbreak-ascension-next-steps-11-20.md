@@ -43,10 +43,13 @@
 - Added deterministic rule-profile, attack mapping, data immutability and runtime integration tests.
 - Browser playthrough, physical-device testing and FPS/thermal benchmarking were not performed.
 
-### Stage 15 — Mechanically Distinct Elite Traits
-- Add a small, curated set of elite traits that alter behavior rather than only HP/damage.
-- Restrict each elite to one primary trait at a time, with a unique visual mark and tell.
-- Keep elite combinations readable and bounded on mobile-sized arenas.
+### Stage 15 — Mechanically Distinct Elite Traits (2.6.0) — COMPLETE
+- Added two deterministic traits: Phase Step (a short warned lateral reposition) and Arc Guard (a temporary frontal damage guard).
+- Each elite receives at most one trait. Minions and specialist types whose existing mechanics conflict with the traits are excluded.
+- Added planet-tinted visual marks and clear pre-action tells. Phase Step is capped to a 90-pixel displacement; Arc Guard expires automatically and can be bypassed from behind.
+- Preserved elite stat multipliers, spawn selection, rank caps, enemy budgets, campaign progression and save data. No new projectile/minion entities or runtime dependencies.
+- Added deterministic profile, invalid-input, unchanged-stat and runtime integration regressions.
+- GitHub Actions run 49632835322 passed: both syntax checks and 185/185 tests. No manual browser, device or FPS/thermal testing was performed.
 
 ### Stage 16 — Relic Synergy Paths
 - Add transparent synergies for existing upgrade combinations.
@@ -79,4 +82,5 @@
 - [x] Stage 12 implementation and regression coverage.
 - [x] Stage 13 implementation and regression coverage.
 - [x] Stage 14 implementation and regression coverage.
-- [ ] Stages 15–20 are planned, not implemented.
+- [x] Stage 15 implementation and regression coverage.
+- [ ] Stages 16–20 are planned, not implemented.
