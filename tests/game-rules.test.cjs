@@ -126,9 +126,9 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 2.3.0', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.3.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.3.0/);
+test('runtime title and stage HUD describe Ascension Update 2.4.0', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 2.4.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.4.0/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -407,8 +407,8 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=planetary-encounter-director-20261215',
-    'game.js?v=planetary-encounter-director-20261215'
+    'game-rules.js?v=planet-contracts-20261215',
+    'game.js?v=planet-contracts-20261215'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
   assert.match(indexSource, /ASCENSION UPDATE 2\.3\.0/);
@@ -741,8 +741,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.3.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.3.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.4.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.4.0/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1204,8 +1204,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 12 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=planetary-encounter-director-20261215'));
-  assert.ok(indexSource.includes('game.js?v=planetary-encounter-director-20261215'));
+  assert.ok(indexSource.includes('game-rules.js?v=planet-contracts-20261215'));
+  assert.ok(indexSource.includes('game.js?v=planet-contracts-20261215'));
 });
 
 
@@ -1613,6 +1613,60 @@ test('field manual explains the new mission contracts and their non-blocking fai
 });
 
 
+test('Stage 13 offers four planet-specific side contracts without replacing the core mission rotation', () => {
+  const planetIds = ['nova-prime', 'pyraxis', 'glaciera', 'verdant-9'];
+  const profiles = planetIds.map(id => Rules.planetContractProfile(2, id, 25));
+  assert.deepEqual(profiles.map(profile => profile.id), ['rift-resonators', 'magma-vents', 'cryo-anchors', 'spore-nests']);
+  assert.deepEqual(profiles.map(profile => profile.mechanic), ['scan', 'dash', 'pulse', 'channel']);
+  assert.deepEqual(profiles.map(profile => profile.marker), ['resonator', 'vent', 'crystal', 'nest']);
+  for (const profile of profiles) {
+    assert.equal(profile.target, 3);
+    assert.ok(profile.reward > 0 && profile.reward <= 120);
+    assert.ok(profile.radius >= 40 && profile.radius <= 60);
+    assert.ok(profile.title && profile.instruction);
+  }
+  assert.equal(Rules.stageMissionProfile(2, 'nova-prime', 25).type, 'elimination');
+  assert.equal(Rules.stageMissionProfile(2, 'pyraxis', 25).type, 'salvage');
+  assert.equal(Rules.planetContractProfile(1, 'nova-prime', 25), null);
+  assert.equal(Rules.planetContractProfile(3, 'nova-prime', 25), null);
+  assert.equal(Rules.planetContractProfile(5, 'glaciera', 25), null);
+  assert.equal(Rules.planetContractProfile(20, 'pyraxis', 20), null);
+  assert.equal(Rules.planetContractProfile(26, 'verdant-9', 25), null);
+  assert.equal(Rules.planetContractProfile(2, 'unknown-world', 25), null);
+});
+
+test('planet contract node actions enforce scan, dash, pulse and stationary channel rules', () => {
+  const step = Rules.planetContractNodeStep;
+  assert.deepEqual(step('scan', { inRange: true }, 0.2, 0.3, 0.65), { progress: 0.5, complete: false });
+  assert.deepEqual(step('scan', { inRange: false }, 0.5, 0.2, 0.65), { progress: 0.2, complete: false });
+  assert.deepEqual(step('scan', { inRange: true }, 0.5, 0.2, 0.65), { progress: 0.65, complete: true });
+  assert.deepEqual(step('dash', { dashHit: false }, 0, 0.016, 1), { progress: 0, complete: false });
+  assert.deepEqual(step('dash', { dashHit: true }, 0, 0.016, 1), { progress: 0, complete: true });
+  assert.deepEqual(step('pulse', { pulseHit: true }, 0, 0.016, 1), { progress: 0, complete: true });
+  assert.deepEqual(step('channel', { inRange: true, channeling: false }, 0.6, 0.2, 1.25), { progress: 0.35, complete: false });
+  assert.deepEqual(step('channel', { inRange: true, channeling: true }, 0.6, 0.7, 1.25), { progress: 1.25, complete: true });
+  assert.deepEqual(step('unknown', {}, 0.3, 1, 1), { progress: 0, complete: false });
+});
+
+test('planet contracts are optional side objectives with distinct HUD, world markers and pulse/dash hooks', () => {
+  assert.match(gameSource, /function createPlanetContract\(/);
+  assert.match(gameSource, /function securePlanetContractNode\(/);
+  assert.match(gameSource, /function updatePlanetContract\(dt\)/);
+  assert.match(gameSource, /function drawPlanetContract\(\)/);
+  assert.match(gameSource, /Rules\.planetContractProfile\(game\.wave, game\.planetId/);
+  assert.match(gameSource, /Rules\.planetContractNodeStep\(/);
+  assert.match(gameSource, /contract\.mechanic === 'pulse'/);
+  assert.match(gameSource, /contract\.mechanic === 'dash'/);
+  assert.match(gameSource, /planetContractHud/);
+  assert.match(gameSource, /PLANET CONTRACT SECURED/);
+  assert.match(gameSource, /game\.waveMode === 'clearing'/);
+  assert.match(indexSource, /id="planetContractHud"/);
+  assert.match(gameSource, /never block stage or boss progression/i);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.4\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.4\.0/);
+});
+
+
 // Relic builds, replayability and persistent progression — Stage 9.
 const STAGE9_PLANETS = ['nova-prime', 'pyraxis', 'glaciera', 'verdant-9'];
 
@@ -1799,7 +1853,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /planetary-encounter-director-20261215/);
+  assert.match(indexSource, /planet-contracts-20261215/);
   assert.match(indexSource, /archivePanel/);
   assert.match(indexSource, /ASCENSION UPDATE 2\.3\.0/);
 });
