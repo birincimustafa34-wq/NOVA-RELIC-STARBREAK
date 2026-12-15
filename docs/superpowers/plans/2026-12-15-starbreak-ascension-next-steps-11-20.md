@@ -97,6 +97,9 @@
 - See QA report: `docs/testing/2026-12-16-starbreak-3-1-0-planetary-enemy-overhaul.md`.
 - 3.1.1 follow-up: Avalanche Manta unlock moved to Glaciera Stage 14; regression coverage now checks every planet's full roster against the world's playable campaign length. GitHub Actions [run #49663089871](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49663089871) passed 207/207 tests and both syntax checks.
 
+
+- 3.1.2 follow-up: corrected Thorn Titan's three-line attack to a true four-lane root cross and gave it a four-arm fortress silhouette distinct from Thornback. Encounter role selection now skips roles whose native types have not unlocked; Verdant-9's Broodmother fills the swarm role. Regression coverage now checks 20 unique signature mechanics and all playable planet-stage encounter plans (16 spawn indices per stage). GitHub Actions [run #49665592587](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49665592587) passed both syntax checks and 210/210 tests. No manual combat playthrough or empirical FPS/thermal benchmark was performed.
+
 ## Current status
 - [x] Stage 11 implementation and regression coverage.
 - [x] Stage 12 implementation and regression coverage.
