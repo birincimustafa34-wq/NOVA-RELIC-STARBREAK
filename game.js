@@ -10,7 +10,8 @@
   const modalContent = $('modalContent');
   const hud = $('hud');
   const touchControls = $('touchControls');
-  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motionPreference = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const reducedMotion = Boolean(motionPreference && motionPreference.matches);
 
   let W = 1280;
   let H = 720;
@@ -109,12 +110,14 @@
     keys: new Set(),
     mouse: { x: 0, y: 0, down: false, inside: false },
     touchMove: { x: 0, y: 0, active: false, pointerId: null },
-    touchFire: false
+    touchFire: false,
+    gamepad: { connected:false, moveX:0, moveY:0, aimX:0, aimY:0, aimActive:false, fire:false, buttonStates:[] }
   };
 
   const settings = {
     sound: true,
-    shake: !reducedMotion
+    shake: !reducedMotion,
+    reduceMotion: reducedMotion
   };
 
   const UPGRADE_CARDS = [
@@ -508,20 +511,108 @@
     } catch (_) { /* Audio is an enhancement, never a requirement. */ }
   }
 
+  function overlayFocusableControls() {
+    return Array.from(modalContent.querySelectorAll(
+      'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+    )).filter(element => element.getAttribute('aria-hidden') !== 'true');
+  }
+
+  function focusOverlayControls(direction = 'first') {
+    overlay.setAttribute('aria-hidden', 'false');
+    modalContent.setAttribute('role', 'dialog');
+    modalContent.setAttribute('aria-modal', 'true');
+    modalContent.setAttribute('aria-label', 'NOVA RELIC menu');
+    modalContent.tabIndex = -1;
+    const controls = overlayFocusableControls();
+    const target = direction === 'last' ? controls[controls.length - 1] : controls[0];
+    try { (target || modalContent).focus({ preventScroll: true }); }
+    catch (_) { (target || modalContent).focus(); }
+  }
+
+  function focusNextOverlayControl(direction) {
+    const controls = overlayFocusableControls();
+    if (!controls.length) return;
+    const currentIndex = controls.indexOf(document.activeElement);
+    const nextIndex = currentIndex < 0
+      ? (direction < 0 ? controls.length - 1 : 0)
+      : (currentIndex + direction + controls.length) % controls.length;
+    controls[nextIndex].focus();
+  }
+
+  function handleOverlayEscape() {
+    if (game.phase === 'upgrade') return;
+    const backIds = ['settingsBack', 'resumeButton', 'challengeBack', 'archiveBack', 'codexCloseButton', 'briefBack', 'planetBack'];
+    for (const id of backIds) {
+      const control = $(id);
+      if (control && !control.disabled) { control.click(); return; }
+    }
+    if (game.phase === 'paused') resumeRun();
+    else if (modalContent.classList.contains('planetPanel')) showTitle();
+    else if (modalContent.classList.contains('codexPanel')) closeHostileCodex();
+    else showTitle();
+  }
+
+  function handleOverlayKeyDown(event) {
+    if (event.code === 'Escape') {
+      event.preventDefault();
+      handleOverlayEscape();
+      return true;
+    }
+    if (['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'Home', 'End'].includes(event.code)) {
+      const active = document.activeElement;
+      if (active === modalContent || active?.tagName === 'BUTTON' || active?.tagName === 'A') {
+        event.preventDefault();
+        if (event.code === 'Home') focusOverlayControls('first');
+        else if (event.code === 'End') focusOverlayControls('last');
+        else focusNextOverlayControl(event.code === 'ArrowUp' || event.code === 'ArrowLeft' ? -1 : 1);
+        return true;
+      }
+    }
+    if (event.code === 'Tab') {
+      const controls = overlayFocusableControls();
+      if (!controls.length) {
+        event.preventDefault();
+        modalContent.focus();
+        return true;
+      }
+      const first = controls[0], last = controls[controls.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !modalContent.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+        return true;
+      }
+      if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+        return true;
+      }
+    }
+    return false;
+  }
+
   function setOverlay(html) {
     modalContent.innerHTML = html;
     overlay.classList.add('visible');
+    overlay.setAttribute('aria-hidden', 'false');
     hud.style.display = 'none';
     $('bossHud').style.display = 'none';
     $('pauseMini').style.display = 'none';
     touchControls.style.display = 'none';
+    focusOverlayControls();
   }
 
   function hideOverlay() {
     overlay.classList.remove('visible');
+    overlay.setAttribute('aria-hidden', 'true');
     hud.style.display = 'block';
     $('pauseMini').style.display = 'block';
     touchControls.style.display = touchMode ? 'flex' : 'none';
+    try { canvas.focus({ preventScroll: true }); } catch (_) { canvas.focus(); }
+  }
+
+  function applyMotionSettings() {
+    document.body.classList.toggle('reduce-motion', settings.reduceMotion);
+    if (settings.reduceMotion) { settings.shake = false; screenShake = 0; }
   }
 
   function closeHostileCodex() {
@@ -702,6 +793,8 @@
     $('settingsButton').addEventListener('click', showSettings);
     $('hostileCodexButton').addEventListener('click', () => showHostileCodex('title'));
     $('pilotArchiveButton').addEventListener('click', showPilotArchive);
+    overlay.setAttribute('aria-hidden', 'false');
+    focusOverlayControls();
   }
 
   function planetCardMarkup(planet, index) {
@@ -746,6 +839,7 @@
     modalContent.querySelectorAll('[data-planet-play]').forEach(button => {
       button.addEventListener('click', () => showChallengeSelect(button.dataset.planetPlay));
     });
+    focusOverlayControls();
   }
 
 
@@ -791,6 +885,7 @@
         startRun(planet.id, selectedExpeditionChallengeId);
       });
     });
+    focusOverlayControls();
   }
 
   function showPlanetSelect() {
@@ -834,20 +929,23 @@
   }
 
   function showSettings(fromPause = false) {
-    modalContent.classList.remove('planetPanel');
+    modalContent.classList.remove('planetPanel', 'challengePanel');
     const backAction = fromPause ? 'resume' : 'title';
     game.phase = fromPause ? 'paused' : 'title';
     setOverlay(`
       <div class="eyebrow">SYSTEM CONFIGURATION</div>
       <h2 class="modalTitle">Pilot settings</h2>
-      <p class="modalSub">Cosmetic effects are restrained to keep the field readable and performance steady.</p>
+      <p class="modalSub">Audio, camera movement and motion reduction can be adjusted independently.</p>
       <div class="controlGrid">
-        <div class="controlItem"><b>SOUND</b><span>${settings.sound ? 'Synthesized effects enabled' : 'Effects muted'}</span><button class="secondaryBtn" id="soundToggle" type="button" style="margin-top:12px;width:100%">${settings.sound ? 'MUTE SOUND' : 'ENABLE SOUND'}</button></div>
-        <div class="controlItem"><b>SCREEN SHAKE</b><span>${settings.shake ? 'Impact feedback enabled' : 'Camera remains steady'}</span><button class="secondaryBtn" id="shakeToggle" type="button" style="margin-top:12px;width:100%">${settings.shake ? 'DISABLE SHAKE' : 'ENABLE SHAKE'}</button></div>
+        <div class="controlItem"><b>SOUND</b><span>${settings.sound ? 'Synthesized effects enabled' : 'Effects muted'}</span><button class="secondaryBtn" id="soundToggle" type="button" aria-pressed="${settings.sound}" style="margin-top:12px;width:100%">${settings.sound ? 'MUTE SOUND' : 'ENABLE SOUND'}</button></div>
+        <div class="controlItem"><b>SCREEN SHAKE</b><span>${settings.reduceMotion ? 'Suppressed by reduced-motion mode' : (settings.shake ? 'Impact feedback enabled' : 'Camera remains steady')}</span><button class="secondaryBtn" id="shakeToggle" type="button" aria-pressed="${settings.shake}" ${settings.reduceMotion ? 'disabled' : ''} style="margin-top:12px;width:100%">${settings.reduceMotion ? 'DISABLED BY REDUCED MOTION' : (settings.shake ? 'DISABLE SHAKE' : 'ENABLE SHAKE')}</button></div>
+        <div class="controlItem"><b>REDUCED MOTION</b><span>${settings.reduceMotion ? 'Camera shake and interface transitions are suppressed' : 'Standard motion feedback is enabled'}</span><button class="secondaryBtn" id="motionToggle" type="button" aria-pressed="${settings.reduceMotion}" style="margin-top:12px;width:100%">${settings.reduceMotion ? 'ALLOW MOTION' : 'REDUCE MOTION'}</button></div>
+        <div class="controlItem"><b>INPUT SUPPORT</b><span>Keyboard, mouse, pen, touch controls and standard-mapped gamepads are supported where the browser exposes them.</span></div>
       </div>
       <div class="buttonRow"><button class="primaryBtn" id="settingsBack" type="button">${backAction === 'resume' ? 'RESUME RUN' : 'BACK TO TITLE'}</button></div>`);
     $('soundToggle').addEventListener('click', () => { settings.sound = !settings.sound; showSettings(fromPause); if (settings.sound) sound('level'); });
     $('shakeToggle').addEventListener('click', () => { settings.shake = !settings.shake; showSettings(fromPause); });
+    $('motionToggle').addEventListener('click', () => { settings.reduceMotion = !settings.reduceMotion; applyMotionSettings(); showSettings(fromPause); });
     $('settingsBack').addEventListener('click', () => { if (fromPause) resumeRun(); else showTitle(); });
   }
 
@@ -961,6 +1059,8 @@
     input.touchMove.pointerId = null;
     input.touchMove.x = 0;
     input.touchMove.y = 0;
+    input.gamepad.moveX = 0; input.gamepad.moveY = 0;
+    input.gamepad.aimX = 0; input.gamepad.aimY = 0; input.gamepad.aimActive = false; input.gamepad.fire = false;
     const knob = $('joyKnob');
     if (knob) knob.style.transform = 'translate(0,0)';
   }
@@ -1966,6 +2066,7 @@
     if (input.keys.has('KeyW') || input.keys.has('ArrowUp')) y -= 1;
     if (input.keys.has('KeyS') || input.keys.has('ArrowDown')) y += 1;
     if (input.touchMove.active) { x += input.touchMove.x; y += input.touchMove.y; }
+    x += input.gamepad.moveX; y += input.gamepad.moveY;
     return Rules.normalizeVector(x, y);
   }
 
@@ -1992,11 +2093,18 @@
   function shoot() {
     const p = game.player;
     if (!p || p.fireTimer > 0) return;
-    let target = null;
-    if (touchMode && input.touchFire) target = nearestEnemy(p.x, p.y);
+    const assistedFire = input.touchFire || input.keys.has('KeyF') || input.gamepad.fire;
+    const target = assistedFire && !input.gamepad.aimActive ? nearestEnemy(p.x, p.y) : null;
     let tx = input.mouse.x, ty = input.mouse.y;
-    if (target && (!input.mouse.inside || touchMode)) { tx = target.x; ty = target.y; }
-    if (!input.mouse.inside && !target) { tx = p.x + Math.cos(p.angle) * 180; ty = p.y + Math.sin(p.angle) * 180; }
+    if (input.gamepad.aimActive) {
+      tx = p.x + input.gamepad.aimX * 220;
+      ty = p.y + input.gamepad.aimY * 220;
+    } else if (target) {
+      tx = target.x; ty = target.y;
+    } else if (!input.mouse.inside) {
+      tx = p.x + Math.cos(p.angle) * 180;
+      ty = p.y + Math.sin(p.angle) * 180;
+    }
     p.angle = Math.atan2(ty - p.y, tx - p.x);
     const a = p.angle + rand(-0.012, 0.012);
     const speed = 570;
@@ -2120,9 +2228,13 @@
       }
     }
 
-    if (touchMode && input.touchFire) {
-      const target = nearestEnemy(p.x, p.y);
-      if (target) p.angle = angleTo(p, target);
+    if (input.touchFire || input.keys.has('KeyF') || input.gamepad.fire) {
+      if (!input.gamepad.aimActive) {
+        const target = nearestEnemy(p.x, p.y);
+        if (target) p.angle = angleTo(p, target);
+      } else {
+        p.angle = Math.atan2(input.gamepad.aimY, input.gamepad.aimX);
+      }
       shoot();
     } else if (input.mouse.down) {
       p.angle = Math.atan2(input.mouse.y - p.y, input.mouse.x - p.x);
@@ -5352,7 +5464,7 @@
 
   function draw(frameDt) {
     ctx.save();
-    if (settings.shake && screenShake > 0 && !reducedMotion) ctx.translate(rand(-screenShake, screenShake), rand(-screenShake, screenShake));
+    if (settings.shake && screenShake > 0 && !settings.reduceMotion) ctx.translate(rand(-screenShake, screenShake), rand(-screenShake, screenShake));
     drawBackground(frameDt);
     drawMissionBeacon();
     drawPlanetContract();
@@ -5415,6 +5527,7 @@
     try {
       const frameDt = lastFrame ? Math.min(0.1, Math.max(0, (now - lastFrame) / 1000)) : 0;
       lastFrame = now;
+      pollGamepadInput();
       if (game.phase === 'playing') {
         frameAccumulator = Math.min(frameAccumulator + frameDt, FIXED_STEP * MAX_CATCH_UP_STEPS);
         let steps = 0;
@@ -5442,21 +5555,23 @@
 
   function handleKeyDown(event) {
     const key = event.code;
+    if (overlay.classList.contains('visible')) {
+      if (game.phase === 'upgrade') {
+        if (!event.repeat && key === 'Digit1' && game.upgradeOptions[0]) { event.preventDefault(); chooseUpgrade(game.upgradeOptions[0].key); }
+        if (!event.repeat && key === 'Digit2' && game.upgradeOptions[1]) { event.preventDefault(); chooseUpgrade(game.upgradeOptions[1].key); }
+        if (!event.repeat && key === 'Digit3' && game.upgradeOptions[2]) { event.preventDefault(); chooseUpgrade(game.upgradeOptions[2].key); }
+      }
+      handleOverlayKeyDown(event);
+      return;
+    }
+    if (game.phase !== 'playing') return;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) event.preventDefault();
     input.keys.add(key);
-    if (game.phase === 'playing') {
-      if (!event.repeat && key === 'Space') activateDash();
-      if (!event.repeat && key === 'KeyQ') activatePulse();
-      if (!event.repeat && key === 'KeyE') activateArenaInteraction();
-      if (!event.repeat && (key === 'KeyP' || key === 'Escape')) pauseRun();
-      if (!event.repeat && key === 'KeyM') { settings.sound = !settings.sound; showToast(settings.sound ? 'AUDIO ONLINE' : 'AUDIO MUTED'); }
-    } else if (game.phase === 'upgrade') {
-      if (!event.repeat && key === 'Digit1' && game.upgradeOptions[0]) chooseUpgrade(game.upgradeOptions[0].key);
-      if (!event.repeat && key === 'Digit2' && game.upgradeOptions[1]) chooseUpgrade(game.upgradeOptions[1].key);
-      if (!event.repeat && key === 'Digit3' && game.upgradeOptions[2]) chooseUpgrade(game.upgradeOptions[2].key);
-    } else if (game.phase === 'paused' && (key === 'KeyP' || key === 'Escape')) resumeRun();
-    else if ((game.phase === 'victory' || game.phase === 'defeat') && key === 'Enter') startRun();
-    else if (game.phase === 'title' && key === 'Enter') showPlanetSelect();
+    if (!event.repeat && key === 'Space') activateDash();
+    if (!event.repeat && key === 'KeyQ') activatePulse();
+    if (!event.repeat && key === 'KeyE') activateArenaInteraction();
+    if (!event.repeat && (key === 'KeyP' || key === 'Escape')) pauseRun();
+    if (!event.repeat && key === 'KeyM') { settings.sound = !settings.sound; showToast(settings.sound ? 'AUDIO ONLINE' : 'AUDIO MUTED'); }
   }
 
   function bindTouchControls() {
@@ -5492,9 +5607,65 @@
     fire.addEventListener('pointerdown', event => { if (game.phase !== 'playing') return; event.preventDefault(); try { fire.setPointerCapture(event.pointerId); } catch (_) { /* Synthetic events and cancelled pointers may not be capturable. */ } input.touchFire = true; });
     const stopFire = () => { input.touchFire = false; };
     fire.addEventListener('pointerup', stopFire); fire.addEventListener('pointercancel', stopFire); fire.addEventListener('lostpointercapture', stopFire);
-    $('touchDash').addEventListener('pointerdown', event => { event.preventDefault(); activateDash(); });
-    $('touchPulse').addEventListener('pointerdown', event => { event.preventDefault(); activatePulse(); });
-    $('touchInteract').addEventListener('pointerdown', event => { event.preventDefault(); activateArenaInteraction(); });
+    fire.addEventListener('click', event => {
+      if (event.detail !== 0 || game.phase !== 'playing' || !game.player) return;
+      input.touchFire = true; shoot(); input.touchFire = false;
+    });
+    $('touchDash').addEventListener('click', activateDash);
+    $('touchPulse').addEventListener('click', activatePulse);
+    $('touchInteract').addEventListener('click', activateArenaInteraction);
+  }
+
+  function readGamepadButton(pad, index) {
+    const button = pad.buttons?.[index];
+    return Boolean(button && (button.pressed || Number(button.value) > 0.5));
+  }
+
+  function pollGamepadInput() {
+    let pad = null;
+    try {
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      for (const candidate of pads || []) {
+        if (candidate && candidate.connected) { pad = candidate; break; }
+      }
+    } catch (_) { pad = null; }
+
+    const state = input.gamepad;
+    const previousButtons = state.buttonStates;
+    if (!pad) {
+      state.connected = false;
+      state.moveX = 0; state.moveY = 0; state.aimX = 0; state.aimY = 0;
+      state.aimActive = false; state.fire = false; state.buttonStates = [];
+      return;
+    }
+    const axis = index => {
+      const value = Number(pad.axes?.[index]) || 0;
+      return Math.abs(value) < 0.18 ? 0 : clamp(value, -1, 1);
+    };
+    const currentButtons = Array.from({ length: pad.buttons?.length || 0 }, (_, index) => readGamepadButton(pad, index));
+    const pressedNow = index => Boolean(currentButtons[index] && !previousButtons[index]);
+    state.connected = true;
+    state.moveX = axis(0); state.moveY = axis(1);
+    state.aimX = axis(2); state.aimY = axis(3);
+    state.aimActive = Math.hypot(state.aimX, state.aimY) > 0.2;
+    state.fire = Boolean(pad.buttons?.[7] && Number(pad.buttons[7].value) > 0.2);
+
+    if (game.phase === 'playing') {
+      if (pressedNow(0)) activateDash();
+      if (pressedNow(1)) activatePulse();
+      if (pressedNow(2)) activateArenaInteraction();
+      if (pressedNow(9)) pauseRun();
+    } else if (overlay.classList.contains('visible')) {
+      if (pressedNow(12) || pressedNow(14)) focusNextOverlayControl(-1);
+      if (pressedNow(13) || pressedNow(15)) focusNextOverlayControl(1);
+      if (pressedNow(0)) {
+        const active = document.activeElement;
+        const target = modalContent.contains(active) ? active : overlayFocusableControls()[0];
+        if (target && typeof target.click === 'function') target.click();
+      }
+      if (pressedNow(1)) handleOverlayEscape();
+    }
+    state.buttonStates = currentButtons;
   }
 
   function bindInput() {
@@ -5506,7 +5677,11 @@
     });
     canvas.addEventListener('pointerdown', event => {
       if (game.phase !== 'playing') return;
-      if ((event.pointerType === 'mouse' || event.pointerType === 'pen') && event.button === 0) { input.mouse.down = true; const point = canvasPoint(event); input.mouse.x = point.x; input.mouse.y = point.y; }
+      if ((event.pointerType === 'mouse' || event.pointerType === 'pen') && event.button === 0) {
+        canvas.focus();
+        input.mouse.down = true;
+        const point = canvasPoint(event); input.mouse.x = point.x; input.mouse.y = point.y;
+      }
     });
     window.addEventListener('pointerup', event => { if (event.pointerType === 'mouse' || event.pointerType === 'pen') input.mouse.down = false; });
     window.addEventListener('pointercancel', event => { if (event.pointerType === 'mouse' || event.pointerType === 'pen') input.mouse.down = false; });
@@ -5516,11 +5691,17 @@
     window.addEventListener('resize', resize);
     window.addEventListener('orientationchange', resize, { passive: true });
     if (window.visualViewport) window.visualViewport.addEventListener('resize', resize, { passive: true });
+    if (motionPreference?.addEventListener) {
+      motionPreference.addEventListener('change', event => {
+        if (event.matches) { settings.reduceMotion = true; applyMotionSettings(); }
+      });
+    }
     bindTouchControls();
   }
 
   function init() {
     resize();
+    applyMotionSettings();
     bindInput();
     window.addEventListener('error', event => {
       showRuntimeFault(event.error || event.message || 'Unknown browser runtime error');
