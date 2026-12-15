@@ -1,3 +1,16 @@
+## NOVA//RELIC — STARBREAK 2.7.0: RELIC SYNERGY PATHS
+
+**Existing Relics now combine into four explicit build paths with fixed, predictable bonuses.**
+
+## 2.7.0 — Relic Synergy Paths
+
+- Added four deterministic combinations: **ARC OVERDRIVE** (Overclock ×2 + Chain Arc), **PHASE STRIKER** (Phase Weave + Phase Echo), **PRISMATIC ARTILLERY** (Prismatic Pyre + Thermal Infusion) and **AEGIS BULWARK** (Aegis Matrix + Aegis Orbit).
+- Bonuses are fixed at the unlock threshold and do not multiply with extra ranks: 6% shorter primary-shot interval, 12% more dash-wake damage, 12% more burn damage per tick, or +0.4 shield regeneration per second after the existing seven-second recovery delay.
+- Upgrade cards preview a synergy that the pick would forge; a one-time toast announces a newly forged path. The build report and Pilot Archive list active synergy names and descriptions.
+- Synergies are derived from the existing upgrade-rank map. No save fields, upgrade rank caps, enemy/projectile budgets, campaign progression or runtime dependencies were added.
+- GitHub Actions run [49637929066](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49637929066) passed both JavaScript syntax checks and **189/189** regression tests.
+- Browser playthrough, physical-device testing and FPS/thermal benchmarking were not performed.
+
 ## NOVA//RELIC — STARBREAK 2.6.0: MECHANICALLY DISTINCT ELITE TRAITS
 
 **Elite enemies now use readable behavior traits rather than relying only on higher statistics.**
