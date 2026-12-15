@@ -1,6 +1,15 @@
-## NOVA//RELIC — STARBREAK 2.3.0: PLANETARY ENCOUNTER DIRECTOR
+## NOVA//RELIC — STARBREAK 2.4.0: PLANET CONTRACTS 2.0
 
-**Each world now shapes its own encounter rhythm through curated combat roles, bounded compositions and safer control-effect pairings.**
+**Four worlds now offer distinct optional side contracts with planet-specific interactions and visual markers.**
+
+## 2.4.0 — Planet Contracts 2.0
+
+- Added optional side contracts on non-boss stages from Stage 02, alongside the existing survival, elimination, salvage and relay-defense objectives.
+- Nova Prime resonators are scanned by proximity; Pyraxis magma vents are sealed with Phase Dash; Glaciera cryo anchors are shattered by a charged Relic Pulse; Verdant-9 spore nests are cleansed by holding position.
+- Each side contract has three visible markers and a capped score reward. An unfinished side contract never increments mission failures or blocks stage progression.
+- Boss stages remain unchanged. Existing mission rotation, reward flow, campaign progression and local save schema are preserved.
+- Added deterministic contract-profile and node-action tests plus runtime integration coverage.
+- Browser playthrough, device testing and FPS/thermal benchmarking were not performed.
 
 ## 2.3.0 — Planetary Encounter Director
 
