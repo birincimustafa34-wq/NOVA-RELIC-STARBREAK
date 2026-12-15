@@ -35,10 +35,13 @@
 - Unfinished side contracts expire without counting as mission failures or blocking stage/boss progression. No save-schema changes.
 - Added pure profile/action tests and runtime integration regressions.
 
-### Stage 14 — Boss Combat Readability
-- Add per-planet boss Codex intelligence, attack naming and explicit phase-counterplay prompts.
-- Ensure warnings describe the real safe zone, not merely the attack's origin.
-- Do not increase boss HP or damage as a substitute for new mechanics.
+### Stage 14 — Boss Combat Readability (2.5.0) — COMPLETE
+- Added per-world boss Codex intelligence: the five Nova Prime mid-bosses and five major bosses, plus dedicated mid-boss/major-boss entries for Pyraxis, Glaciera and Verdant-9.
+- Added named attack signatures, three phase-counterplay notes and a live HUD prompt that describes the current warning and matching response.
+- Rebuilt warning geometry to match the actual attack: fan sectors, radial spokes, charge corridors, crossfire fans, rotating beam/lattice strips and the Gravity Sovereign pull boundary.
+- Preserved boss HP, damage, projectile counts, cooldowns, campaign progression and existing save data.
+- Added deterministic rule-profile, attack mapping, data immutability and runtime integration tests.
+- Browser playthrough, physical-device testing and FPS/thermal benchmarking were not performed.
 
 ### Stage 15 — Mechanically Distinct Elite Traits
 - Add a small, curated set of elite traits that alter behavior rather than only HP/damage.
@@ -75,4 +78,5 @@
 - [x] Stage 11 implementation and regression coverage.
 - [x] Stage 12 implementation and regression coverage.
 - [x] Stage 13 implementation and regression coverage.
-- [ ] Stages 14–20 are planned, not implemented.
+- [x] Stage 14 implementation and regression coverage.
+- [ ] Stages 15–20 are planned, not implemented.
