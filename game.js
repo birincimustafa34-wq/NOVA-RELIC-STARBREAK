@@ -230,7 +230,7 @@
       ? '<span class="tag">+' + (build.upgrades.length - 5) + ' MORE SYSTEMS</span>'
       : '';
     const synergyTags = (build.synergies || []).map(item =>
-      '<span class="tag" title="' + item.description + '">' + item.name + '</span>'
+      '<span class="tag"><b>' + item.name + '</b> · ' + item.description + '</span>'
     ).join('');
     return [
       '<div class="resultBuild">',
@@ -606,7 +606,7 @@
       ? progressionProfileState.recentRuns.map(run => {
         const planet = getPlanetConfig(run.planetId);
         const build = Rules.relicBuildProfile(run.build?.ranks || {});
-        const synergyNames = build.synergies.map(item => item.name).join(' · ') || 'NO SYNERGY FORGED';
+        const synergyNames = build.synergies.map(item => item.name + ' — ' + item.description).join(' · ') || 'NO SYNERGY FORGED';
         return '<div class="controlItem"><b>' + planet.name + ' · ' +
           (run.victory ? 'CAMPAIGN CLEARED' : 'RUN ENDED') + '</b><span>STAGE ' +
           run.stage + ' · ' + formatScore(run.score) + ' SCORE · ' + run.kills +
@@ -992,7 +992,7 @@
         <button class="upgradeCard" data-upgrade="${card.key}" type="button">
           <span class="upgradeIcon">${card.icon}</span>
           <span><strong>${card.name}</strong><p>${description}</p></span>
-          <small>${i + 1} · ${card.rarity}${synergyToForge ? ' · FORGES ' + synergyToForge.name : ''}</small>
+          <small>${i + 1} · ${card.rarity}${synergyToForge ? ' · FORGES ' + synergyToForge.name + ' — ' + synergyToForge.description : ''}</small>
         </button>`;
       }).join('')}</div>
       <p style="font-size:8px;color:#7288b5;letter-spacing:.17em;margin:18px 0 0">PRESS 1 / 2 / 3 OR SELECT A CARD</p>`);
@@ -1053,7 +1053,7 @@
     sound('level');
     addBurst(p.x, p.y, key === 'pyre' ? '#ff9bd4' : '#8af5ff', 22, 170);
     const integratedMessage = newlyForgedSynergy
-      ? `RELIC SYNERGY FORGED // ${newlyForgedSynergy.name}`
+`RELIC SYNERGY FORGED // ${newlyForgedSynergy.name}: ${newlyForgedSynergy.description}`
       : key === 'pyre'
         ? `PRISMATIC PYRE ${p.upgrades.pyre}/${Rules.pyreMaxStacks()} · ${Rules.pyreUpgradeDescription(p.upgrades.pyre)}`
         : `${effect.label.toUpperCase()} INTEGRATED`;
