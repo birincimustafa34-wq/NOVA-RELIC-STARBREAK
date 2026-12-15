@@ -614,11 +614,11 @@
       conflicts: { fissureSower: ['ashwing', 'ventCaller'], ashwing: ['fissureSower'], ventCaller: ['fissureSower'] }
     },
     glaciera: {
-      cycle: ['tank', 'skirmish', 'artillery', 'pressure', 'control', 'striker'],
+      cycle: ['tank', 'skirmish', 'artillery', 'support', 'control', 'striker'],
       conflicts: { cryoSapper: ['auroraLancer', 'crystalMason'], auroraLancer: ['cryoSapper'], crystalMason: ['cryoSapper'] }
     },
     'verdant-9': {
-      cycle: ['striker', 'swarm', 'artillery', 'skirmish', 'control', 'support', 'tank', 'striker'],
+      cycle: ['striker', 'swarm', 'artillery', 'control', 'support', 'tank', 'striker', 'artillery'],
       conflicts: { rootweaver: ['sporeWeaver', 'thornTitan'], sporeWeaver: ['rootweaver'], thornTitan: ['rootweaver'] }
     }
   });
