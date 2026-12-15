@@ -751,7 +751,7 @@ test('fracture fragments are rendered, targetable and supported by dash and puls
   assert.match(gameSource, /function drawHerald\(\)/);
   assert.match(gameSource, /if\s*\(herald\.splitTriggered\)/);
   assert.match(gameSource, /function updateHeraldFragments\(dt\)/);
-  assert.match(gameSource, /damageHeraldFragment\\(fragment, (?:p\\.)?dashDamage\\)/);
+  assert.match(gameSource, /damageHeraldFragment\(fragment, (?:p\.)?dashDamage\)/);
   assert.match(gameSource, /damageHeraldFragment\(fragment, 120\)/);
   assert.match(gameSource, /fragment\.id/);
 });
