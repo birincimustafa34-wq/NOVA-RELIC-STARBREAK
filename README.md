@@ -1,3 +1,17 @@
+## NOVA//RELIC — STARBREAK 2.5.0: BOSS COMBAT READABILITY
+
+**Boss attacks now communicate their names, phase-specific counterplay and actual danger geometry.**
+
+## 2.5.0 — Boss Combat Readability
+
+- Added per-world boss combat intelligence to the Hostile Codex: ten Nova Prime archetypes plus dedicated mid-boss and major-boss entries for Pyraxis, Glaciera and Verdant-9.
+- Added named attacks and phase-specific counterplay for shard fans, radial spokes, Lancer/Starbreaker charge lanes, Hydra volleys, Cartographer crossfire, the rotating beam/lattice and the Gravity Sovereign pull field.
+- Added a live boss HUD prompt that names the current telegraph and states the matching dodge or safe-lane action.
+- Replaced generic warning shapes with attack-matched sectors, spokes, charge corridors, crossed projectile fans and the measured gravity-pull boundary.
+- Boss HP, attack damage, projectile counts, cooldowns and campaign progression were not increased or rebalanced. No save-schema change or runtime dependency was added.
+- Automated regressions cover every world/boss profile, attack mapping, data immutability, HUD/Codex integration and unchanged planetary boss HP.
+- Browser playthrough, physical-device testing and FPS/thermal benchmarking were not performed.
+
 ## NOVA//RELIC — STARBREAK 2.4.0: PLANET CONTRACTS 2.0
 
 **Four worlds now offer distinct optional side contracts with planet-specific interactions and visual markers.**
