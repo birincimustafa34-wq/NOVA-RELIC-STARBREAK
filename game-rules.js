@@ -433,7 +433,7 @@
     ],
     glaciera: [
       ['aegisWarden',1],['frostHowler',1],['phaseWraith',3],['crystalMason',4],['shardcaster',5],
-      ['mirrorStag',7],['cryoSapper',8],['auroraLancer',11],['snowSeer',12],['avalancheManta',17]
+      ['mirrorStag',7],['cryoSapper',8],['auroraLancer',11],['snowSeer',12],['avalancheManta',14]
     ],
     'verdant-9': [
       ['vinePouncer',1],['thornback',3],['pollenHexer',4],['sporeWeaver',7],['seedMortar',8],
