@@ -21,11 +21,12 @@
 - Preserve discovery and defeat records, combat stats, and the four planetary spawn tables.
 - Validate complete metadata coverage for every roster entry and Splitter Fragment.
 
-### Stage 12 — Planetary Encounter Director
-- Replace purely independent specialist selection with deterministic, bounded encounter compositions.
-- Preserve per-archetype caps; prevent incompatible control effects from stacking into an unavoidable lock.
-- Give each world a distinct mix of pressure, artillery, control and support roles.
-- Keep a random fallback for unexpected or future enemy IDs.
+### Stage 12 — Planetary Encounter Director (2.3.0) — COMPLETE
+- Added deterministic role cycles tailored to Nova Prime, Pyraxis, Glaciera and Verdant-9.
+- The runtime selects from the scheduled role while preserving random variety among matching enemy species.
+- Added paired control-effect guards and retained per-archetype caps, unlock stages and the forced Siphon/Splitter cadence.
+- Unmapped future enemy IDs retain the existing random-selection fallback; unknown planet profiles are not forced into a known planet's schedule.
+- Added deterministic tests for planet identity, stage unlocks, conflict handling and fallback behaviour.
 
 ### Stage 13 — Planet Contracts 2.0
 - Add optional planet-specific contract variants that complement, rather than replace, the existing survival/elimination/data/relay-defense mission types.
@@ -70,4 +71,5 @@
 
 ## Current status
 - [x] Stage 11 implementation and regression coverage.
-- [ ] Stages 12–20 are planned, not implemented.
+- [x] Stage 12 implementation and regression coverage.
+- [ ] Stages 13–20 are planned, not implemented.
