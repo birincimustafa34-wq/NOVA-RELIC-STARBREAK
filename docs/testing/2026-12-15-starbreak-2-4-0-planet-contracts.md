@@ -14,8 +14,10 @@ Repository: birincimustafa34-wq/NOVA-RELIC-STARBREAK
 - No persistent save schema or runtime dependency changes.
 
 ## Automated verification
-- Pending the final GitHub Actions run after all release files are committed.
-- Checks to confirm: `node --check game-rules.js`, `node --check game.js`, and `node --test tests/game-rules.test.cjs`.
+- GitHub Actions run #248 completed successfully on commit `92a013b9e7d3a2ae7ec7bd96b75a0b6bdd19697f`.
+- `node --check game-rules.js`: passed.
+- `node --check game.js`: passed.
+- `node --test tests/game-rules.test.cjs`: 177 passed, 0 failed.
 
 ## Verification limits
 No manual browser playthrough, physical-device test, FPS benchmark or thermal benchmark is claimed in this record.
