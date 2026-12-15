@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.6.0 — Mechanically Distinct Elite Traits
+
+- Added two deterministic elite traits: Phase Step (telegraphed lateral reposition) and Arc Guard (a short frontal guard with a visible vulnerable rear).
+- Limited each elite to one trait; excluded minions and overlapping specialist mechanics.
+- Added planet-tinted marks, warning tells and bounded behavior windows.
+- Preserved all elite stat multipliers, spawn cadence, active caps, enemy budgets, campaign progression and save data. No new projectiles, minions or runtime dependencies.
+- GitHub Actions run 49632835322 passed with both JavaScript syntax checks and 185/185 tests.
+- Browser playthrough, physical-device testing and FPS/thermal benchmarking were not performed.
+
 ## 2.5.0 — Boss Combat Readability
 
 - Added complete per-world boss Codex intelligence, including signatures, descriptions and phase-specific counterplay.
