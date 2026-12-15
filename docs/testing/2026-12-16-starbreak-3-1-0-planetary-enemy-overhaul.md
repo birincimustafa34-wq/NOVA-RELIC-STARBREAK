@@ -1,5 +1,12 @@
-# NOVA//RELIC — STARBREAK 3.1.0 QA Report
+# NOVA//RELIC — STARBREAK 3.1.0 / 3.1.1 QA Report
 ## Stage 20: Planetary Enemy Overhaul
+
+## 3.1.1 follow-up — Glaciera unlock correction
+
+The 3.1.0 roster audit found that Avalanche Manta was scheduled to unlock at Stage 17, but Glaciera's playable campaign contains only 15 stages. The hotfix moves its unlock to **Stage 14**, a regular stage before the Stage 15 finale. A new regression test checks that every scheduled enemy across all four worlds is reachable within that world's actual campaign length, and explicitly checks Avalanche Manta's Stage 13/14 boundary.
+
+The original 3.1.0 test run below remains the historical result for that release. The 3.1.1 hotfix has its own CI run and test count recorded in the latest changelog/QA entry.
+
 
 **Date:** 2026-12-16  
 **Quality workflow:** [GitHub Actions run 49658992706](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49658992706)  
@@ -25,7 +32,7 @@ Each new enemy has its own stats, encounter role, unlock stage, Codex descriptio
 
 - Nova Prime: stages 3, 5, 8, 13 and 18.
 - Pyraxis: stages 1, 4, 7, 11 and 16.
-- Glaciera: stages 1, 4, 7, 12 and 17.
+- Glaciera: stages 1, 4, 7, 12 and 14 (3.1.1 correction; Avalanche Manta now unlocks before the Stage 15 finale).
 - Verdant-9: stages 1, 4, 8, 12 and 16.
 
 The Codex and staged roster data expose these types as they unlock. The existing Nova splitter fragment and Verdant sporeling remain planet-specific support/minion entries.
