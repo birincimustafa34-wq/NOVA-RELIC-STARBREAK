@@ -177,6 +177,7 @@
     bossRewardRemaining: 0,
     bossRewardTarget: null,
     mission: null,
+    planetContract: null,
     upgradeContext: 'level',
     upgradeSelectionLocked: false,
     messageTimer: 0,
@@ -610,7 +611,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.3.0</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.4.0</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -695,6 +696,7 @@
         <div class="controlItem"><b>THREATS</b><span>Amber artillery shots, meteor warning circles, and Rift Lancer lock-ons are telegraphed. Move before they land.</span></div>
         <div class="controlItem"><b>PILOT ARCHIVE</b><span>Every completed run records its world result, mission contracts and relic build locally. Commendations track milestones but provide no combat bonuses.</span></div>
         <div class="controlItem"><b>MISSION CONTRACTS</b><span>Stage 01 teaches survival. Other non-boss stages rotate elimination targets, purple data recovery, and relay defense. For defense, hold inside the marked ring while hostiles can damage the beacon. Complete a contract for bonus score; failure never blocks campaign progress. Boss stages keep their own encounters.</span></div>
+        <div class="controlItem"><b>PLANET CONTRACTS</b><span>Optional side contracts appear on non-boss stages from Stage 02: scan Nova resonators, dash through Pyraxis vents, pulse Glaciera anchors, or channel inside Verdant-9 nests. Three markers per stage; complete all three for bonus score. These objectives never block stage or boss progression.</span></div>
         <div class="controlItem"><b>ANOMALIES</b><span>Ion Storm lanes warn before lightning strikes. Gravity Wake slows hostiles and draws salvage. Rift Bloom rings expand around a rotating safe arc.</span></div>
         <div class="controlItem"><b>RIFT SIPHON</b><span>Stage 04 drain-beams are locked before firing. Dash out of the tether, punish its recovery window, and collect Pulse Cells.</span></div>
         <div class="controlItem"><b>RIFT HERALD</b><span>A shard commander intercepts you after Stage 03. Break its two attack patterns to continue.</span></div>
@@ -1749,6 +1751,14 @@
     const p = game.player;
     if (game.phase !== 'playing' || !p || p.pulse < p.pulseMax || p.stunTimer > 0) return;
     p.pulse = 0;
+    const sideContract = game.planetContract;
+    if (sideContract?.active && sideContract.mechanic === 'pulse') {
+      for (const node of sideContract.nodes) {
+        if (!node.activated && Math.hypot(node.x - p.x, node.y - p.y) <= 170 + node.radius) {
+          securePlanetContractNode(sideContract, node);
+        }
+      }
+    }
     const radius = 170;
     game.rings.push({ x: p.x, y: p.y, radius: 10, maxRadius: radius, life: 0.55, maxLife: 0.55, color: '#9efaff', heavy: true });
     for (const enemy of game.enemies) {
@@ -1966,11 +1976,95 @@
     }
   }
 
+  function createPlanetContract(profile) {
+    if (!profile) return null;
+    const layouts = [
+      [[0.2, 0.28], [0.8, 0.28], [0.5, 0.76]],
+      [[0.22, 0.72], [0.78, 0.72], [0.5, 0.24]],
+      [[0.18, 0.46], [0.82, 0.46], [0.5, 0.78]]
+    ];
+    const layout = layouts[game.wave % layouts.length];
+    return { ...profile, active:true, resolved:false, success:false, progress:0,
+      nodes:layout.map(([x,y],index)=>({x:W*x,y:H*y,radius:profile.radius,index,progress:0,activated:false})) };
+  }
+
   function beginStageMission() {
     const profile = Rules.stageMissionProfile(game.wave, game.planetId, getCampaignStageCount());
+    const planetaryProfile = Rules.planetContractProfile(game.wave, game.planetId, getCampaignStageCount());
+    game.planetContract = createPlanetContract(planetaryProfile);
     if (!profile) { game.mission = null; return; }
     game.mission = { ...profile, progress: 0, cacheDrops: 0, active: true, resolved: false, success: false,
       beaconX: W * 0.5, beaconY: H * 0.5, beaconHealth: profile.beaconHp || 0, beaconDamageTimer: profile.damageInterval || 0 };
+  }
+
+  function securePlanetContractNode(contract, node) {
+    if (!contract || !contract.active || !node || node.activated) return false;
+    node.activated = true;
+    node.progress = contract.duration || 0;
+    contract.progress = Math.min(contract.target, contract.progress + 1);
+    addBurst(node.x, node.y, contract.color, 12, 120);
+    game.rings.push({x:node.x,y:node.y,radius:8,maxRadius:node.radius*2.2,life:0.38,maxLife:0.38,color:contract.color});
+    if (contract.progress >= contract.target) {
+      contract.active=false; contract.resolved=true; contract.success=true;
+      game.score += contract.reward;
+      showToast(`PLANET CONTRACT SECURED // +${contract.reward}`);
+    } else showToast(`${contract.label} ${contract.progress} / ${contract.target}`);
+    updateHUD(true);
+    return true;
+  }
+
+  function updatePlanetContract(dt) {
+    const contract=game.planetContract, player=game.player;
+    if(!contract || !contract.active || !player) return;
+    for(const node of contract.nodes){
+      if(node.activated) continue;
+      const inRange=Math.hypot(player.x-node.x,player.y-node.y)<=node.radius+player.radius;
+      const dashHit=contract.mechanic==='dash' && player.dashTimer>0 &&
+        Rules.segmentCircleHit(player.previousX,player.previousY,player.x,player.y,node.x,node.y,node.radius+player.radius+10);
+      const channeling=inRange && Math.hypot(player.vx,player.vy)<=80;
+      const result=Rules.planetContractNodeStep(contract.mechanic,{inRange,dashHit,channeling},node.progress,dt,contract.duration);
+      node.progress=result.progress;
+      if(result.complete) securePlanetContractNode(contract,node);
+    }
+  }
+
+  function drawPlanetContract() {
+    const contract=game.planetContract;
+    if(!contract || !contract.active) return;
+    for(const node of contract.nodes){
+      if(node.activated) continue;
+      const color=contract.color, pulse=1+Math.sin(worldClock*3.1+node.index)*0.045;
+      glowCircle(node.x,node.y,node.radius*1.8,hexToRgba(color,0.24),0.14);
+      ctx.save(); ctx.translate(node.x,node.y);
+      ctx.strokeStyle=hexToRgba(color,0.72); ctx.lineWidth=1.5; ctx.setLineDash([5,6]);
+      ctx.beginPath(); ctx.arc(0,0,node.radius*pulse,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle=color; ctx.fillStyle=hexToRgba(color,0.17); ctx.lineWidth=2.2;
+      if(contract.marker==='resonator'){
+        polygon(ctx,0,0,22,4,worldClock*0.55+Math.PI/4); ctx.fill(); ctx.stroke();
+        polygon(ctx,0,0,11,4,-worldClock*0.7); ctx.stroke();
+      } else if(contract.marker==='vent'){
+        polygon(ctx,0,2,22,3,-Math.PI/2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-8,8); ctx.quadraticCurveTo(-13,-2,-6,-12);
+        ctx.moveTo(5,9); ctx.quadraticCurveTo(13,-2,6,-13); ctx.stroke();
+      } else if(contract.marker==='crystal'){
+        polygon(ctx,0,0,24,6,Math.PI/6); ctx.fill(); ctx.stroke();
+        polygon(ctx,0,0,12,3,-Math.PI/2); ctx.stroke();
+      } else {
+        for(let petal=0;petal<4;petal++){
+          ctx.save(); ctx.rotate(petal*Math.PI/2+worldClock*0.18);
+          ctx.beginPath(); ctx.ellipse(0,-12,7,15,0,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.restore();
+        }
+        ctx.beginPath(); ctx.arc(0,0,5,0,Math.PI*2); ctx.fill();
+      }
+      if(contract.duration>0 && node.progress>0){
+        ctx.strokeStyle='#f4ffff'; ctx.lineWidth=3; ctx.beginPath();
+        ctx.arc(0,0,node.radius+6,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,node.progress/contract.duration));
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.fillStyle=color; ctx.font='800 8px ui-monospace,monospace'; ctx.textAlign='center';
+      ctx.fillText(`${contract.label} ${node.index+1}`,node.x,node.y+node.radius+18);
+    }
   }
 
   function completeStageMission(success, reason = '') {
@@ -3696,6 +3790,8 @@
     if (game.phase !== 'playing') return;
     updateStageMission(dt);
     if (game.phase !== 'playing') return;
+    updatePlanetContract(dt);
+    if (game.phase !== 'playing') return;
     updateHerald(dt);
     if (game.phase !== 'playing') return;
     updateBoss(dt);
@@ -3732,6 +3828,16 @@
       else if (mission.type === 'elimination') missionHud.textContent = `MISSION OBJECTIVE · ELIMINATE ${mission.progress} / ${mission.target}`;
       else if (mission.type === 'salvage') missionHud.textContent = `MISSION OBJECTIVE · RECOVER DATA ${mission.progress} / ${mission.target}`;
       else missionHud.textContent = `MISSION OBJECTIVE · HOLD ${Math.ceil(Math.max(0, mission.targetSeconds - mission.progress))}s · RELAY ${Math.ceil(mission.beaconHealth)}%`;
+    }
+    const planetContractHud = $('planetContractHud');
+    const contract = game.planetContract;
+    if (!contract) {
+      planetContractHud.style.display = 'none';
+      planetContractHud.textContent = '';
+    } else {
+      planetContractHud.style.display = 'block';
+      if (contract.success) planetContractHud.textContent = 'PLANET CONTRACT · SECURED';
+      else planetContractHud.textContent = `PLANET CONTRACT · ${contract.title} · ${contract.progress} / ${contract.target} · ${contract.action}`;
     }
     $('waveText').textContent = `${String(game.wave).padStart(2, '0')} / ${getCampaignStageCount()}`;
     $('scoreText').textContent = formatScore(game.score);
@@ -4702,6 +4808,7 @@
     if (settings.shake && screenShake > 0 && !reducedMotion) ctx.translate(rand(-screenShake, screenShake), rand(-screenShake, screenShake));
     drawBackground(frameDt);
     drawMissionBeacon();
+    drawPlanetContract();
     drawWeather();
     drawMeteors();
     for (const enemy of game.enemies) if (!enemy.dead) drawEnemy(enemy);
