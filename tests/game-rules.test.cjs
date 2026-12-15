@@ -127,8 +127,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 2.9.0', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.8.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.8.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.9.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.9.0/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -741,8 +741,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.8.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.8.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.9.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.9.0/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -2510,7 +2510,7 @@ test('Stage 18 records only non-standard runs with per-world best scores and eig
   assert.equal(profile.totals.victories, 6);
   assert.equal(profile.recentRuns.length, 8);
   assert.equal(profile.recentRuns[0].timestamp, 11);
-  assert.equal(profile.bestScores.pyraxis['glass-frame'], 1310);
+  assert.equal(profile.bestScores.pyraxis['glass-frame'], 1312);
   assert.deepEqual(empty, Rules.emptyExpeditionChallengeRecords(planetIds));
 });
 
@@ -2519,7 +2519,7 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   const menu = gameSource.slice(gameSource.indexOf('function showChallengeSelect('), gameSource.indexOf('function showPlanetSelect()'));
   const directDamage = gameSource.slice(gameSource.indexOf('function hitPlayer('), gameSource.indexOf('function activateDash()'));
   const burnDamage = gameSource.slice(gameSource.indexOf('function applyPlayerBurnTick('), gameSource.indexOf('function hitPlayer('));
-  const spawnLoop = gameSource.slice(gameSource.indexOf('function updateWave('), gameSource.indexOf('function findIncomingPlayerShot('));
+  const spawnLoop = gameSource.slice(gameSource.indexOf('function updateWaves('), gameSource.indexOf('function findIncomingPlayerShot('));
 
   assert.match(menu, /Rules\.expeditionChallengeProfiles\(\)/);
   assert.match(menu, /data-challenge-start/);
