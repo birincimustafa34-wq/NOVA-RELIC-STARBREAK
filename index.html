@@ -12,7 +12,7 @@
   --font:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--ink);font-family:var(--font);color:var(--white)}
-button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px} button:focus-visible{outline:3px solid var(--cyan);outline-offset:3px;box-shadow:0 0 0 5px rgba(118,245,255,.18)} button:disabled{cursor:not-allowed;opacity:.48} .srOnly{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 #gameShell{position:relative;width:100%;height:100vh;height:100dvh;min-height:0;background:radial-gradient(ellipse at 50% 40%,#111b3d 0%,#080d20 52%,#050817 100%);overflow:hidden;isolation:isolate}
 #gameCanvas{display:block;width:100%;height:100%;touch-action:none}
 #gameShell::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(180deg,rgba(3,7,19,.46),transparent 18%,transparent 78%,rgba(3,7,19,.35));}
@@ -39,7 +39,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
 .resultStat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0 24px}.resultStat div{border:1px solid rgba(130,160,230,.16);border-radius:10px;padding:12px;background:rgba(93,120,185,.06)}.resultStat span{display:block;color:#8ea3cd;font-size:8px;letter-spacing:.16em}.resultStat b{display:block;margin-top:6px;font-size:20px;font-variant-numeric:tabular-nums}
 #touchControls{display:none;position:absolute;z-index:4;inset:auto 0 max(16px,env(safe-area-inset-bottom));height:142px;pointer-events:none;justify-content:space-between;align-items:flex-end;padding:0 18px}#joyZone{width:128px;height:128px;border-radius:50%;border:1px solid rgba(130,181,255,.2);background:rgba(16,28,62,.24);position:relative;pointer-events:auto;touch-action:none}#joyKnob{position:absolute;width:48px;height:48px;border-radius:50%;left:39px;top:39px;border:1px solid rgba(118,245,255,.55);background:radial-gradient(circle at 35% 30%,rgba(139,252,255,.75),rgba(71,110,202,.35));box-shadow:0 0 24px rgba(118,245,255,.2)}.touchActions{display:flex;align-items:flex-end;gap:10px;pointer-events:auto}.touchBtn{width:62px;height:62px;border-radius:50%;border:1px solid rgba(118,245,255,.45);background:radial-gradient(circle at 35% 28%,rgba(55,96,150,.76),rgba(13,23,50,.85));color:#dffaff;box-shadow:0 0 22px rgba(118,245,255,.12);font-size:9px;letter-spacing:.1em;font-weight:900;touch-action:none;user-select:none}.touchBtn.fire{width:78px;height:78px;border-color:rgba(255,141,190,.48);background:radial-gradient(circle at 35% 28%,rgba(160,76,130,.8),rgba(36,16,49,.9));color:#ffe5f2}.touchBtn:active{transform:scale(.95);filter:brightness(1.25)}
 #pauseMini{position:absolute;z-index:3;top:clamp(72px,10vh,95px);right:clamp(10px,2vw,22px);display:none;pointer-events:auto}
-#pauseMini button{border:1px solid rgba(130,166,237,.2);border-radius:8px;background:rgba(9,16,37,.55);padding:7px 10px;font-size:9px;color:#aebfde;letter-spacing:.13em}
+#pauseMini button{min-width:88px;min-height:44px;border:1px solid rgba(130,166,237,.2);border-radius:8px;background:rgba(9,16,37,.55);padding:8px 12px;font-size:9px;color:#aebfde;letter-spacing:.13em}
 #footerHint{position:absolute;z-index:2;bottom:12px;left:50%;transform:translateX(-50%);color:rgba(145,164,207,.42);font-size:8px;letter-spacing:.2em;pointer-events:none;white-space:nowrap}
 
 /* Orbital planet atlas */
@@ -76,7 +76,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
 .verdant .planetOrbit{border-color:rgba(108,255,192,.45);transform:rotate(18deg)}.verdant .planetOrbitB{transform:rotate(-35deg);border-color:rgba(156,255,204,.18)}
 .planetNav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:13px}
 .planetNav span{color:#7089b8;font-size:7px;letter-spacing:.2em;text-align:center}
-.planetArrow{width:36px;height:34px;border:1px solid rgba(135,174,246,.26);border-radius:9px;background:rgba(77,109,174,.13);color:#dff7ff;font-size:25px;line-height:1}
+ .planetArrow{width:44px;height:44px;border:1px solid rgba(135,174,246,.26);border-radius:9px;background:rgba(77,109,174,.13);color:#dff7ff;font-size:25px;line-height:1}
 .planetArrow:hover:not(:disabled){border-color:rgba(118,245,255,.72);background:rgba(118,245,255,.1)}.planetArrow:disabled{opacity:.22;cursor:default}
 .planetFooter{justify-content:flex-start;margin-top:12px}
 
@@ -163,11 +163,14 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
   .touchBtn.fire{width:52px;height:52px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+@media(forced-colors:active){button:focus-visible{outline:3px solid Highlight;outline-offset:3px}.panel{border:2px solid CanvasText}}
 </style>
 </head>
 <body>
 <div id="gameShell">
-  <canvas id="gameCanvas" role="img" aria-label="NOVA RELIC game field"></canvas>
+  <canvas id="gameCanvas" tabindex="0" role="img" aria-label="NOVA RELIC game field. Move with WASD or arrow keys. Hold the mouse to aim and fire, or press F to fire at the nearest target. Space dashes, Q activates Relic Pulse, E interacts, and P pauses. A standard-mapped gamepad is also supported."></canvas>
+  <div class="srOnly" id="gameControlHelp">Keyboard: W A S D or arrow keys to move, mouse to aim and fire, F to auto-aim and fire, Space to dash, Q for Relic Pulse, E to interact, P to pause, M to mute or enable sound. Standard gamepad: left stick to move, right stick to aim, right trigger to fire, A to dash, B for pulse, X to interact, Start to pause. Menus support Tab, arrow keys, Enter and Escape.</div>
   <div id="hud">
     <div class="hudTop">
       <div class="brandMark"><div class="brandGlyph"><span>✦</span></div><div class="brandWords"><b>NOVA//RELIC</b><span>STARBREAK PROTOCOL</span></div></div>
@@ -187,17 +190,17 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
   <div id="pauseMini"><button id="pauseButton" type="button" aria-label="Pause the current run">Ⅱ PAUSE</button></div>
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="touchControls" role="group" aria-label="Touch movement and combat controls">
-    <div id="joyZone" role="group" aria-label="Movement joystick. Drag to steer the pilot."><div id="joyKnob"></div></div>
-    <div class="touchActions"><button class="touchBtn" id="touchDash" type="button" aria-label="Phase dash">DASH</button><button class="touchBtn" id="touchPulse" type="button" aria-label="Relic pulse">PULSE</button><button class="touchBtn" id="touchInteract" type="button" aria-label="Interact with nearby arena relic">USE</button><button class="touchBtn fire" id="touchFire" type="button" aria-label="Fire weapon">FIRE</button></div>
+    <div id="joyZone" tabindex="0" role="group" aria-label="Movement joystick. Drag to steer the pilot, or focus this control and use the arrow keys." aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"><div id="joyKnob"></div></div>
+    <div class="touchActions"><button class="touchBtn" id="touchDash" type="button" aria-label="Phase dash" aria-keyshortcuts="Space">DASH</button><button class="touchBtn" id="touchPulse" type="button" aria-label="Relic pulse" aria-keyshortcuts="Q">PULSE</button><button class="touchBtn" id="touchInteract" type="button" aria-label="Interact with nearby arena relic" aria-keyshortcuts="E">USE</button><button class="touchBtn fire" id="touchFire" type="button" aria-label="Fire weapon and auto-aim at the nearest target" aria-keyshortcuts="F">FIRE</button></div>
   </div>
-  <div id="footerHint">WASD MOVE · MOUSE AIM / FIRE · SPACE DASH · Q PULSE · E INTERACT · P PAUSE</div>
-  <div id="overlay" class="visible">
+  <div id="footerHint">WASD MOVE · MOUSE AIM / FIRE · F AUTO-FIRE · SPACE DASH · Q PULSE · E USE · P PAUSE</div>
+  <div id="overlay" class="visible" aria-hidden="false">
     <section class="panel" id="modalContent">
       <div class="eyebrow">DISTRESS BEACON // DEEP RIFT 09</div>
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Pilot the last salvage frame through a collapsing starway, harvest relic energy, and silence the thing waiting at the rift's heart.</p>
-      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">25 RIFT STAGES</span><span class="tag">OFFLINE READY</span><span class="tag">ASCENSION UPDATE 2.9.0</span></div>
+      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">25 RIFT STAGES</span><span class="tag">OFFLINE READY</span><span class="tag">ASCENSION UPDATE 3.0.0</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse or pen · hold primary input</span></div>
@@ -208,7 +211,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
     </section>
   </div>
 </div>
-<script src="game-rules.js?v=expedition-challenges-20261216"></script>
-<script src="game.js?v=expedition-challenges-20261216"></script>
+<script src="game-rules.js?v=input-accessibility-20261216"></script>
+<script src="game.js?v=input-accessibility-20261216"></script>
 </body>
 </html>
