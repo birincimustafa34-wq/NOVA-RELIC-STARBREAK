@@ -1960,7 +1960,7 @@ test('Stage 12 encounter selection is repeatable and never bypasses stage unlock
 
 test('Stage 12 avoids paired control effects across the four planetary ecosystems', () => {
   const nova = Rules.planetEncounterPlan(
-    'nova-prime', 25, 7, Rules.planetEnemyTypes('nova-prime', 25), { siphon: 1 }
+    'nova-prime', 25, 5, Rules.planetEnemyTypes('nova-prime', 25), { siphon: 1 }
   );
   assert.equal(nova.role, 'control');
   assert.equal(nova.types.includes('nullAnchor'), false);
