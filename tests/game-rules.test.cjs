@@ -398,7 +398,7 @@ test('small-screen touch controls stay within responsive viewport layouts', () =
 test('touch controls and canvas expose accessible descriptions', () => {
   assert.match(indexSource, /id="gameCanvas" tabindex="0" role="img" aria-label=/);
   assert.match(indexSource, /id="touchControls" role="group" aria-label=/);
-  assert.match(indexSource, /id="joyZone" role="group" aria-label=/);
+  assert.match(indexSource, /id="joyZone" tabindex="0" role="group" aria-label=/);
   assert.match(indexSource, /aria-label="Phase dash"/);
   assert.match(indexSource, /aria-label="Relic pulse"/);
   assert.match(indexSource, /aria-label="Fire weapon and auto-aim at the nearest target"/);
@@ -2551,7 +2551,7 @@ test('Stage 19 routes keyboard controls only to active gameplay and navigates mo
   const overlayNavigation = gameSource.slice(gameSource.indexOf('function overlayFocusableControls('), gameSource.indexOf('function setOverlay('));
   assert.match(keyHandler, /overlay\.classList\.contains\('visible'\)/);
   assert.match(keyHandler, /handleOverlayKeyDown\(event\)/);
-  assert.match(keyHandler, /input\\.keys\\.add\\(key\\)/);
+  assert.match(keyHandler, /input\.keys\.add\(key\)/);
   assert.match(keyHandler, /Digit1/);
   assert.match(overlayNavigation, /ArrowDown/);
   assert.match(overlayNavigation, /focusNextOverlayControl/);
