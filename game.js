@@ -636,6 +636,15 @@
           ' · ' + formatScore(run.score) + ' CHALLENGE SCORE · BASE ' + formatScore(run.baseScore) + '</span></div>';
       }).join('')
       : '<div class="controlItem"><b>NO CHALLENGE RECORDS</b><span>Complete a non-standard expedition protocol to create the first record.</span></div>';
+    const challengeBestScores = PLANETS.map(planet => {
+      const scores = Rules.expeditionChallengeProfiles()
+        .filter(profile => profile.id !== 'standard')
+        .map(profile => {
+          const best = expeditionChallengeRecordsState.bestScores[planet.id]?.[profile.id] || 0;
+          return profile.name + ' · ' + formatScore(best);
+        }).join(' / ');
+      return '<div class="controlItem"><b>' + planet.name + '</b><span>' + scores + '</span></div>';
+    }).join('');
     const recent = progressionProfileState.recentRuns.length
       ? progressionProfileState.recentRuns.map(run => {
         const planet = getPlanetConfig(run.planetId);
@@ -656,6 +665,7 @@
       '<h3 class="archiveHeading">WORLD RECORDS</h3><div class="controlGrid">' + worldCards + '</div>',
       '<h3 class="archiveHeading">COMMENDATIONS</h3><div class="tagRow archiveMedals">' + medals + '</div>',
       '<h3 class="archiveHeading">RECENT RUNS & BUILDS</h3><div class="controlGrid">' + recent + '</div>',
+      '<h3 class="archiveHeading">CHALLENGE BEST SCORES</h3><div class="controlGrid">' + challengeBestScores + '</div>',
       '<h3 class="archiveHeading">EXPEDITION CHALLENGE RECORDS · ' + expeditionChallengeRecordsState.totals.runs + '</h3><div class="controlGrid">' + challengeRecent + '</div>',
       '<div class="buttonRow"><button class="secondaryBtn" id="archiveBack" type="button">BACK TO TITLE</button></div>',
       '<p class="archivePrivacy">LOCAL SAVE · NO ACCOUNT · NO NETWORK UPLOAD</p>'
