@@ -1656,7 +1656,7 @@ test('planet contracts are optional side objectives with distinct HUD, world mar
   assert.match(gameSource, /Rules\.planetContractProfile\(game\.wave, game\.planetId/);
   assert.match(gameSource, /Rules\.planetContractNodeStep\(/);
   assert.match(gameSource, /sideContract\.mechanic === 'pulse'/);
-  assert.match(gameSource, /contract\.mechanic === 'dash'/);
+  assert.match(gameSource, /contract\.mechanic\s*===\s*'dash'/);
   assert.match(gameSource, /planetContractHud/);
   assert.match(gameSource, /PLANET CONTRACT SECURED/);
   assert.match(gameSource, /game\.waveMode === 'clearing'/);
