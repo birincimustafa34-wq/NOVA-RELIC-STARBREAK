@@ -127,8 +127,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 2.4.0', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.7.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.7.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.8.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.8.0/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -407,8 +407,8 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=relic-synergy-ui-20261215',
-    'game.js?v=relic-synergy-ui-20261215'
+    'game-rules.js?v=arena-interactions-20261215',
+    'game.js?v=arena-interactions-20261215'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
   assert.match(indexSource, /ASCENSION UPDATE 2\.7\.0/);
@@ -741,8 +741,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.7.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.7.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.8.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.8.0/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1204,8 +1204,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 12 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=relic-synergy-ui-20261215'));
-  assert.ok(indexSource.includes('game.js?v=relic-synergy-ui-20261215'));
+  assert.ok(indexSource.includes('game-rules.js?v=arena-interactions-20261215'));
+  assert.ok(indexSource.includes('game.js?v=arena-interactions-20261215'));
 });
 
 
@@ -1853,7 +1853,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /relic-synergy-ui-20261215/);
+  assert.match(indexSource, /arena-interactions-20261215/);
   assert.match(indexSource, /archivePanel/);
   assert.match(indexSource, /ASCENSION UPDATE 2\.7\.0/);
 });
@@ -2126,7 +2126,7 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /PREDICTIVE CROSSFIRE \/\/ LEAVE BOTH FANS/);
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
-  assert.match(indexSource, /relic-synergy-ui-20261215/);
+  assert.match(indexSource, /arena-interactions-20261215/);
   assert.match(gameSource, /ASCENSION UPDATE 2\.7\.0/);
   assert.match(indexSource, /ASCENSION UPDATE 2\.7\.0/);
 
@@ -2220,6 +2220,84 @@ test('Stage 15 attaches one trait to elites and runs its tell, response and visi
 });
 
 
+
+  
+// Stage 17 — one optional tactical arena device per eligible world/stage.
+test('Stage 17 defines four distinct bounded planetary arena interactions', () => {
+  const planetIds = ['nova-prime', 'pyraxis', 'glaciera', 'verdant-9'];
+  const profiles = planetIds.map(id => Rules.planetArenaInteractionProfile(2, id, 25));
+  assert.deepEqual(profiles.map(profile => profile.id), [
+    'rift-conduit', 'caldera-vent', 'cryo-lattice', 'spore-ward'
+  ]);
+  assert.deepEqual(profiles.map(profile => profile.mechanic), ['surge', 'ember', 'slow', 'ward']);
+  for (const profile of profiles) {
+    assert.ok(profile.name && profile.description.length > 30);
+    assert.ok(profile.color.startsWith('#'));
+    assert.ok(profile.range >= 50 && profile.range <= 80);
+    assert.ok(profile.radius >= 70 && profile.radius <= 220);
+    assert.ok(profile.cooldown >= 20 && profile.cooldown <= 30);
+    assert.ok(profile.effectLife > 0 && profile.effectLife <= 5);
+    assert.ok(Number.isInteger(profile.stage) && profile.stage === 2);
+  }
+  assert.equal(new Set(profiles.map(profile => profile.mechanic)).size, 4);
+});
+
+test('Stage 17 excludes tutorial, boss, invalid and unknown-world stages', () => {
+  assert.equal(Rules.planetArenaInteractionProfile(1, 'nova-prime', 25), null);
+  assert.equal(Rules.planetArenaInteractionProfile(3, 'nova-prime', 25), null);
+  assert.equal(Rules.planetArenaInteractionProfile(5, 'pyraxis', 25), null);
+  assert.equal(Rules.planetArenaInteractionProfile(20, 'glaciera', 20), null);
+  assert.equal(Rules.planetArenaInteractionProfile(26, 'verdant-9', 25), null);
+  assert.equal(Rules.planetArenaInteractionProfile(2, 'unknown-world', 25), null);
+  for (const planetId of ['nova-prime', 'pyraxis', 'glaciera', 'verdant-9']) {
+    for (let stage = 2; stage <= 25; stage++) {
+      const profile = Rules.planetArenaInteractionProfile(stage, planetId, 25);
+      assert.equal(Boolean(profile), !Rules.bossEncounterForStage(stage, 25), planetId + ':' + stage);
+    }
+  }
+});
+
+test('Stage 17 arena profiles are deterministic, immutable and recharged through a strict activation gate', () => {
+  const first = Rules.planetArenaInteractionProfile(4, 'pyraxis', 25);
+  const second = Rules.planetArenaInteractionProfile(4, 'pyraxis', 25);
+  assert.deepEqual(first, second);
+  first.name = 'MUTATED';
+  assert.equal(Rules.planetArenaInteractionProfile(4, 'pyraxis', 25).name, 'CALDERA VENT');
+  const profile = Rules.planetArenaInteractionProfile(4, 'nova-prime', 25);
+  const ready = { phase: 'playing', waveMode: 'assault', inRange: true, cooldownRemaining: 0, effectLife: 0 };
+  assert.equal(Rules.arenaInteractionCanActivate(profile, ready), true);
+  assert.equal(Rules.arenaInteractionCanActivate(profile, { ...ready, inRange: false }), false);
+  assert.equal(Rules.arenaInteractionCanActivate(profile, { ...ready, phase: 'paused' }), false);
+  assert.equal(Rules.arenaInteractionCanActivate(profile, { ...ready, waveMode: 'clearing' }), false);
+  assert.equal(Rules.arenaInteractionCanActivate(profile, { ...ready, cooldownRemaining: 0.01 }), false);
+  assert.equal(Rules.arenaInteractionCanActivate(profile, { ...ready, effectLife: 0.01 }), false);
+  assert.equal(Rules.arenaInteractionCanActivate(null, ready), false);
+});
+
+test('Stage 17 runtime keeps one world device, bounds its effect lifetime and exposes keyboard/touch counterplay', () => {
+  assert.match(gameSource, /const MAX_ARENA_INTERACTIONS = 1/);
+  assert.match(gameSource, /arenaInteraction: null/);
+  assert.match(gameSource, /function createArenaInteraction\(profile\)/);
+  assert.match(gameSource, /Rules\.planetArenaInteractionProfile\(game\.wave, game\.planetId/);
+  assert.match(gameSource, /function activateArenaInteraction\(\)/);
+  assert.match(gameSource, /Rules\.arenaInteractionCanActivate\(/);
+  assert.match(gameSource, /function updateArenaInteraction\(dt\)/);
+  assert.match(gameSource, /function drawArenaInteraction\(\)/);
+  assert.match(gameSource, /interaction\.cooldownRemaining = Math\.max\(0, interaction\.cooldownRemaining - dt\)/);
+  assert.match(gameSource, /interaction\.effectLife = Math\.max\(0, interaction\.effectLife - dt\)/);
+  assert.match(gameSource, /key === 'KeyE'\) activateArenaInteraction\(\)/);
+  assert.match(gameSource, /\$\('touchInteract'\)\.addEventListener/);
+  assert.match(gameSource, /arenaInteractionHud/);
+  assert.match(gameSource, /E \/ TAP TO ACTIVATE/);
+  assert.match(gameSource, /player\.arenaWardTimer/);
+  assert.match(indexSource, /id="arenaInteractionHud"/);
+  assert.match(indexSource, /id="touchInteract"/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.8\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.8\.0/);
+  assert.match(indexSource, /arena-interactions-20261215/);
+});
+
+  
 // Stage 16 — Explicit, bounded relic synergy paths.
 test('Stage 16 exposes four transparent relic synergies with fixed bounded modifiers', () => {
   const paths = [
