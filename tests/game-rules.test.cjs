@@ -2536,6 +2536,7 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   assert.match(gameSource, /Rules\.recordExpeditionChallengeRun\(/);
   assert.match(gameSource, /Rules\.expeditionChallengeScore\(/);
   assert.match(gameSource, /EXPEDITION CHALLENGE RECORDS/);
+  assert.match(gameSource, /CHALLENGE BEST SCORES/);
   assert.match(indexSource, /\.challengeGrid/);
   assert.match(indexSource, /\.challengePanel/);
   assert.match(indexSource, /expedition-challenges-20261216/);
