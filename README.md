@@ -8,6 +8,7 @@
 - Avalanche Manta now joins the Glaciera roster at Stage 14, giving players access before the final boss encounter.
 - Added regression coverage for all four full planet rosters against their actual campaign limits, plus explicit Glaciera Stage 13/14 unlock checks.
 - Updated the runtime/static release marker and script cache keys.
+- GitHub Actions [run #49663089871](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49663089871) passed both syntax checks and **207/207** regression tests.
 - Combat stats, enemy behavior, wave pacing, progression, save data and performance caps are unchanged.
 
 ## NOVA//RELIC — STARBREAK 3.1.0: PLANETARY ENEMY OVERHAUL
