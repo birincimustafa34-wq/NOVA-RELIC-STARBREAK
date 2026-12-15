@@ -178,7 +178,7 @@ test('window focus loss clears held keyboard, mouse, touch fire and movement inp
 });
 
 test('mouse and pen hold-fire starts on the primary contact and releases outside the canvas', () => {
-  assert.match(gameSource, /canvas\.addEventListener\('pointerdown', event => \{\s*if \(game\.phase !== 'playing'\) return;\s*if \(\(event\.pointerType === 'mouse' \|\| event\.pointerType === 'pen'\) && event\.button === 0\) \{\s*input\.mouse\.down = true;/);
+  assert.match(gameSource, /canvas\.addEventListener\('pointerdown', event => \{\s*if \(game\.phase !== 'playing'\) return;\s*if \(\(event\.pointerType === 'mouse' \|\| event\.pointerType === 'pen'\) && event\.button === 0\) \{\s*canvas\.focus\(\);\s*input\.mouse\.down = true;/);
   assert.match(gameSource, /window\.addEventListener\('pointerup', event => \{ if \(event\.pointerType === 'mouse' \|\| event\.pointerType === 'pen'\) input\.mouse\.down = false; \}\);/);
   assert.match(gameSource, /else if \(input\.mouse\.down\) \{\s*p\.angle = Math\.atan2/);
 });
@@ -188,12 +188,12 @@ test('touch hold-fire captures its pointer and clears on release or cancellation
   assert.ok(gameSource.includes('fire.setPointerCapture(event.pointerId)'));
   assert.match(gameSource, /input\.touchFire = true/);
   assert.match(gameSource, /fire\.addEventListener\('pointerup', stopFire\); fire\.addEventListener\('pointercancel', stopFire\); fire\.addEventListener\('lostpointercapture', stopFire\);/);
-  assert.match(gameSource, /if \(touchMode && input\.touchFire\)[\s\S]*?shoot\(\);/);
+  assert.match(gameSource, /if \(input\.touchFire \|\| input\.keys\.has\('KeyF'\) \|\| input\.gamepad\.fire\)[\s\S]*?shoot\(\);/);
 });
 
 test('keyboard and touch Pulse controls share the full-charge and stun gate', () => {
   assert.match(gameSource, /key === 'KeyQ'\) activatePulse\(\)/);
-  assert.ok(gameSource.includes("$('touchPulse').addEventListener('pointerdown'"));
+  assert.ok(gameSource.includes("$('touchPulse').addEventListener('click'"));
   assert.match(gameSource, /if \(game\.phase !== 'playing' \|\| !p \|\| p\.pulse < p\.pulseMax \|\| p\.stunTimer > 0\) return;/);
   assert.match(gameSource, /p\.pulse = 0;/);
 });
