@@ -1165,6 +1165,9 @@
       hp: stats.hp, maxHp: stats.hp, speed: stats.speed,
       radius: stats.radius, damage: stats.damage, score: stats.score, xp: stats.xp,
       rank, elite: stats.elite, hero: stats.hero,
+      eliteTrait: stats.elite ? Rules.eliteTraitProfile(game.planetId, type, game.spawnedThisWave) : null,
+      eliteTraitState: 'cooldown', eliteTraitCooldown: rand(2.0, 3.1), eliteTraitTell: 0, eliteTraitActive: 0,
+      eliteTraitAngle: 0, eliteTraitVX: 0, eliteTraitVY: 0, eliteTraitTravelled: 0,
       renderColor: renderStyle.color, glowColor: renderStyle.glowColor,
       heroShield: stats.heroShieldMax, heroShieldMax: stats.heroShieldMax, heroShieldDelay: 0, heroShieldRegen: 8,
       shieldHp: stats.shieldHp || 0, shieldMax: stats.shieldHp || 0, shieldRegen: stats.shieldRegen || 0, shieldRegenDelay: 0,
@@ -1460,6 +1463,12 @@
 
   function damageEnemy(enemy, amount, fromPulse = false) {
     if (!enemy || enemy.dead) return;
+    if (enemy.elite && enemy.eliteTrait?.mechanic === 'guard' && enemy.eliteTraitActive > 0 && game.player) {
+      const incomingAngle = angleTo(enemy, game.player);
+      if (Rules.isAngleInArc(incomingAngle, enemy.eliteTraitAngle, enemy.eliteTrait.arcHalfAngle)) {
+        amount = Math.max(1, amount * enemy.eliteTrait.damageMultiplier);
+      }
+    }
     if (enemy.type === 'basaltBulwark' && enemy.guardActive > 0 && game.player) {
       const guardProfile = Rules.basaltBulwarkProfile();
       const incomingAngle = angleTo(enemy, game.player);
@@ -2245,6 +2254,47 @@
     return null;
   }
 
+  function updateEliteTrait(enemy, player, dt) {
+    const trait = enemy.eliteTrait;
+    if (!enemy.elite || !trait || enemy.dead) return;
+    if (enemy.eliteTraitState === 'cooldown') {
+      enemy.eliteTraitCooldown = Math.max(0, enemy.eliteTraitCooldown - dt);
+      if (enemy.eliteTraitCooldown <= 0 && Math.hypot(player.x - enemy.x, player.y - enemy.y) < 560) {
+        enemy.eliteTraitState = 'tell';
+        enemy.eliteTraitTell = trait.warning;
+        enemy.eliteTraitAngle = angleTo(enemy, player);
+        if (trait.mechanic === 'step') {
+          const side = enemy.orbitDirection || 1;
+          const stepAngle = enemy.eliteTraitAngle + Math.PI * 0.5 * side;
+          enemy.eliteTraitVX = Math.cos(stepAngle);
+          enemy.eliteTraitVY = Math.sin(stepAngle);
+          enemy.eliteTraitTravelled = 0;
+        }
+        floatText(enemy.x, enemy.y - enemy.radius - 12, trait.name, trait.color, 8);
+      }
+    } else if (enemy.eliteTraitState === 'tell') {
+      enemy.eliteTraitTell = Math.max(0, enemy.eliteTraitTell - dt);
+      if (enemy.eliteTraitTell <= 0) {
+        enemy.eliteTraitState = 'active';
+        enemy.eliteTraitActive = trait.duration;
+      }
+    } else if (enemy.eliteTraitState === 'active') {
+      if (trait.mechanic === 'step') {
+        const remaining = Math.max(0, 90 - enemy.eliteTraitTravelled);
+        const distance = Math.min(remaining, trait.stepSpeed * dt);
+        enemy.x = clamp(enemy.x + enemy.eliteTraitVX * distance, enemy.radius, W - enemy.radius);
+        enemy.y = clamp(enemy.y + enemy.eliteTraitVY * distance, enemy.radius, H - enemy.radius);
+        enemy.eliteTraitTravelled += distance;
+      }
+      enemy.eliteTraitActive = Math.max(0, enemy.eliteTraitActive - dt);
+      if (enemy.eliteTraitActive <= 0 || (trait.mechanic === 'step' && enemy.eliteTraitTravelled >= 90)) {
+        enemy.eliteTraitState = 'cooldown';
+        enemy.eliteTraitCooldown = trait.cooldown;
+        enemy.eliteTraitActive = 0;
+      }
+    }
+  }
+
   function updateEnemies(dt) {
     const p = game.player;
     for (const enemy of game.enemies) {
@@ -2868,6 +2918,7 @@
         enemy.x += dir.x * speed * approach * dt;
         enemy.y += dir.y * speed * approach * dt;
       }
+      updateEliteTrait(enemy, p, dt);
       enemy.spin += dt * (enemy.type === 'skitter' ? 2.4 : (enemy.type === 'lancer' ? 1.5 : 0.6));
       const contactHit = Rules.segmentCircleHit(
         p.previousX - enemy.previousX, p.previousY - enemy.previousY,
@@ -4435,6 +4486,61 @@
       }
     }
     ctx.restore();
+    if (enemy.elite && enemy.eliteTrait) {
+      const trait = enemy.eliteTrait;
+      const showTell = enemy.eliteTraitTell > 0 || enemy.eliteTraitActive > 0;
+      ctx.save();
+      ctx.translate(enemy.x, enemy.y);
+      ctx.strokeStyle = trait.color;
+      ctx.fillStyle = trait.color;
+      ctx.lineWidth = 2;
+      if (trait.mechanic === 'step') {
+        for (let side = -1; side <= 1; side += 2) {
+          ctx.beginPath();
+          ctx.moveTo(side * 7, -enemy.radius - 5);
+          ctx.lineTo(side * 2, -enemy.radius - 11);
+          ctx.lineTo(side * 2, -enemy.radius - 2);
+          ctx.stroke();
+        }
+        if (showTell) {
+          const startX = enemy.eliteTraitVX * (enemy.radius * 0.45);
+          const startY = enemy.eliteTraitVY * (enemy.radius * 0.45);
+          const endX = enemy.eliteTraitVX * (enemy.radius + 25);
+          const endY = enemy.eliteTraitVY * (enemy.radius + 25);
+          ctx.beginPath();
+          ctx.moveTo(startX, startY);
+          ctx.lineTo(endX, endY);
+          ctx.lineTo(endX - enemy.eliteTraitVX * 7 - enemy.eliteTraitVY * 5, endY - enemy.eliteTraitVY * 7 + enemy.eliteTraitVX * 5);
+          ctx.moveTo(endX, endY);
+          ctx.lineTo(endX - enemy.eliteTraitVX * 7 + enemy.eliteTraitVY * 5, endY - enemy.eliteTraitVY * 7 - enemy.eliteTraitVX * 5);
+          ctx.stroke();
+        }
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(-7, -enemy.radius - 10);
+        ctx.lineTo(7, -enemy.radius - 10);
+        ctx.lineTo(6, -enemy.radius - 4);
+        ctx.lineTo(0, -enemy.radius);
+        ctx.lineTo(-6, -enemy.radius - 4);
+        ctx.closePath();
+        ctx.stroke();
+        if (showTell) {
+          ctx.globalAlpha = enemy.eliteTraitActive > 0 ? 1 : 0.72;
+          ctx.lineWidth = enemy.eliteTraitActive > 0 ? 3 : 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, enemy.radius + 11, enemy.eliteTraitAngle - trait.arcHalfAngle, enemy.eliteTraitAngle + trait.arcHalfAngle);
+          ctx.stroke();
+          for (const edge of [-1, 1]) {
+            const edgeAngle = enemy.eliteTraitAngle + trait.arcHalfAngle * edge;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(edgeAngle) * (enemy.radius + 6), Math.sin(edgeAngle) * (enemy.radius + 6));
+            ctx.lineTo(Math.cos(edgeAngle) * (enemy.radius + 17), Math.sin(edgeAngle) * (enemy.radius + 17));
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+    }
     if (enemy.relayShielded && enemy.shieldMax > 0 && enemy.shieldHp > 0) {
       const shieldRatio = clamp(enemy.shieldHp / enemy.shieldMax, 0, 1);
       ctx.save(); ctx.strokeStyle = 'rgba(199,184,255,.94)'; ctx.lineWidth = 2.8;
