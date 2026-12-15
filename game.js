@@ -4147,6 +4147,68 @@
         }
         continue;
       }
+      if (bullet.shape === 'planetRing') {
+        const previousRadius = bullet.ringRadius;
+        bullet.ringRadius = Math.min(bullet.maxRadius, previousRadius + bullet.radialSpeed * dt);
+        bullet.life -= dt;
+        const touched = Rules.sweptRingHit(
+          pilot.previousX, pilot.previousY, pilot.x, pilot.y,
+          bullet.x, bullet.y, previousRadius, bullet.ringRadius,
+          pilot.radius + bullet.edgeWidth
+        );
+        const contactAngle = Math.atan2(pilot.y - bullet.y, pilot.x - bullet.x);
+        const gapCenter = bullet.gapAngle === null ? null : bullet.gapAngle + worldClock * bullet.gapRotation;
+        const inGap = gapCenter !== null && Rules.isAngleInArc(contactAngle, gapCenter, bullet.gapHalfAngle);
+        if (touched && !inGap && pilot.invuln <= 0) {
+          hitPlayer(bullet.damage, bullet.x, bullet.y);
+          if (bullet.chillStacks > 0 && game.phase === 'playing') applyPlayerChill(bullet.chillStacks, 1.1);
+        }
+        if (bullet.ringRadius >= bullet.maxRadius) bullet.life = 0;
+        continue;
+      }
+      if (bullet.shape === 'planetField') {
+        bullet.life -= dt;
+        bullet.tickTimer = Math.max(0, (bullet.tickTimer || 0) - dt);
+        const inside = Math.hypot(pilot.x - bullet.x, pilot.y - bullet.y) <= bullet.fieldRadius + pilot.radius;
+        if (bullet.life > 0 && inside && bullet.tickTimer <= 0 && pilot.invuln <= 0) {
+          hitPlayer(bullet.damage, bullet.x, bullet.y);
+          if (game.phase === 'playing') {
+            applyPlayerChill(bullet.chillStacks || 1, bullet.fieldEffect === 'pollen' ? 1.25 : 1.0);
+            if (bullet.fieldEffect === 'pollen') pilot.slowTimer = Math.max(pilot.slowTimer || 0, 0.28);
+          }
+          bullet.tickTimer = bullet.tickInterval;
+        }
+        continue;
+      }
+      if (bullet.shape === 'planetMine') {
+        const previousFuse = bullet.armTimer;
+        bullet.armTimer = Math.max(0, (bullet.armTimer || 0) - dt);
+        bullet.armed = bullet.armTimer <= 0;
+        bullet.life -= dt;
+        const distanceToMine = Math.hypot(pilot.x - bullet.x, pilot.y - bullet.y);
+        const triggered = bullet.triggerMode === 'timer'
+          ? previousFuse > 0 && bullet.armTimer <= 0
+          : bullet.armed && distanceToMine <= bullet.triggerRadius + pilot.radius;
+        if (triggered || bullet.life <= 0) {
+          if (distanceToMine <= bullet.blastRadius + pilot.radius && pilot.invuln <= 0) {
+            hitPlayer(bullet.damage, bullet.x, bullet.y);
+            if (game.phase === 'playing') {
+              if (bullet.effect === 'burn') ignitePlayer(2.6, 1.25);
+              else if (bullet.effect === 'chill') applyPlayerChill(1, 1.25);
+            }
+          }
+          addBurst(bullet.x, bullet.y, bullet.color, bullet.burstCount ? 15 : 11, 126);
+          if (bullet.burstCount > 0) {
+            const base = Math.atan2(pilot.y - bullet.y, pilot.x - bullet.x);
+            for (let index = 0; index < bullet.burstCount; index++) {
+              const angle = base + index * Math.PI * 2 / bullet.burstCount;
+              firePlanetaryEnemyShot(bullet.x, bullet.y, angle, bullet.burstSpeed, bullet.burstDamage, '#b5e88d', 'thorn', { radius: 4, life: 2.8 });
+            }
+          }
+          bullet.life = 0;
+        }
+        continue;
+      }
       if (bullet.seeker) {
         const steering = Rules.steerProjectile(
           bullet.vx, bullet.vy, pilot.x - bullet.x, pilot.y - bullet.y, bullet.turnRate || 1.15, dt
