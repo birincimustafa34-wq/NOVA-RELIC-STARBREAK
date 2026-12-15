@@ -67,10 +67,14 @@
 - Added deterministic tests for all world profiles, invalid/boss-stage exclusions, activation gates, cooldown/lifetime data and keyboard/touch integration.
 - GitHub Actions run 49641110793 passed both syntax checks and 193/193 tests. Browser playthrough, device testing and FPS/thermal benchmarking were not performed.
 
-### Stage 18 — Expedition Challenge Protocols
-- Add optional challenge modifiers with clear descriptions and deterministic rule profiles.
-- Keep base campaign progression unchanged when no modifier is selected.
-- Store challenge records locally with safe handling of blocked or corrupt storage.
+### Stage 18 — Expedition Challenge Protocols (2.9.0) — COMPLETE
+- Added three deterministic optional modifiers: Rift Pressure (16% faster hostile arrival), Glass Frame (25% less hull and shield capacity), and Deadly Signal (18% more direct and burn damage received).
+- Standard Expedition preserves the original combat and score values. Challenge score bonuses are calculated only for the separate challenge records; they do not multiply normal campaign score or progression.
+- Added a dedicated protocol selection screen after planet selection, with fixed modifiers and score bonuses shown before launch.
+- Added the independent versioned `novaRelicChallenges` local record: per-world/per-challenge best scores and up to eight recent runs. Invalid data is normalized; blocked storage keeps records in memory for the session.
+- Pilot Archive shows both best scores and recent challenge runs. Existing progression profile version and save semantics are unchanged.
+- Added deterministic profile, baseline, score, corrupt-record, bounded-history and runtime/UI regression tests.
+- Browser playthrough, physical-device testing and FPS/thermal benchmarking were not performed.
 
 ### Stage 19 — Input and Accessibility Pass
 - Audit keyboard, mouse, pen, touch, and gamepad behavior where browser support permits.
@@ -91,4 +95,5 @@
 - [x] Stage 15 implementation and regression coverage.
 - [x] Stage 16 implementation and regression coverage.
 - [x] Stage 17 implementation and regression coverage.
-- [ ] Stages 18–20 are planned, not implemented.
+- [x] Stage 18 implementation and regression coverage.
+- [ ] Stages 19–20 remain planned, not implemented.
