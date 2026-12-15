@@ -126,9 +126,9 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 2.1.0', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.2.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.2.0/);
+test('runtime title and stage HUD describe Ascension Update 2.3.0', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 2.3.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.3.0/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -411,7 +411,7 @@ test('release page keeps runtime scripts local and updates both cache keys', () 
     'game.js?v=planetary-encounter-director-20261215'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
-  assert.match(indexSource, /ASCENSION UPDATE 2\.2\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.3\.0/);
 });
 
 
@@ -741,8 +741,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.2.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.2.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.3.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.3.0/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1584,8 +1584,8 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /function drawMissionBeacon\(/);
   assert.match(gameSource, /MISSION OBJECTIVE/);
   assert.match(indexSource, /id="missionHud"/);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.2\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.2\.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.3\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.3\.0/);
 });
 
 
@@ -1753,7 +1753,7 @@ test('Stage 9 stores progression locally and exposes the archive and build repor
   assert.match(gameSource, /function showPilotArchive\(/);
   assert.match(gameSource, /id="pilotArchiveButton"/);
   assert.match(gameSource, /BUILD PROFILE/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.2\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.3\.0/);
 });
 
 
@@ -1801,7 +1801,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
   assert.match(indexSource, /planetary-encounter-director-20261215/);
   assert.match(indexSource, /archivePanel/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.2\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.3\.0/);
 });
 
 test('mouse and pen hold-fire clears when the browser cancels the pointer', () => {
