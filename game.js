@@ -2791,8 +2791,7 @@
     return Math.max(4, Math.round(enemy.damage * scale));
   }
 
-  function movePlanetaryEnemy(enemy, direction, speed, dt, desired, approach = 0.62, retreat = 0.28, orbit = 0.16) {
-    const distance = Math.hypot(direction.x, direction.y);
+  function movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, desired, approach = 0.62, retreat = 0.28, orbit = 0.16) {
     const dx = direction.x, dy = direction.y;
     const side = enemy.orbitDirection;
     const perpendicularX = -dy * side;
@@ -2818,7 +2817,7 @@
     const inRange = distanceToPilot < profile.range;
 
     if (enemy.type === 'riftReaver') {
-      movePlanetaryEnemy(enemy, direction, speed, dt, 250, 0.74, 0.12, 0.18);
+      movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 250, 0.74, 0.12, 0.18);
       if (enemy.planetaryState === 'tell') {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
@@ -2843,7 +2842,7 @@
         }
       }
     } else if (enemy.type === 'prismSentry') {
-      movePlanetaryEnemy(enemy, direction, speed, dt, 328, 0.28, 0.08, 0.06);
+      movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 328, 0.28, 0.08, 0.06);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
@@ -2856,7 +2855,7 @@
         if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'echoStalker') {
-      movePlanetaryEnemy(enemy, direction, speed, dt, 288, 0.82, 0.3, 0.32);
+      movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 288, 0.82, 0.3, 0.32);
       if (enemy.planetaryState === 'echo-second') {
         enemy.planetaryTimer2 -= dt;
         if (enemy.planetaryTimer2 <= 0) {
@@ -2874,7 +2873,7 @@
         if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'foldMarauder') {
-      movePlanetaryEnemy(enemy, direction, speed, dt, 310, 0.66, 0.2, 0.18);
+      movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 310, 0.66, 0.2, 0.18);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
@@ -2899,7 +2898,7 @@
         }
       }
     } else if (enemy.type === 'voidHarrier') {
-      movePlanetaryEnemy(enemy, direction, speed, dt, 340, 0.48, 0.12, 0.3);
+      movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 340, 0.48, 0.12, 0.3);
       enemy.planetaryTimer -= dt;
       if (enemy.planetaryTimer <= 0 && inRange) {
         enemy.planetaryAngle = Math.atan2(pilot.y - enemy.y, pilot.x - enemy.x) + worldClock * 0.18;
@@ -2924,7 +2923,7 @@
         enemy.planetaryTimer2 -= dt;
         if (enemy.planetaryTimer2 <= 0) finishPlanetaryEnemyAttack(enemy, profile);
       } else {
-        movePlanetaryEnemy(enemy, direction, speed, dt, 240, 0.58, 0.2, 0.14);
+        movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 240, 0.58, 0.2, 0.14);
         enemy.planetaryTimer -= dt;
         if (enemy.planetaryTimer <= 0 && inRange) {
           beginPlanetaryEnemyTell(enemy, pilot, profile); enemy.planetaryState = 'burrow'; enemy.planetaryBurrowed = true;
@@ -2932,7 +2931,7 @@
         }
       }
     } else if (enemy.type === 'emberBomber') {
-      movePlanetaryEnemy(enemy, direction, speed, dt, 360, 0.48, 0.08, 0.12);
+      movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 360, 0.48, 0.08, 0.12);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
@@ -2962,7 +2961,7 @@
           finishPlanetaryEnemyAttack(enemy, profile); addBurst(enemy.x, enemy.y, '#ffad72', 12, 126);
         }
       } else {
-        movePlanetaryEnemy(enemy, direction, speed, dt, 126, 0.92, 0.12, 0.1);
+        movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 126, 0.92, 0.12, 0.1);
         enemy.planetaryTimer -= dt;
         if (enemy.planetaryTimer <= 0 && distanceToPilot < 250) {
           enemy.planetaryAngle = angleTo(enemy, pilot);
@@ -2970,7 +2969,7 @@
         }
       }
     } else if (enemy.type === 'ventCaller') {
-      movePlanetaryEnemy(enemy, direction, speed, dt, 390, 0.32, 0.08, 0.2);
+      movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 390, 0.32, 0.08, 0.2);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
@@ -2988,7 +2987,7 @@
         if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'ashMason') {
-      movePlanetaryEnemy(enemy, direction, speed, dt, 360, 0.28, 0.08, 0.08);
+      movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 360, 0.28, 0.08, 0.08);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
@@ -3008,7 +3007,7 @@
         if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'frostHowler') {
-      movePlanetaryEnemy(enemy, direction, speed, dt, 220, 0.72, 0.18, 0.18);
+      movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 220, 0.72, 0.18, 0.18);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
@@ -3020,7 +3019,7 @@
         if (enemy.planetaryTimer <= 0 && distanceToPilot < profile.range) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'crystalMason') {
-      movePlanetaryEnemy(enemy, direction, speed, dt, 330, 0.32, 0.08, 0.12);
+      movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 330, 0.32, 0.08, 0.12);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
@@ -3037,7 +3036,7 @@
         if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'mirrorStag') {
-      movePlanetaryEnemy(enemy, direction, speed, dt, 260, 0.92, 0.26, 0.3);
+      movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 260, 0.92, 0.26, 0.3);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
@@ -3054,7 +3053,7 @@
         if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'snowSeer') {
-      movePlanetaryEnemy(enemy, direction, speed, dt, 430, 0.3, 0.06, 0.1);
+      movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 430, 0.3, 0.06, 0.1);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
@@ -3088,7 +3087,7 @@
           enemy.planetaryVY = Math.sin(enemy.planetaryAngle) * 430;
         }
       } else {
-        movePlanetaryEnemy(enemy, direction, speed, dt, 300, 0.65, 0.14, 0.22);
+        movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 300, 0.65, 0.14, 0.22);
         enemy.planetaryTimer -= dt;
         if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
@@ -3106,14 +3105,14 @@
           enemy.planetaryTimer = profile.cooldown;
         }
       } else {
-        movePlanetaryEnemy(enemy, direction, speed, dt, 244, 0.82, 0.18, 0.16);
+        movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 244, 0.82, 0.18, 0.16);
         enemy.planetaryTimer -= dt;
         if (enemy.planetaryTimer <= 0 && distanceToPilot < profile.range) {
           beginPlanetaryEnemyTell(enemy, pilot, profile); enemy.planetaryState = 'leap'; enemy.phaseInvuln = profile.warning + 0.1;
         }
       }
     } else if (enemy.type === 'pollenHexer') {
-      movePlanetaryEnemy(enemy, direction, speed, dt, 380, 0.35, 0.08, 0.24);
+      movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 380, 0.35, 0.08, 0.24);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
@@ -3125,7 +3124,7 @@
         if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'seedMortar') {
-      movePlanetaryEnemy(enemy, direction, speed, dt, 435, 0.24, 0.05, 0.08);
+      movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 435, 0.24, 0.05, 0.08);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
@@ -3143,7 +3142,7 @@
         if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'mycelialOracle') {
-      movePlanetaryEnemy(enemy, direction, speed, dt, 410, 0.26, 0.05, 0.14);
+      movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 410, 0.26, 0.05, 0.14);
       enemy.planetaryTimer -= dt;
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
@@ -3160,7 +3159,7 @@
         }
       } else if (enemy.planetaryTimer <= 0 && distanceToPilot < profile.range) beginPlanetaryEnemyTell(enemy, pilot, profile);
     } else if (enemy.type === 'thornTitan') {
-      movePlanetaryEnemy(enemy, direction, speed, dt, 360, 0.26, 0.05, 0.1);
+      movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 360, 0.26, 0.05, 0.1);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
