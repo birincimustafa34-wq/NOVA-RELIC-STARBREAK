@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.0.0 — Input and Accessibility Pass
+
+- Added standard Gamepad API input for movement, aiming, continuous trigger fire, dash, pulse, arena interaction and menu navigation/selection.
+- Added F assisted auto-aim fire while retaining the existing keyboard, mouse and touch controls.
+- Added modal dialog semantics, managed keyboard focus, Tab trapping, arrow/Home/End navigation, Escape return behavior and focus restoration to the game canvas.
+- Made touch action buttons keyboard/assistive-technology activatable; preserved pointer hold-fire and cancellation cleanup.
+- Added OS reduced-motion preference support plus a settings toggle to suppress camera shake and CSS transitions.
+- Added visible focus styles, minimum 44-pixel button targets, accessible labels/shortcuts, forced-colors styles and linked screen-reader control instructions.
+- Preserved save schemas, challenge records, normal combat balance, entity budgets and no-dependency/offline runtime.
+- GitHub Actions run [49651737383](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49651737383) passed both syntax checks and **202/202** regression tests.
+- Browser playthrough, real gamepad/device tests, screen-reader audit and FPS/thermal benchmarking were not performed.
+
 ## 2.9.0 — Expedition Challenge Protocols
 
 - Added three optional run modifiers: Rift Pressure (16% faster hostile arrival), Glass Frame (25% lower hull and shield capacity), and Deadly Signal (18% more direct/burn damage received).
