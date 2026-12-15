@@ -1,6 +1,16 @@
-## NOVA//RELIC — STARBREAK 2.2.0: HOSTILE FIELD MANUAL
+## NOVA//RELIC — STARBREAK 2.3.0: PLANETARY ENCOUNTER DIRECTOR
 
-**Every discovered hostile now has a readable elemental signature, danger rating and practical counterplay guide.** The four planetary ecosystems keep their distinct mechanics and visual identities.
+**Each world now shapes its own encounter rhythm through curated combat roles, bounded compositions and safer control-effect pairings.**
+
+## 2.3.0 — Planetary Encounter Director
+
+- Added deterministic, planet-specific role cycles for pressure, artillery, skirmish, tank, striker, swarm, control and support encounters.
+- Spawn selection now favours the role scheduled for that planet and stage while retaining random choice among matching species.
+- Added cross-archetype conflict guards for overlapping control pairs: Siphon/Null Anchor, Fissure Sower/Ashwing, Cryo Sapper/Aurora Lancer and Rootweaver/Spore Weaver.
+- Preserved all unlock stages, specialist spawn caps, forced Siphon/Splitter beats, enemy budgets and the existing fallback for future or unmapped enemy IDs.
+- No new runtime dependencies, external assets or network requests were added.
+- Automated regression checks cover planet identity, deterministic selection, unlock preservation, conflict guards and fallback behaviour.
+- Browser playthrough, physical-device testing and FPS/thermal benchmarking were not performed.
 
 ## 2.2.0 — Hostile Field Manual
 
