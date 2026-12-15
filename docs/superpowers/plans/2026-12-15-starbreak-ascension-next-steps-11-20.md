@@ -76,10 +76,16 @@
 - Added deterministic profile, baseline, score, corrupt-record, bounded-history and runtime/UI regression tests.
 - Browser playthrough, physical-device testing and FPS/thermal benchmarking were not performed.
 
-### Stage 19 — Input and Accessibility Pass
-- Audit keyboard, mouse, pen, touch, and gamepad behavior where browser support permits.
-- Add remapping only with safe defaults and keyboard navigation for all new menus.
-- Preserve reduced-motion behavior and minimum touch target sizes.
+### Stage 19 — Input and Accessibility Pass (3.0.0) — COMPLETE
+- Preserved WASD / arrow movement, mouse aim-and-hold fire, Space dash, Q pulse, E interact, P pause and M mute; added F assisted auto-aim fire.
+- Added standard-mapped Gamepad API support: left stick movement, right stick aiming, right trigger fire, A dash, B pulse, X interact and Start pause. D-pad navigates menus; A selects and B backs out where applicable.
+- Added accessible modal dialog semantics, initial focus, Tab focus trapping, arrow/Home/End navigation, Escape return behavior and canvas focus restoration.
+- Made touch action buttons accessible through click activation and retained pointer-based hold fire. Window blur and pointer cancellation clear held input.
+- Added OS reduced-motion preference and a settings toggle that suppresses camera shake and interface transitions.
+- Added visible focus outlines, minimum 44px button height, enlarged navigation targets, forced-colors styles, ARIA labels/shortcuts, and screen-reader control help linked to the canvas.
+- No key-remapping UI was added; original keyboard defaults remain. Existing save schemas, combat balance, challenge records, entity caps and offline runtime are unchanged.
+- GitHub Actions run [49651737383](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49651737383) passed both syntax checks and 202/202 regression tests.
+- Browser playthrough, real gamepad/physical-device testing, touch hardware checks, screen-reader audit and FPS/thermal benchmarking were not performed.
 
 ### Stage 20 — Balance, Performance and Release Validation
 - Review combat combinations and stage pacing across all four worlds.
@@ -96,4 +102,5 @@
 - [x] Stage 16 implementation and regression coverage.
 - [x] Stage 17 implementation and regression coverage.
 - [x] Stage 18 implementation and regression coverage.
-- [ ] Stages 19–20 remain planned, not implemented.
+- [x] Stage 19 implementation and regression coverage.
+- [ ] Stage 20 remains planned, not implemented.
