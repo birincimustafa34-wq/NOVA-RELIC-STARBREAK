@@ -407,8 +407,8 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=hostile-field-manual-20261215',
-    'game.js?v=hostile-field-manual-20261215'
+    'game-rules.js?v=planetary-encounter-director-20261215',
+    'game.js?v=planetary-encounter-director-20261215'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
   assert.match(indexSource, /ASCENSION UPDATE 2\.2\.0/);
@@ -1203,9 +1203,9 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 });
 
 
-test('Stage 6 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=hostile-field-manual-20261215'));
-  assert.ok(indexSource.includes('game.js?v=hostile-field-manual-20261215'));
+test('Stage 12 deployment uses fresh cache keys for the gameplay scripts', () => {
+  assert.ok(indexSource.includes('game-rules.js?v=planetary-encounter-director-20261215'));
+  assert.ok(indexSource.includes('game.js?v=planetary-encounter-director-20261215'));
 });
 
 
@@ -1799,7 +1799,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /hostile-field-manual-20261215/);
+  assert.match(indexSource, /planetary-encounter-director-20261215/);
   assert.match(indexSource, /archivePanel/);
   assert.match(indexSource, /ASCENSION UPDATE 2\.2\.0/);
 });
