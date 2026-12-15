@@ -1,3 +1,19 @@
+## NOVA//RELIC — STARBREAK 3.1.3: PLANETARY ENCOUNTER IDENTITY
+
+**Glaciera and Verdant-9 now run encounter cycles built from their own native combat roles. Full roster separation and performance budgets are regression-locked.**
+
+## 3.1.3 — Planetary Encounter Identity Pass
+
+- Replaced Glaciera's unsupported `pressure` cadence slot with its native `support` role, so the Snow Seer can be selected by the world director.
+- Rebuilt Verdant-9's cadence around its own `striker`, `swarm`, `artillery`, `control`, `support`, and `tank` roles. This uses its Vine Pouncer, Bloom Broodmother, seed artillery, pollen/root control, Mycelial Oracle and Thorn Titan instead of asking for a generic skirmisher it does not contain.
+- Kept the four complete planet rosters species-exclusive; added regression coverage across all 78 campaign stages and multiple spawn positions.
+- Preserved the 20 planet-exclusive enemy species and their distinct attacks. No enemy HP, damage, speed, cooldown, score values, save schema or campaign length were changed.
+- Kept runtime limits unchanged: 24 active enemies, 30 total enemies, 150 enemy projectiles, 110 hazards, and per-species caps of one or two for all 20 planetary enemies.
+- GitHub Actions [run #49666217974](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49666217974) passed both JavaScript syntax checks and **213/213** regression tests.
+- Manual browser combat playthrough and physical-device FPS/thermal benchmarking have not been performed.
+
+Detailed verification: [3.1.3 Planetary Encounter Identity QA report](docs/testing/2026-12-16-starbreak-3-1-3-planetary-encounter-identity.md).
+
 ## NOVA//RELIC — STARBREAK 3.1.2: PLANETARY IDENTITY & ENCOUNTER HOTFIX
 
 **Thorn Titan now matches its four-lane attack description, and planet-specific encounter pacing better respects each world’s unlocked roster.**
