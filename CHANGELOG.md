@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.1.1 — Glaciera Roster Unlock Hotfix
+
+- Fixed Avalanche Manta's unlock stage from 17 to 14 so it appears before Glaciera's Stage 15 campaign finale.
+- Added regression coverage ensuring all enemy species in every planet roster unlock within that world's playable stage count.
+- Updated release markers and script cache keys. No combat stats, attack behavior, wave pacing, save data or performance budgets changed.
+
 ## 3.1.0 — Planetary Enemy Overhaul
 
 - Added 20 planet-exclusive enemies, five per planet, with no shared main enemy identities across the four world rosters.
