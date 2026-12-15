@@ -411,7 +411,7 @@ test('release page keeps runtime scripts local and updates both cache keys', () 
     'game.js?v=boss-combat-readability-20261215'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
-  assert.match(indexSource, /ASCENSION UPDATE 2\.4\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.5\.0/);
 });
 
 
@@ -761,7 +761,7 @@ test('major bosses have distinct gravity, hydra, prediction and charge attack br
   assert.match(gameSource, /boss\.kind === 'hydra'/);
   assert.match(gameSource, /boss\.kind === 'cartographer'/);
   assert.match(gameSource, /boss\.kind === 'starbreaker'/);
-  assert.match(gameSource, /STARBREAKER \/\/ IMPACT LANE/);
+  assert.match(gameSource, /STARBREAKER IMPACT \/\/ EXIT THE MARKED LANE/);
 });
 
 test('new tactical enemy archetypes have dedicated visuals and a predictive tell', () => {
@@ -1525,7 +1525,7 @@ test('planetary mid-bosses and finale bosses use bounded, visible attack profile
   assert.match(gameSource, /Rules\.planetBossAttackProfile\(herald\.planetId,\s*'midboss'/);
   assert.match(gameSource, /Rules\.planetBossAttackProfile\(boss\.planetId,\s*'major'/);
   assert.match(gameSource, /a\.type\s*===\s*'planetary'/);
-  assert.match(gameSource, /PLANETARY BOSS \/\/ FOLLOW THE FAN/);
+  assert.match(gameSource, /FAN \/\/ EXIT THE WEDGE/);
   assert.match(gameSource, /bullet\.shape === 'magma'/);
   assert.match(gameSource, /PYRAXIS|GLACIERA|VERDANT-9/);
 });
@@ -1584,8 +1584,8 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /function drawMissionBeacon\(/);
   assert.match(gameSource, /MISSION OBJECTIVE/);
   assert.match(indexSource, /id="missionHud"/);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.4\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.4\.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.5\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.5\.0/);
 });
 
 
@@ -1662,8 +1662,8 @@ test('planet contracts are optional side objectives with distinct HUD, world mar
   assert.match(gameSource, /game\.waveMode === 'clearing'/);
   assert.match(indexSource, /id="planetContractHud"/);
   assert.match(gameSource, /never block stage or boss progression/i);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.4\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.4\.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.5\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.5\.0/);
 });
 
 
@@ -1807,7 +1807,7 @@ test('Stage 9 stores progression locally and exposes the archive and build repor
   assert.match(gameSource, /function showPilotArchive\(/);
   assert.match(gameSource, /id="pilotArchiveButton"/);
   assert.match(gameSource, /BUILD PROFILE/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.4\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.5\.0/);
 });
 
 
@@ -1855,7 +1855,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
   assert.match(indexSource, /boss-combat-readability-20261215/);
   assert.match(indexSource, /archivePanel/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.4\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.5\.0/);
 });
 
 test('mouse and pen hold-fire clears when the browser cancels the pointer', () => {
