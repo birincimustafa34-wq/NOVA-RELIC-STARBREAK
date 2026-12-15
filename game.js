@@ -1053,7 +1053,7 @@
     sound('level');
     addBurst(p.x, p.y, key === 'pyre' ? '#ff9bd4' : '#8af5ff', 22, 170);
     const integratedMessage = newlyForgedSynergy
-`RELIC SYNERGY FORGED // ${newlyForgedSynergy.name}: ${newlyForgedSynergy.description}`
+      ? `RELIC SYNERGY FORGED // ${newlyForgedSynergy.name}: ${newlyForgedSynergy.description}`
       : key === 'pyre'
         ? `PRISMATIC PYRE ${p.upgrades.pyre}/${Rules.pyreMaxStacks()} · ${Rules.pyreUpgradeDescription(p.upgrades.pyre)}`
         : `${effect.label.toUpperCase()} INTEGRATED`;
