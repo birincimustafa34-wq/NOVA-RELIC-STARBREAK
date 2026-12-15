@@ -28,10 +28,12 @@
 - Unmapped future enemy IDs retain the existing random-selection fallback; unknown planet profiles are not forced into a known planet's schedule.
 - Added deterministic tests for planet identity, stage unlocks, conflict handling and fallback behaviour.
 
-### Stage 13 — Planet Contracts 2.0
-- Add optional planet-specific contract variants that complement, rather than replace, the existing survival/elimination/data/relay-defense mission types.
-- Give each world its own objective verbs and visual markers.
-- Keep failure non-blocking and rewards capped; boss encounters remain intact.
+### Stage 13 — Planet Contracts 2.0 (2.4.0) — COMPLETE
+- Added three-node optional side contracts to eligible non-boss stages from Stage 02, without replacing the existing stage mission rotation.
+- Nova Prime: scan Rift Resonators; Pyraxis: Phase-Dash through Magma Vents; Glaciera: use Relic Pulse near Cryo Anchors; Verdant-9: channel while stationary inside Spore Nests.
+- Added distinct world markers, a dedicated HUD line, deterministic node placement and bounded score rewards.
+- Unfinished side contracts expire without counting as mission failures or blocking stage/boss progression. No save-schema changes.
+- Added pure profile/action tests and runtime integration regressions.
 
 ### Stage 14 — Boss Combat Readability
 - Add per-planet boss Codex intelligence, attack naming and explicit phase-counterplay prompts.
@@ -72,4 +74,5 @@
 ## Current status
 - [x] Stage 11 implementation and regression coverage.
 - [x] Stage 12 implementation and regression coverage.
-- [ ] Stages 13–20 are planned, not implemented.
+- [x] Stage 13 implementation and regression coverage.
+- [ ] Stages 14–20 are planned, not implemented.
