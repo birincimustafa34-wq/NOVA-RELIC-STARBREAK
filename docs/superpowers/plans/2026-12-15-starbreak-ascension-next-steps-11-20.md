@@ -51,10 +51,13 @@
 - Added deterministic profile, invalid-input, unchanged-stat and runtime integration regressions.
 - GitHub Actions run 49632835322 passed: both syntax checks and 185/185 tests. No manual browser, device or FPS/thermal testing was performed.
 
-### Stage 16 — Relic Synergy Paths
-- Add transparent synergies for existing upgrade combinations.
-- Keep synergy bonuses explicit in the build summary and Pilot Archive.
-- Use caps and tests to avoid multiplicative runaway damage or permanent defensive loops.
+### Stage 16 — Relic Synergy Paths (2.7.0) — COMPLETE
+- Added four deterministic, explicit combinations from existing upgrade ranks: Overclock ×2 + Chain Arc, Phase Weave + Phase Echo, Prismatic Pyre + Thermal Infusion, and Aegis Matrix + Aegis Orbit.
+- Bonuses are fixed at the unlock threshold: 6% shorter primary-shot interval, 12% more dash-wake damage, 12% more burn damage per tick, or +0.4 shield regeneration per second after the existing seven-second recovery delay. Additional ranks do not compound the bonuses.
+- Upgrade choices preview the synergy they will forge; the unlock toast, build report and Pilot Archive expose the active path.
+- Derived all effects from the existing rank map. No save-schema, rank-cap, enemy/projectile budget, campaign progression or runtime dependency changes.
+- Added tests for empty profiles, every combination, thresholds, bounded modifiers, immutability, build reporting, archive output and runtime integration.
+- GitHub Actions run 49637929066 passed both syntax checks and 189/189 tests. No manual browser, device or FPS/thermal testing was performed.
 
 ### Stage 17 — Planetary Arena Interactions
 - Add one optional, clearly telegraphed arena interaction per world.
@@ -83,4 +86,5 @@
 - [x] Stage 13 implementation and regression coverage.
 - [x] Stage 14 implementation and regression coverage.
 - [x] Stage 15 implementation and regression coverage.
-- [ ] Stages 16–20 are planned, not implemented.
+- [x] Stage 16 implementation and regression coverage.
+- [ ] Stages 17–20 are planned, not implemented.
