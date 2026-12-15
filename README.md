@@ -1,3 +1,17 @@
+## NOVA//RELIC — STARBREAK 2.8.0: PLANETARY ARENA INTERACTIONS
+
+**Every world now has one optional tactical device on eligible non-boss stages.**
+
+## 2.8.0 — Planetary Arena Interactions
+
+- Nova Prime's **Rift Conduit** discharges a radial damage pulse; Pyraxis' **Caldera Vent** ignites nearby hostiles; Glaciera's **Cryo Lattice** slows nearby hostiles; Verdant-9's **Spore Ward** temporarily reduces incoming damage.
+- One fixed, non-blocking device is placed per eligible stage from Stage 02. Approach it and press **E** or use the dedicated touch button.
+- Every interaction has a bounded effect lifetime and a 22–26 second cooldown. Boss stages and the Stage 01 tutorial are excluded.
+- Effects reuse existing enemy damage, burn and slow states, plus a short player damage modifier. No new projectile/enemy entities, save fields, runtime dependencies or movement barriers were added.
+- Added deterministic profile, boss-stage exclusion, readiness-gate, lifetime/cooldown and keyboard/touch integration regressions.
+- GitHub Actions run [49641110793](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49641110793) passed both JavaScript syntax checks and **193/193** regression tests.
+- Browser playthrough, physical-device testing and FPS/thermal benchmarking were not performed.
+
 ## NOVA//RELIC — STARBREAK 2.7.0: RELIC SYNERGY PATHS
 
 **Existing Relics now combine into four explicit build paths with fixed, predictable bonuses.**
