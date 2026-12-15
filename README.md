@@ -1,3 +1,15 @@
+## NOVA//RELIC — STARBREAK 3.1.1: GLACIERA ROSTER UNLOCK HOTFIX
+
+**All planetary enemy species now unlock within their world's playable campaign length.**
+
+## 3.1.1 — Glaciera Roster Unlock Hotfix
+
+- Fixed Avalanche Manta unlocking at Stage 17 even though Glaciera ends at Stage 15.
+- Avalanche Manta now joins the Glaciera roster at Stage 14, giving players access before the final boss encounter.
+- Added regression coverage for all four full planet rosters against their actual campaign limits, plus explicit Glaciera Stage 13/14 unlock checks.
+- Updated the runtime/static release marker and script cache keys.
+- Combat stats, enemy behavior, wave pacing, progression, save data and performance caps are unchanged.
+
 ## NOVA//RELIC — STARBREAK 3.1.0: PLANETARY ENEMY OVERHAUL
 
 **20 new planet-exclusive hostile species. Four distinct enemy rosters. Unique attack loops, silhouettes, warning tells and Codex counterplay.**
