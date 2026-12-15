@@ -304,6 +304,58 @@
     return 'normal';
   }
 
+  const ELITE_TRAIT_WORLD_COLORS = {
+    'nova-prime': '#8feeff',
+    pyraxis: '#ffbd83',
+    glaciera: '#a9eaff',
+    'verdant-9': '#b8f0a1'
+  };
+  const ELITE_TRAIT_PHASE_EXCLUSIONS = new Set([
+    'lancer', 'ashwing', 'phaseWraith', 'shardcaster', 'auroraLancer', 'ricochet', 'embercoil'
+  ]);
+  const ELITE_TRAIT_GUARD_EXCLUSIONS = new Set(['basaltBulwark', 'aegisWarden']);
+  const ELITE_TRAIT_UNSUPPORTED_TYPES = new Set([
+    'mini', 'sporeling', 'siphon', 'relay', 'riftConductor', 'nullAnchor'
+  ]);
+  const ELITE_TRAIT_PROFILES = {
+    step: {
+      id: 'phase-step',
+      name: 'PHASE STEP',
+      mechanic: 'step',
+      warning: 0.58,
+      duration: 0.22,
+      cooldown: 5.1,
+      stepSpeed: 380,
+      counterplay: 'Read the paired chevrons and lead your aim through the marked lateral step.'
+    },
+    guard: {
+      id: 'arc-guard',
+      name: 'ARC GUARD',
+      mechanic: 'guard',
+      warning: 0.54,
+      duration: 0.84,
+      cooldown: 5.4,
+      arcHalfAngle: Math.PI * 0.31,
+      damageMultiplier: 0.42,
+      counterplay: 'The bright frontal arc absorbs most fire; circle behind it or wait for the brace to fall.'
+    }
+  };
+
+  function eliteTraitProfile(planetId, type, spawnIndex = 0) {
+    const color = ELITE_TRAIT_WORLD_COLORS[planetId];
+    if (!color || !ENEMIES[type] || !Number.isInteger(spawnIndex) || spawnIndex < 0 ||
+        ELITE_TRAIT_UNSUPPORTED_TYPES.has(type)) return null;
+    let mechanic;
+    if (ELITE_TRAIT_PHASE_EXCLUSIONS.has(type)) mechanic = 'guard';
+    else if (ELITE_TRAIT_GUARD_EXCLUSIONS.has(type)) mechanic = 'step';
+    else {
+      const typeSignature = Array.from(type).reduce((sum, character) => sum + character.charCodeAt(0), 0);
+      const planetOffset = { 'nova-prime': 0, pyraxis: 1, glaciera: 2, 'verdant-9': 3 }[planetId];
+      mechanic = (typeSignature + spawnIndex + planetOffset) % 2 === 0 ? 'step' : 'guard';
+    }
+    return { ...ELITE_TRAIT_PROFILES[mechanic], planetId, color };
+  }
+
   const PLANET_ENEMY_TABLES = {
     'nova-prime': [['skitter',1],['hunter',1],['artillery',2],['sentinel',3],['lancer',3],['splitter',4],['siphon',6],['sniper',7],['relay',9],['flanker',11],['riftConductor',12],['ricochet',16],['nullAnchor',19]],
     pyraxis: [['cindermaw',1],['magmaMortar',3],['embercoil',4],['fissureSower',7],['ashwing',9],['basaltBulwark',13]],
@@ -1331,6 +1383,7 @@
     standardProjectileLife,
     pyreProjectileProfile,
     enemyRankForSpawn,
+    eliteTraitProfile,
     fireDamageProfile,
     absorbHeroShield,
     regenerateHeroShield,
