@@ -1717,7 +1717,7 @@
   }
 
   function damageEnemy(enemy, amount, fromPulse = false) {
-    if (!enemy || enemy.dead) return;
+    if (!enemy || enemy.dead || enemy.planetaryBurrowed) return;
     if (enemy.elite && enemy.eliteTrait?.mechanic === 'guard' && enemy.eliteTraitActive > 0 && game.player) {
       const incomingAngle = angleTo(enemy, game.player);
       if (Rules.isAngleInArc(incomingAngle, enemy.eliteTraitAngle, enemy.eliteTrait.arcHalfAngle)) {
@@ -3792,7 +3792,7 @@
         p.previousX - enemy.previousX, p.previousY - enemy.previousY,
         p.x - enemy.x, p.y - enemy.y, 0, 0, enemy.radius + p.radius + 2
       );
-      if (contactHit) {
+      if (contactHit && !enemy.planetaryBurrowed) {
         if (enemy.contactTimer <= 0) {
           const dashStun = enemy.type === 'lancer' && enemy.lancerState === 'dash' &&
             p.invuln <= 0 && Rules.shouldStunDash(Math.random());
@@ -5032,7 +5032,15 @@
       sniper: '#ffd27b', flanker: '#ec9dff', ricochet: '#ff9b61', relay: '#a48cff',
       cindermaw: '#ff6849', embercoil: '#ffad56', magmaMortar: '#ff945b', fissureSower: '#ff7d51', thornback: '#b8e978', sporeWeaver: '#91e8a2', aegisWarden: '#8ceaff', phaseWraith: '#b4c8ff', shardcaster: '#b5f1ff',
       riftConductor: '#c5a5ff', nullAnchor: '#a48cff', ashwing: '#ff9a57', basaltBulwark: '#d0a17a',
-      cryoSapper: '#9ceaff', auroraLancer: '#a9edff', rootweaver: '#91dc83', bloomBroodmother: '#9be89a', sporeling: '#b5f3a5'
+      cryoSapper: '#9ceaff', auroraLancer: '#a9edff', rootweaver: '#91dc83', bloomBroodmother: '#9be89a', sporeling: '#b5f3a5',
+      riftReaver: '#b99aff', prismSentry: '#edb3ff', echoStalker: '#a8d6ff',
+      foldMarauder: '#90bfff', voidHarrier: '#ad9bff',
+      slagBurrower: '#ff7549', emberBomber: '#ff9b54', obsidianReaver: '#b85b42',
+      ventCaller: '#ffbd72', ashMason: '#d97a4f',
+      frostHowler: '#9eeaff', crystalMason: '#7dd3f5', mirrorStag: '#d3f7ff',
+      snowSeer: '#b2e7ff', avalancheManta: '#73c8f1',
+      vinePouncer: '#a3e47e', pollenHexer: '#d2e978', seedMortar: '#a2d36e',
+      mycelialOracle: '#8fdb99', thornTitan: '#5ea45e',
     })[type] || '#a9c2ff';
   }
 
@@ -5208,17 +5216,173 @@
     }
   }
 
+  function drawPlanetaryEnemyBody(enemy, color) {
+    const r = enemy.radius;
+    ctx.lineWidth = 1.7;
+    switch (enemy.type) {
+      case 'riftReaver':
+        ctx.fillStyle = '#44316d'; ctx.strokeStyle = '#e4d5ff';
+        ctx.beginPath(); ctx.moveTo(r * 1.35, 0); ctx.quadraticCurveTo(r * 0.4, -r * 1.35, -r * 0.95, -r * 0.55);
+        ctx.quadraticCurveTo(-r * 0.5, 0, -r * 0.95, r * 0.55); ctx.quadraticCurveTo(r * 0.4, r * 1.35, r * 1.35, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#c7a9ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(-r * 0.25, 0, r * 0.64, -1.15, 1.15); ctx.stroke(); break;
+      case 'prismSentry':
+        ctx.fillStyle = '#59406e'; ctx.strokeStyle = '#f6d7ff'; polygon(ctx, 0, 0, r * 1.18, 4, Math.PI / 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = color; polygon(ctx, r * 0.2, 0, r * 0.66, 3, Math.PI / 2); ctx.fill();
+        ctx.strokeStyle = '#fff1ff'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-r * 0.7, 0); ctx.lineTo(r * 1.15, 0); ctx.stroke(); break;
+      case 'echoStalker':
+        ctx.globalAlpha *= 0.9;
+        for (let ghost = 2; ghost >= 0; ghost--) { ctx.strokeStyle = ghost === 0 ? '#e2f7ff' : '#91cfff'; ctx.globalAlpha *= ghost === 0 ? 1 : 0.45; ctx.beginPath(); ctx.arc(-ghost * r * 0.38, 0, r * (1 - ghost * 0.12), -1.15, 1.15); ctx.stroke(); }
+        ctx.globalAlpha = 1; ctx.fillStyle = color; polygon(ctx, r * 0.28, 0, r * 0.82, 3, 0); ctx.fill(); break;
+      case 'foldMarauder':
+        ctx.fillStyle = '#2d4c78'; ctx.strokeStyle = '#d2eaff'; polygon(ctx, 0, 0, r * 0.82, 6, Math.PI / 6); ctx.fill(); ctx.stroke();
+        for (const side of [-1, 1]) { ctx.strokeStyle = side < 0 ? '#8acbff' : '#d2a8ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(side * r * 0.88, 0, r * 0.42, r * 0.84, 0, 0, Math.PI * 2); ctx.stroke(); } break;
+      case 'voidHarrier':
+        ctx.strokeStyle = '#e5d8ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r * 0.95, 0.42, Math.PI * 2 - 0.42); ctx.stroke();
+        ctx.fillStyle = '#5a477d'; ctx.strokeStyle = color; polygon(ctx, 0, 0, r * 0.55, 5, Math.PI / 5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, Math.PI * 2); ctx.fill(); break;
+      case 'slagBurrower':
+        ctx.fillStyle = '#793c2f'; ctx.strokeStyle = '#ffc08b';
+        ctx.beginPath(); ctx.moveTo(r * 1.25, 0); ctx.lineTo(r * 0.4, -r * 0.88); ctx.lineTo(-r * 0.85, -r * 0.65);
+        ctx.lineTo(-r * 1.25, 0); ctx.lineTo(-r * 0.85, r * 0.65); ctx.lineTo(r * 0.4, r * 0.88); ctx.closePath(); ctx.fill(); ctx.stroke();
+        for (let plate = -1; plate <= 1; plate++) { ctx.strokeStyle = '#ff9b63'; ctx.beginPath(); ctx.moveTo(plate * r * 0.35, -r * 0.52); ctx.lineTo(plate * r * 0.35, r * 0.52); ctx.stroke(); } break;
+      case 'emberBomber':
+        ctx.fillStyle = '#773e2c'; ctx.strokeStyle = '#ffd1a0'; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.1, r * 0.78, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        for (const side of [-1, 1]) { ctx.fillStyle = '#ff9b54'; ctx.beginPath(); ctx.arc(side * r * 0.75, 0, r * 0.34, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = '#fff0c5'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill(); break;
+      case 'obsidianReaver':
+        ctx.fillStyle = '#582d32'; ctx.strokeStyle = '#ffc7a5'; polygon(ctx, -r * 0.15, 0, r * 0.84, 5, Math.PI / 5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#c16a4c'; ctx.strokeStyle = '#ffe1c5'; ctx.beginPath(); ctx.moveTo(r * 0.12, -r * 0.72); ctx.lineTo(r * 1.65, -r * 0.2); ctx.lineTo(r * 1.48, r * 0.18); ctx.lineTo(r * 0.12, r * 0.72); ctx.closePath(); ctx.fill(); ctx.stroke(); break;
+      case 'ventCaller':
+        ctx.fillStyle = '#75412b'; ctx.strokeStyle = '#ffcf91'; polygon(ctx, 0, 0, r * 0.9, 6, Math.PI / 6); ctx.fill(); ctx.stroke();
+        for (let vent = -1; vent <= 1; vent++) { ctx.fillStyle = '#ff864a'; ctx.beginPath(); ctx.ellipse(vent * r * 0.58, 0, r * 0.22, r * 0.48, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); } break;
+      case 'ashMason':
+        ctx.fillStyle = '#71412e'; ctx.strokeStyle = '#ffd2a1'; ctx.fillRect(-r * 0.78, -r * 0.72, r * 1.56, r * 1.44); ctx.strokeRect(-r * 0.78, -r * 0.72, r * 1.56, r * 1.44);
+        ctx.strokeStyle = '#ff9b5d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-r * 1.15, 0); ctx.lineTo(r * 1.15, 0); ctx.stroke();
+        ctx.fillStyle = '#fff0c7'; ctx.beginPath(); ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2); ctx.fill(); break;
+      case 'frostHowler':
+        ctx.fillStyle = '#4e84a7'; ctx.strokeStyle = '#e3fbff';
+        for (let spike = 0; spike < 8; spike++) { const a = spike * Math.PI / 4; const rr = spike % 2 ? r * 0.72 : r * 1.32; const x = Math.cos(a) * rr, y = Math.sin(a) * rr; if (!spike) ctx.beginPath(), ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+        ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#f3ffff'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill(); break;
+      case 'crystalMason':
+        ctx.fillStyle = '#477b9b'; ctx.strokeStyle = '#dffaff';
+        for (let shard = 0; shard < 3; shard++) { ctx.save(); ctx.rotate(shard * Math.PI * 2 / 3); ctx.beginPath(); ctx.moveTo(r * 1.35, 0); ctx.lineTo(-r * 0.5, -r * 0.25); ctx.lineTo(-r * 0.3, 0); ctx.lineTo(-r * 0.5, r * 0.25); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); } break;
+      case 'mirrorStag':
+        ctx.fillStyle = '#5b829a'; ctx.strokeStyle = '#e3fbff'; polygon(ctx, 0, 0, r * 0.88, 4, Math.PI / 4); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#d9f8ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-r * 0.2, -r * 0.25); ctx.lineTo(-r * 1.1, -r * 1.2); ctx.lineTo(-r * 0.85, -r * 0.28); ctx.moveTo(-r * 0.2, r * 0.25); ctx.lineTo(-r * 1.1, r * 1.2); ctx.lineTo(-r * 0.85, r * 0.28); ctx.stroke(); break;
+      case 'snowSeer':
+        ctx.fillStyle = '#476f8d'; ctx.strokeStyle = '#e3faff'; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.68, r * 1.1, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#a6eaff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.36, r * 0.56, worldClock * 0.4, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -r * 0.25, 4, 0, Math.PI * 2); ctx.fill(); break;
+      case 'avalancheManta':
+        ctx.fillStyle = '#356f9c'; ctx.strokeStyle = '#d6faff';
+        ctx.beginPath(); ctx.moveTo(r * 1.25, 0); ctx.quadraticCurveTo(0, -r * 0.3, -r * 1.45, -r * 1.25); ctx.lineTo(-r * 0.7, 0); ctx.lineTo(-r * 1.45, r * 1.25); ctx.quadraticCurveTo(0, r * 0.3, r * 1.25, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#9cecff'; ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r * 0.9, 0); ctx.stroke(); break;
+      case 'vinePouncer':
+        ctx.fillStyle = '#457d43'; ctx.strokeStyle = '#e3ffc4';
+        ctx.beginPath(); ctx.moveTo(r * 1.28, 0); ctx.lineTo(-r * 0.65, -r * 0.7); ctx.lineTo(-r * 0.15, 0); ctx.lineTo(-r * 0.65, r * 0.7); ctx.closePath(); ctx.fill(); ctx.stroke();
+        for (const side of [-1, 1]) { ctx.strokeStyle = '#c0f69a'; ctx.beginPath(); ctx.moveTo(-r * 0.1, side * r * 0.32); ctx.quadraticCurveTo(-r * 1.1, side * r * 0.9, -r * 1.35, side * r * 0.32); ctx.stroke(); } break;
+      case 'pollenHexer':
+        ctx.fillStyle = '#6e8843'; ctx.strokeStyle = '#eaffac';
+        for (let petal = 0; petal < 6; petal++) { const a = petal * Math.PI / 3; ctx.beginPath(); ctx.ellipse(Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55, r * 0.32, r * 0.58, a, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+        ctx.fillStyle = '#f3ffd3'; ctx.beginPath(); ctx.arc(0, 0, r * 0.3, 0, Math.PI * 2); ctx.fill(); break;
+      case 'seedMortar':
+        ctx.fillStyle = '#4f783e'; ctx.strokeStyle = '#e1ffb6'; polygon(ctx, 0, 0, r, 6, Math.PI / 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#b8e97f'; ctx.fillRect(-r * 0.2, -r * 0.9, r * 0.4, r * 1.15);
+        for (const side of [-1, 1]) { ctx.beginPath(); ctx.arc(side * r * 0.78, 0, r * 0.27, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); } break;
+      case 'mycelialOracle':
+        ctx.strokeStyle = '#d8ffc7'; ctx.fillStyle = '#3d7955';
+        ctx.beginPath(); ctx.moveTo(-r * 0.18, r * 0.92); ctx.lineTo(-r * 0.12, -r * 0.05); ctx.lineTo(r * 0.12, -r * 0.05); ctx.lineTo(r * 0.18, r * 0.92); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#8bcf8a'; ctx.beginPath(); ctx.ellipse(0, -r * 0.2, r * 1.18, r * 0.58, 0, Math.PI, Math.PI * 2); ctx.lineTo(r * 1.18, -r * 0.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f3ffd4'; ctx.beginPath(); ctx.arc(0, -r * 0.12, 3.4, 0, Math.PI * 2); ctx.fill(); break;
+      case 'thornTitan':
+        ctx.fillStyle = '#315f39'; ctx.strokeStyle = '#d7ffa8';
+        ctx.beginPath(); for (let spike = 0; spike < 12; spike++) { const a = spike * Math.PI / 6; const rr = spike % 2 ? r * 0.76 : r * 1.28; const x = Math.cos(a) * rr, y = Math.sin(a) * rr; if (!spike) ctx.moveTo(x, y); else ctx.lineTo(x, y); } ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#b7ee8c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-r * 0.8, 0); ctx.lineTo(r * 0.8, 0); ctx.moveTo(0, -r * 0.8); ctx.lineTo(0, r * 0.8); ctx.stroke(); break;
+    }
+  }
+
+  function drawPlanetaryEnemyTelegraph(enemy) {
+    if (!PLANETARY_ENEMY_RENDER_TYPES.has(enemy.type)) return;
+    const color = enemy.renderColor || '#c8eeff';
+    const tell = enemy.planetaryTell > 0;
+    const pulse = 0.45 + Math.sin(worldClock * 22) * 0.22;
+    const line = (x1, y1, x2, y2, alpha = pulse) => {
+      ctx.strokeStyle = color; ctx.globalAlpha = alpha; ctx.lineWidth = 2;
+      ctx.setLineDash([7, 6]); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);
+    };
+    const circle = (x, y, radius, alpha = pulse) => {
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.globalAlpha = alpha;
+      ctx.lineWidth = 2; ctx.setLineDash([7, 6]); ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fillStyle = color; ctx.globalAlpha = alpha * 0.08; ctx.fill(); ctx.globalAlpha = alpha; ctx.stroke(); ctx.setLineDash([]);
+    };
+    ctx.save();
+    if (tell) {
+      const tx = enemy.planetaryTargetX, ty = enemy.planetaryTargetY;
+      if (['riftReaver','slagBurrower','vinePouncer'].includes(enemy.type)) {
+        circle(tx, ty, enemy.type === 'riftReaver' ? 46 : 38);
+        ctx.fillStyle = color; ctx.globalAlpha = 0.95; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
+        ctx.fillText(enemy.type === 'riftReaver' ? 'EXIT GATE // REPOSITION' : (enemy.type === 'slagBurrower' ? 'ERUPTION POINT' : 'LEAP LANDING'), tx, ty - 52);
+      } else if (enemy.type === 'prismSentry' || enemy.type === 'echoStalker') {
+        const length = enemy.type === 'prismSentry' ? 420 : 320;
+        line(enemy.x, enemy.y, enemy.x + Math.cos(enemy.planetaryAngle) * length, enemy.y + Math.sin(enemy.planetaryAngle) * length);
+        if (enemy.type === 'prismSentry') { line(enemy.x, enemy.y, enemy.x + Math.cos(enemy.planetaryAngle - 0.34) * length, enemy.y + Math.sin(enemy.planetaryAngle - 0.34) * length, 0.45); line(enemy.x, enemy.y, enemy.x + Math.cos(enemy.planetaryAngle + 0.34) * length, enemy.y + Math.sin(enemy.planetaryAngle + 0.34) * length, 0.45); }
+      } else if (enemy.type === 'foldMarauder') {
+        circle(tx, ty, 36); circle(enemy.x, enemy.y, 30, 0.55);
+        line(tx, ty, enemy.x, enemy.y, 0.55);
+      } else if (enemy.type === 'obsidianReaver') {
+        ctx.translate(enemy.x, enemy.y); ctx.rotate(enemy.planetaryAngle);
+        ctx.fillStyle = color; ctx.globalAlpha = 0.13; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 158, -0.88, 0.88); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = pulse; ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 158, -0.88, 0.88); ctx.stroke();
+      } else if (enemy.type === 'ventCaller' || enemy.type === 'emberBomber' || enemy.type === 'seedMortar') {
+        const count = enemy.type === 'ventCaller' || enemy.type === 'seedMortar' ? 3 : 2;
+        for (let i = 0; i < count; i++) circle(tx + Math.cos(enemy.planetaryAngle + i * Math.PI * 2 / count) * (enemy.type === 'emberBomber' ? 84 : 98), ty + Math.sin(enemy.planetaryAngle + i * Math.PI * 2 / count) * (enemy.type === 'emberBomber' ? 84 : 98), 34, pulse - i * 0.08);
+      } else if (enemy.type === 'ashMason') {
+        const angle = enemy.planetaryAngle + Math.PI / 2, length = Math.hypot(W, H) * 0.52;
+        line(tx - Math.cos(angle) * length, ty - Math.sin(angle) * length, tx + Math.cos(angle) * length, ty + Math.sin(angle) * length);
+      } else if (enemy.type === 'frostHowler') {
+        circle(enemy.x, enemy.y, 86 + (1 - enemy.planetaryTell / Math.max(0.01, Rules.planetaryEnemyProfile(enemy.type).warning)) * 50);
+      } else if (enemy.type === 'crystalMason') {
+        const radius = 82; const p = [];
+        for (let i = 0; i < 3; i++) p.push({ x: tx + Math.cos(enemy.planetaryAngle + i * Math.PI * 2 / 3) * radius, y: ty + Math.sin(enemy.planetaryAngle + i * Math.PI * 2 / 3) * radius });
+        line(p[0].x,p[0].y,p[1].x,p[1].y); line(p[1].x,p[1].y,p[2].x,p[2].y); line(p[2].x,p[2].y,p[0].x,p[0].y);
+      } else if (enemy.type === 'mirrorStag' || enemy.type === 'avalancheManta') {
+        line(enemy.x, enemy.y, enemy.x + Math.cos(enemy.planetaryAngle) * 360, enemy.y + Math.sin(enemy.planetaryAngle) * 360);
+        if (enemy.type === 'mirrorStag') line(enemy.x, enemy.y, enemy.x + Math.cos(enemy.planetaryAngle + 0.48) * 280, enemy.y + Math.sin(enemy.planetaryAngle + 0.48) * 280, 0.48);
+      } else if (enemy.type === 'snowSeer' || enemy.type === 'pollenHexer') {
+        circle(tx, ty, enemy.type === 'snowSeer' ? 84 : 92);
+      } else if (enemy.type === 'thornTitan') {
+        const reach = Math.hypot(W, H) * 0.42;
+        for (const angle of [0, Math.PI / 2, Math.PI]) line(tx, ty, tx + Math.cos(angle) * reach, ty + Math.sin(angle) * reach);
+      }
+    } else if (enemy.type === 'avalancheManta' && enemy.planetaryState === 'glide') {
+      line(enemy.x, enemy.y, enemy.x + enemy.planetaryVX * 0.65, enemy.y + enemy.planetaryVY * 0.65);
+    } else if (enemy.type === 'mycelialOracle') {
+      ctx.strokeStyle = color; ctx.globalAlpha = 0.22 + Math.sin(worldClock * 4) * 0.08; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(enemy.x, enemy.y, 285, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawEnemy(enemy) {
     if (enemy.x + enemy.radius >= 0 && enemy.x - enemy.radius <= W &&
         enemy.y + enemy.radius >= 0 && enemy.y - enemy.radius <= H) {
       markHostileDiscovered(enemy.type);
+    }
+    if (enemy.planetaryBurrowed) {
+      ctx.save(); ctx.strokeStyle = 'rgba(255,143,82,.82)'; ctx.fillStyle = 'rgba(255,108,62,.08)';
+      ctx.lineWidth = 2; ctx.setLineDash([7, 6]);
+      ctx.beginPath(); ctx.arc(enemy.planetaryTargetX, enemy.planetaryTargetY, 34 + Math.sin(worldClock * 18) * 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#ffd0a6'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
+      ctx.fillText('SUBSURFACE MOVEMENT', enemy.planetaryTargetX, enemy.planetaryTargetY - 46); ctx.restore();
+      return;
     }
     const color = enemy.renderColor;
     ctx.save();
     ctx.translate(enemy.x, enemy.y);
     ctx.rotate(enemy.spin);
     glowCircle(0, 0, enemy.radius * (enemy.elite ? 2.5 : 2), enemy.glowColor, 0.18);
-    if (enemy.type === 'riftConductor') {
+    if (PLANETARY_ENEMY_RENDER_TYPES.has(enemy.type)) {
+      drawPlanetaryEnemyBody(enemy, color);
+    } else if (enemy.type === 'riftConductor') {
       ctx.fillStyle = '#49356f'; ctx.strokeStyle = '#e5d3ff'; ctx.lineWidth = 1.8; polygon(ctx, 0, 0, enemy.radius * 1.12, 8, Math.PI / 8); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = 'rgba(214,190,255,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, enemy.radius * 0.74, 0, Math.PI * 2); ctx.stroke();
       for (let node = 0; node < 4; node++) { const a = node * Math.PI / 2 + worldClock * 0.65; ctx.fillStyle = '#f2eaff'; ctx.beginPath(); ctx.arc(Math.cos(a) * enemy.radius * 0.94, Math.sin(a) * enemy.radius * 0.94, 2.8, 0, Math.PI * 2); ctx.fill(); }
@@ -5439,6 +5603,7 @@
       }
     }
     ctx.restore();
+    drawPlanetaryEnemyTelegraph(enemy);
     if (enemy.elite && enemy.eliteTrait) {
       const trait = enemy.eliteTrait;
       const showTell = enemy.eliteTraitTell > 0 || enemy.eliteTraitActive > 0;
