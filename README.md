@@ -1,3 +1,17 @@
+## NOVA//RELIC — STARBREAK 2.9.0: EXPEDITION CHALLENGE PROTOCOLS
+
+**Three optional challenge protocols add controlled difficulty trade-offs with separate local records.**
+
+## 2.9.0 — Expedition Challenge Protocols
+
+- Added **RIFT PRESSURE** (16% faster hostile arrival, +20% challenge score), **GLASS FRAME** (25% less hull and shield capacity, +30% challenge score), and **DEADLY SIGNAL** (18% more direct and burn damage received, +25% challenge score).
+- **STANDARD EXPEDITION** keeps the original campaign values and does not write to the challenge record table.
+- Challenge score bonuses are calculated separately. They do not multiply the normal run score, personal-best score, or campaign progression totals.
+- Challenge records use the independent, versioned `novaRelicChallenges` local-storage key, with normalized data, a per-world/per-challenge best score and up to eight recent runs. Invalid or blocked storage falls back to an in-memory session record.
+- The world selection now opens a dedicated protocol selection screen. Results and challenge best scores are visible in the Pilot Archive.
+- Automated regression coverage includes modifier values, baseline parity, score calculations, corrupt/unsupported record normalization, bounded history, and runtime/UI wiring.
+- Browser playthrough, physical-device testing and FPS/thermal benchmarking are not claimed.
+
 ## NOVA//RELIC — STARBREAK 2.8.0: PLANETARY ARENA INTERACTIONS
 
 **Every world now has one optional tactical device on eligible non-boss stages.**
