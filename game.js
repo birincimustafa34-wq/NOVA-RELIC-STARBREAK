@@ -777,13 +777,14 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.9.0</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 3.0.0</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
-        <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
+        <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button. Press F to auto-aim and fire at the nearest target.</span></div>
         <div class="controlItem"><b>PHASE DASH</b><span>Space · brief invulnerability</span></div>
         <div class="controlItem"><b>RELIC PULSE</b><span>Q · charge by dealing damage</span></div>
         <div class="controlItem"><b>ARENA RELIC</b><span>E · interact when near a world device</span></div>
+        <div class="controlItem"><b>GAMEPAD</b><span>Left stick move · right stick aim · RT fire · A dash · B pulse · X interact · Start pause</span></div>
       </div>
       <div class="buttonRow"><button class="primaryBtn" id="startButton" type="button">EXPLORE WORLDS ↗</button><button class="secondaryBtn" id="howButton" type="button">MISSION BRIEF</button><button class="secondaryBtn" id="settingsButton" type="button">SETTINGS</button></div>
       <div class="buttonRow codexLaunch"><button class="secondaryBtn" id="hostileCodexButton" type="button">HOSTILE CODEX</button><button class="secondaryBtn" id="pilotArchiveButton" type="button">PILOT ARCHIVE</button></div>
@@ -905,10 +906,10 @@
       <h2 class="modalTitle">One pilot. Four worlds. No extraction.</h2>
       <p class="modalSub">You are viewing the field manual for ${getPlanetConfig().name}. This world contains ${getCampaignStageCount()} stages, a distinct hostile roster and a major boss at the campaign's final stage. Recover relic energy, adapt your build and survive the escalating encounters.</p>
       <div class="controlGrid">
-        <div class="controlItem"><b>PLASMA</b><span>Hold mouse button to fire. On touch screens, hold FIRE to auto-track the nearest threat.</span></div>
-        <div class="controlItem"><b>PHASE DASH</b><span>Space / DASH. A short burst of speed and temporary damage immunity.</span></div>
-        <div class="controlItem"><b>RELIC PULSE</b><span>Q / PULSE. Charge it by dealing damage; detonates around your ship.</span></div>
-        <div class="controlItem"><b>ARENA RELIC</b><span>E / INTERACT or the touch INTERACT button when close to the glowing device. Each world has one tactical effect per non-boss stage; it recharges after use.</span></div>
+        <div class="controlItem"><b>PLASMA</b><span>Hold mouse button to aim and fire. Press F or hold touch FIRE to auto-target; a gamepad's right stick aims and right trigger fires.</span></div>
+        <div class="controlItem"><b>PHASE DASH</b><span>Space / DASH / gamepad A. A short burst of speed and temporary damage immunity.</span></div>
+        <div class="controlItem"><b>RELIC PULSE</b><span>Q / PULSE / gamepad B. Charge it by dealing damage; detonates around your ship.</span></div>
+        <div class="controlItem"><b>ARENA RELIC</b><span>E / INTERACT / gamepad X or the touch INTERACT button when close to the glowing device. Each world has one tactical effect per non-boss stage; it recharges after use.</span></div>
         <div class="controlItem"><b>EVOLVE</b><span>Collect cyan motes. Every level grants one of three upgrades.</span></div>
         <div class="controlItem"><b>THREATS</b><span>Amber artillery shots, meteor warning circles, and Rift Lancer lock-ons are telegraphed. Move before they land.</span></div>
         <div class="controlItem"><b>PILOT ARCHIVE</b><span>Every completed run records its world result, mission contracts and relic build locally. Commendations track milestones but provide no combat bonuses.</span></div>
