@@ -126,9 +126,9 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 2.9.0', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.9.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.9.0/);
+test('runtime title and stage HUD describe Ascension Update 3.0.0', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 3.0.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.0.0/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -396,12 +396,12 @@ test('small-screen touch controls stay within responsive viewport layouts', () =
 });
 
 test('touch controls and canvas expose accessible descriptions', () => {
-  assert.match(indexSource, /id="gameCanvas" role="img" aria-label=/);
+  assert.match(indexSource, /id="gameCanvas" tabindex="0" role="img" aria-label=/);
   assert.match(indexSource, /id="touchControls" role="group" aria-label=/);
   assert.match(indexSource, /id="joyZone" role="group" aria-label=/);
   assert.match(indexSource, /aria-label="Phase dash"/);
   assert.match(indexSource, /aria-label="Relic pulse"/);
-  assert.match(indexSource, /aria-label="Fire weapon"/);
+  assert.match(indexSource, /aria-label="Fire weapon and auto-aim at the nearest target"/);
 });
 
 test('release page keeps runtime scripts local and updates both cache keys', () => {
@@ -740,9 +740,9 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 });
 
 
-test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.9.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.9.0/);
+test('3.0.0 release labels the 25-stage campaign in both runtime and static shell', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 3.0.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.0.0/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -2551,7 +2551,7 @@ test('Stage 19 routes keyboard controls only to active gameplay and navigates mo
   const overlayNavigation = gameSource.slice(gameSource.indexOf('function overlayFocusableControls('), gameSource.indexOf('function setOverlay('));
   assert.match(keyHandler, /overlay\.classList\.contains\('visible'\)/);
   assert.match(keyHandler, /handleOverlayKeyDown\(event\)/);
-  assert.match(keyHandler, /KeyF/);
+  assert.match(keyHandler, /input\\.keys\\.add\\(key\\)/);
   assert.match(keyHandler, /Digit1/);
   assert.match(overlayNavigation, /ArrowDown/);
   assert.match(overlayNavigation, /focusNextOverlayControl/);
