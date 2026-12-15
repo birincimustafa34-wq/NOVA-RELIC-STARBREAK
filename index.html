@@ -154,7 +154,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
   <div id="hud">
     <div class="hudTop">
       <div class="brandMark"><div class="brandGlyph"><span>✦</span></div><div class="brandWords"><b>NOVA//RELIC</b><span>STARBREAK PROTOCOL</span></div></div>
-      <div class="hudCenter"><div class="waveLabel"><span id="worldHudName">NOVA PRIME</span> · STAGE <strong id="waveText">01 / 25</strong></div><div class="waveTrack"><div id="waveFill"></div></div><div id="waveSub" class="waveLabel">SIGNAL STABLE</div><div id="missionHud" class="missionLabel" aria-live="polite" style="display:none"></div><div id="planetContractHud" class="missionLabel" aria-live="polite" style="display:none"></div></div>
+      <div class="hudCenter"><div class="waveLabel"><span id="worldHudName">NOVA PRIME</span> · STAGE <strong id="waveText">01 / 25</strong></div><div class="waveTrack"><div id="waveFill"></div></div><div id="waveSub" class="waveLabel">SIGNAL STABLE</div><div id="missionHud" class="missionLabel" aria-live="polite" style="display:none"></div><div id="planetContractHud" class="missionLabel" aria-live="polite" style="display:none"></div><div id="arenaInteractionHud" class="missionLabel" aria-live="polite" style="display:none"></div></div>
       <div class="scoreBox"><span>RUN SCORE</span><strong id="scoreText">000000</strong><small>BEST <b id="bestText">000000</b> · <b id="comboText">×1</b> COMBO</small></div>
     </div>
     <div class="hudBottom">
@@ -171,16 +171,16 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="touchControls" role="group" aria-label="Touch movement and combat controls">
     <div id="joyZone" role="group" aria-label="Movement joystick. Drag to steer the pilot."><div id="joyKnob"></div></div>
-    <div class="touchActions"><button class="touchBtn" id="touchDash" type="button" aria-label="Phase dash">DASH</button><button class="touchBtn" id="touchPulse" type="button" aria-label="Relic pulse">PULSE</button><button class="touchBtn fire" id="touchFire" type="button" aria-label="Fire weapon">FIRE</button></div>
+    <div class="touchActions"><button class="touchBtn" id="touchDash" type="button" aria-label="Phase dash">DASH</button><button class="touchBtn" id="touchPulse" type="button" aria-label="Relic pulse">PULSE</button><button class="touchBtn" id="touchInteract" type="button" aria-label="Interact with nearby arena relic">USE</button><button class="touchBtn fire" id="touchFire" type="button" aria-label="Fire weapon">FIRE</button></div>
   </div>
-  <div id="footerHint">WASD MOVE · MOUSE AIM / FIRE · SPACE DASH · Q PULSE · P PAUSE</div>
+  <div id="footerHint">WASD MOVE · MOUSE AIM / FIRE · SPACE DASH · Q PULSE · E INTERACT · P PAUSE</div>
   <div id="overlay" class="visible">
     <section class="panel" id="modalContent">
       <div class="eyebrow">DISTRESS BEACON // DEEP RIFT 09</div>
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Pilot the last salvage frame through a collapsing starway, harvest relic energy, and silence the thing waiting at the rift's heart.</p>
-      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">25 RIFT STAGES</span><span class="tag">OFFLINE READY</span><span class="tag">ASCENSION UPDATE 2.7.0</span></div>
+      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">25 RIFT STAGES</span><span class="tag">OFFLINE READY</span><span class="tag">ASCENSION UPDATE 2.8.0</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse or pen · hold primary input</span></div>
@@ -191,7 +191,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
     </section>
   </div>
 </div>
-<script src="game-rules.js?v=relic-synergy-ui-20261215"></script>
-<script src="game.js?v=relic-synergy-ui-20261215"></script>
+<script src="game-rules.js?v=arena-interactions-20261215"></script>
+<script src="game.js?v=arena-interactions-20261215"></script>
 </body>
 </html>
