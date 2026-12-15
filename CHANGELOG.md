@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.9.0 — Expedition Challenge Protocols
+
+- Added three optional run modifiers: Rift Pressure (16% faster hostile arrival), Glass Frame (25% lower hull and shield capacity), and Deadly Signal (18% more direct/burn damage received).
+- Added fixed score bonuses of +20%, +30% and +25%, respectively, to separate challenge records only; normal score and progression remain unmultiplied.
+- Standard Expedition preserves the existing base values and is excluded from challenge-only records.
+- Added an independent versioned local record with per-world/per-challenge best scores, eight recent entries and safe normalization for corrupt or unsupported data; blocked storage falls back to memory for the session.
+- Added a challenge selection screen, results display and Pilot Archive best-score/recent-run sections.
+- Automated regression tests and syntax checks are being verified for this release. Browser playthrough, device testing and FPS/thermal benchmarking were not performed.
+
 ## 2.8.0 — Planetary Arena Interactions
 
 - Added one optional arena device to eligible non-boss stages from Stage 02, with a single-object cap and no collision barrier.
