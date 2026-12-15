@@ -777,7 +777,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">20 NEW PLANETARY ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.1.3</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">20 NEW PLANETARY ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.2.0</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button. Press F to auto-aim and fire at the nearest target.</span></div>
@@ -1345,7 +1345,8 @@
     riftReaver: 1, prismSentry: 1, echoStalker: 2, foldMarauder: 1, voidHarrier: 1,
     slagBurrower: 1, emberBomber: 2, obsidianReaver: 1, ventCaller: 1, ashMason: 1,
     frostHowler: 1, crystalMason: 1, mirrorStag: 2, snowSeer: 1, avalancheManta: 1,
-    vinePouncer: 2, pollenHexer: 1, seedMortar: 1, mycelialOracle: 1, thornTitan: 1
+    vinePouncer: 2, pollenHexer: 1, seedMortar: 1, mycelialOracle: 1, thornTitan: 1,
+    riftArchivist: 1, pyroclastCourier: 1, hailScribe: 1, mycelialBloom: 1
   });
 
   function spawnEnemy() {
@@ -1455,7 +1456,9 @@
       planetaryOriginX: x, planetaryOriginY: y, planetaryTimer2: 0,
       planetaryVX: 0, planetaryVY: 0, planetaryDashTimer: 0, planetaryTrailTimer: 0,
       planetaryBurrowed: false, planetaryPulseCooldown: 0,
-      planetaryHitCooldown: 0, planetaryFieldCooldown: 0
+      planetaryHitCooldown: 0, planetaryFieldCooldown: 0,
+      planetaryPath: type === 'riftArchivist' ? [] : null, planetaryPathSampleTimer: 0.12,
+      planetaryTarget2X: x, planetaryTarget2Y: y
     });
     game.spawnedThisWave++;
   }
@@ -2731,12 +2734,13 @@
     });
   }
 
-  function addPlanetaryField(x, y, radius, life, damage, color, effect = 'chill') {
+  function addPlanetaryField(x, y, radius, life, damage, color, effect = 'chill', growthRate = 0, maxRadius = radius) {
     if (game.enemyBullets.length >= 150) game.enemyBullets.shift();
     addEnemyBullet({
       x, y, vx: 0, vy: 0, damage, radius: 7, life,
       color, shape: 'planetField', fieldRadius: radius, fieldEffect: effect,
-      tickTimer: 0, tickInterval: effect === 'pollen' ? 0.68 : 0.92,
+      fieldGrowthRate: Math.max(0, growthRate), fieldMaxRadius: Math.max(radius, maxRadius),
+      tickTimer: 0, tickInterval: effect === 'pollen' ? 0.68 : (effect === 'mycelium' ? 1.0 : 0.92),
       chillStacks: effect === 'pollen' ? 2 : 1
     });
   }
@@ -2759,10 +2763,10 @@
     if (Math.hypot(x2 - x1, y2 - y1) < 1.5) return false;
     if (game.enemyHazards.length >= 110) game.enemyHazards.shift();
     game.enemyHazards.push({
-      x1, y1, x2, y2, radius, damage: Math.max(4, Math.round(enemy.damage * 0.34)),
+      x1, y1, x2, y2, radius, damage: Math.max(4, Math.round(enemy.damage * (kind === 'rift' ? 0.22 : 0.34))),
       life: duration, maxLife: duration, kind,
       rootDuration: kind === 'root' ? 0.62 : 0,
-      hitCooldown: 0, hitCooldownMax: 0.72
+      hitCooldown: 0, hitCooldownMax: kind === 'rift' ? 0.86 : 0.72
     });
     return true;
   }
@@ -3181,6 +3185,117 @@
         enemy.planetaryTimer -= dt;
         if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
+
+    } else if (enemy.type === 'riftArchivist') {
+      movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 390, 0.3, 0.08, 0.18);
+      enemy.planetaryPathSampleTimer = Math.max(0, (enemy.planetaryPathSampleTimer || 0) - dt);
+      if (enemy.planetaryState === 'replay') {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          const path = enemy.planetaryPath || [];
+          const stride = Math.max(1, Math.ceil((path.length - 1) / 5));
+          for (let i = 0; i < path.length - 1; i += stride) {
+            const end = path[Math.min(path.length - 1, i + stride)];
+            if (end) addPlanetaryHazard(path[i].x, path[i].y, end.x, end.y, enemy, 'rift', 1.45, 7);
+          }
+          path.length = 0;
+          finishPlanetaryEnemyAttack(enemy, profile);
+        }
+      } else {
+        if (enemy.planetaryPathSampleTimer <= 0) {
+          const path = enemy.planetaryPath || (enemy.planetaryPath = []);
+          path.push({ x: pilot.x, y: pilot.y });
+          if (path.length > 10) path.shift();
+          enemy.planetaryPathSampleTimer = 0.18;
+        }
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && inRange && (enemy.planetaryPath || []).length >= 4) {
+          beginPlanetaryEnemyTell(enemy, pilot, profile);
+          enemy.planetaryState = 'replay';
+        }
+      }
+    } else if (enemy.type === 'pyroclastCourier') {
+      if (enemy.planetaryState === 'zigzag-first' || enemy.planetaryState === 'zigzag-second') {
+        const oldX = enemy.x, oldY = enemy.y;
+        enemy.x = clamp(enemy.x + enemy.planetaryVX * dt, enemy.radius, W - enemy.radius);
+        enemy.y = clamp(enemy.y + enemy.planetaryVY * dt, enemy.radius, H - enemy.radius);
+        enemy.planetaryTrailTimer -= dt;
+        if (enemy.planetaryTrailTimer <= 0 && Math.hypot(enemy.x - oldX, enemy.y - oldY) > 3) {
+          addPlanetaryHazard(oldX, oldY, enemy.x, enemy.y, enemy, 'fire', 1.15, 8);
+          enemy.planetaryTrailTimer = 0.08;
+        }
+        enemy.planetaryDashTimer -= dt;
+        if (enemy.planetaryDashTimer <= 0) {
+          if (enemy.planetaryState === 'zigzag-first') {
+            const next = Rules.normalizeVector(enemy.planetaryTarget2X - enemy.x, enemy.planetaryTarget2Y - enemy.y);
+            enemy.planetaryVX = next.x * 455;
+            enemy.planetaryVY = next.y * 455;
+            enemy.planetaryState = 'zigzag-second';
+            enemy.planetaryDashTimer = 0.48;
+            enemy.planetaryTrailTimer = 0;
+          } else {
+            finishPlanetaryEnemyAttack(enemy, profile);
+          }
+        }
+      } else if (enemy.planetaryTell > 0) {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          const first = Rules.normalizeVector(enemy.planetaryTargetX - enemy.x, enemy.planetaryTargetY - enemy.y);
+          enemy.planetaryVX = first.x * 455;
+          enemy.planetaryVY = first.y * 455;
+          enemy.planetaryState = 'zigzag-first';
+          enemy.planetaryDashTimer = 0.3;
+          enemy.planetaryTrailTimer = 0;
+        }
+      } else {
+        movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 330, 0.78, 0.1, 0.18);
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && distanceToPilot < profile.range) {
+          beginPlanetaryEnemyTell(enemy, pilot, profile, 0.4);
+          const predicted = predictPlanetaryPilot(pilot, 0.4);
+          const sideX = perpendicularX * 132, sideY = perpendicularY * 132;
+          enemy.planetaryTargetX = clamp(predicted.x + sideX, 70, W - 70);
+          enemy.planetaryTargetY = clamp(predicted.y + sideY, 70, H - 70);
+          enemy.planetaryTarget2X = clamp(predicted.x - sideX + dx * 54, 70, W - 70);
+          enemy.planetaryTarget2Y = clamp(predicted.y - sideY + dy * 54, 70, H - 70);
+        }
+      }
+    } else if (enemy.type === 'hailScribe') {
+      movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 450, 0.22, 0.05, 0.06);
+      if (enemy.planetaryTell > 0) {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          const centerX = clamp(enemy.planetaryTargetX, 160, W - 160);
+          const lanes = [-126, -42, 42, 126];
+          for (let lane = 0; lane < lanes.length; lane++) {
+            firePlanetaryEnemyShot(
+              centerX + lanes[lane], -32 - (lane % 2) * 64, Math.PI / 2, 224,
+              planetaryEnemyDamage(enemy, profile), '#a2efff', 'ice',
+              { radius: 6, life: 4.5, chillStacks: 1, chillDuration: 0.9 }
+            );
+          }
+          finishPlanetaryEnemyAttack(enemy, profile);
+        }
+      } else {
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
+      }
+    } else if (enemy.type === 'mycelialBloom') {
+      movePlanetaryEnemy(enemy, direction, speed, dt, distanceToPilot, 350, 0.28, 0.06, 0.1);
+      if (enemy.planetaryTell > 0) {
+        enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
+        if (enemy.planetaryTell <= 0) {
+          addPlanetaryField(
+            enemy.planetaryTargetX, enemy.planetaryTargetY, 38, 4.8,
+            planetaryEnemyDamage(enemy, profile), '#c7e88a', 'mycelium', 30, 182
+          );
+          finishPlanetaryEnemyAttack(enemy, profile);
+        }
+      } else {
+        enemy.planetaryTimer -= dt;
+        if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
+      }
+    }
     }
     return true;
   }
@@ -4193,13 +4308,20 @@
       }
       if (bullet.shape === 'planetField') {
         bullet.life -= dt;
+        if (bullet.fieldGrowthRate > 0) {
+          bullet.fieldRadius = Math.min(bullet.fieldMaxRadius || bullet.fieldRadius, bullet.fieldRadius + bullet.fieldGrowthRate * dt);
+        }
         bullet.tickTimer = Math.max(0, (bullet.tickTimer || 0) - dt);
         const inside = Rules.segmentCircleHit(pilot.previousX, pilot.previousY, pilot.x, pilot.y, bullet.x, bullet.y, bullet.fieldRadius + pilot.radius);
         if (bullet.life > 0 && inside && bullet.tickTimer <= 0 && pilot.invuln <= 0) {
           hitPlayer(bullet.damage, bullet.x, bullet.y);
           if (game.phase === 'playing') {
-            applyPlayerChill(bullet.chillStacks || 1, bullet.fieldEffect === 'pollen' ? 1.25 : 1.0);
-            if (bullet.fieldEffect === 'pollen') pilot.slowTimer = Math.max(pilot.slowTimer || 0, 0.28);
+            if (bullet.fieldEffect === 'mycelium') {
+              pilot.slowTimer = Math.max(pilot.slowTimer || 0, 0.42);
+            } else {
+              applyPlayerChill(bullet.chillStacks || 1, bullet.fieldEffect === 'pollen' ? 1.25 : 1.0);
+              if (bullet.fieldEffect === 'pollen') pilot.slowTimer = Math.max(pilot.slowTimer || 0, 0.28);
+            }
           }
           bullet.tickTimer = bullet.tickInterval;
         }
@@ -4884,6 +5006,12 @@
             if (canChill && game.phase === 'playing') applyPlayerChill(1, 1.0);
             hazard.hitCooldown = hazard.hitCooldownMax || 0.72;
           }
+        } else if (hazard.kind === 'rift') {
+          hazard.hitCooldown = Math.max(0, (hazard.hitCooldown || 0) - dt);
+          if (withinSegment && game.phase === 'playing' && hazard.hitCooldown <= 0) {
+            hitPlayer(hazard.damage, (hazard.x1 + hazard.x2) * 0.5, (hazard.y1 + hazard.y2) * 0.5);
+            hazard.hitCooldown = hazard.hitCooldownMax || 0.86;
+          }
         } else if (withinSegment && game.phase === 'playing' && pilot.fireHazardCooldown <= 0) {
           const sourceX = (hazard.x1 + hazard.x2) * 0.5;
           const sourceY = (hazard.y1 + hazard.y2) * 0.5;
@@ -5067,6 +5195,7 @@
       snowSeer: '#b2e7ff', avalancheManta: '#73c8f1',
       vinePouncer: '#a3e47e', pollenHexer: '#d2e978', seedMortar: '#a2d36e',
       mycelialOracle: '#8fdb99', thornTitan: '#5ea45e',
+      riftArchivist: '#d1b0ff', pyroclastCourier: '#ff7d43', hailScribe: '#a2efff', mycelialBloom: '#c7e88a',
     })[type] || '#a9c2ff';
   }
 
@@ -5338,6 +5467,43 @@
         ctx.strokeStyle = '#efffd0'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(0, 0, r * 0.46, 0, Math.PI * 2); ctx.stroke();
         break;
+
+      case 'riftArchivist':
+        ctx.fillStyle = '#41345f'; ctx.strokeStyle = '#dfcfff';
+        polygon(ctx, 0, 0, r * 0.88, 4, Math.PI / 4); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#c4a7ff'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.ellipse(0, 0, r * 1.34, r * 0.52, worldClock * 0.32, 0, Math.PI * 2); ctx.stroke();
+        for (let node = 0; node < 4; node++) {
+          const a = node * Math.PI / 2 + worldClock * 0.32;
+          ctx.fillStyle = '#eadfff'; ctx.beginPath(); ctx.arc(Math.cos(a) * r * 1.15, Math.sin(a) * r * 0.48, r * 0.16, 0, Math.PI * 2); ctx.fill();
+        }
+        break;
+      case 'pyroclastCourier':
+        ctx.fillStyle = '#7a3827'; ctx.strokeStyle = '#ffd1a0';
+        ctx.beginPath(); ctx.moveTo(r * 1.55, 0); ctx.lineTo(-r * 0.58, -r * 0.7); ctx.lineTo(-r * 0.2, 0); ctx.lineTo(-r * 0.58, r * 0.7); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#ff9b53'; ctx.lineWidth = 3;
+        for (const side of [-1, 1]) {
+          ctx.beginPath(); ctx.moveTo(-r * 0.3, side * r * 0.22); ctx.lineTo(-r * 1.25, side * r * 0.82); ctx.stroke();
+        }
+        ctx.fillStyle = '#fff0bc'; ctx.beginPath(); ctx.arc(r * 0.42, 0, r * 0.2, 0, Math.PI * 2); ctx.fill();
+        break;
+      case 'hailScribe':
+        ctx.fillStyle = '#4d809c'; ctx.strokeStyle = '#e6fbff';
+        ctx.beginPath(); ctx.moveTo(0, -r * 1.48); ctx.lineTo(r * 0.68, -r * 0.42); ctx.lineTo(r * 0.48, r * 0.9); ctx.lineTo(0, r * 1.35); ctx.lineTo(-r * 0.48, r * 0.9); ctx.lineTo(-r * 0.68, -r * 0.42); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#9feaff'; ctx.lineWidth = 2;
+        for (let band = -1; band <= 1; band++) {
+          ctx.beginPath(); ctx.moveTo(-r * 0.42, band * r * 0.42); ctx.lineTo(r * 0.42, band * r * 0.42); ctx.stroke();
+        }
+        break;
+      case 'mycelialBloom':
+        ctx.fillStyle = '#536f3d'; ctx.strokeStyle = '#e3f5b0';
+        for (let cap = 0; cap < 5; cap++) {
+          const a = cap * Math.PI * 2 / 5;
+          ctx.beginPath(); ctx.ellipse(Math.cos(a) * r * 0.44, Math.sin(a) * r * 0.44, r * 0.36, r * 0.72, a, Math.PI, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        ctx.fillStyle = '#d4ee93'; ctx.beginPath(); ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff5d0'; ctx.beginPath(); ctx.arc(0, -r * 0.12, r * 0.14, 0, Math.PI * 2); ctx.fill();
+        break;
     }
   }
 
@@ -5407,7 +5573,22 @@
         ctx.fillText('MYCELIAL PULSE // BREAK SUPPORT LINK', enemy.x, enemy.y - 300);
       } else if (enemy.type === 'thornTitan') {
         const reach = Math.hypot(W, H) * 0.42;
-        for (const angle of [0, Math.PI / 2, Math.PI]) drawPlanetaryEnemyLineTelegraph(color, tx, ty, tx + Math.cos(angle) * reach, ty + Math.sin(angle) * reach);
+        for (const angle of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) drawPlanetaryEnemyLineTelegraph(color, tx, ty, tx + Math.cos(angle) * reach, ty + Math.sin(angle) * reach);
+      } else if (enemy.type === 'riftArchivist') {
+        const path = enemy.planetaryPath || [];
+        for (let i = 1; i < path.length; i++) drawPlanetaryEnemyLineTelegraph(color, path[i - 1].x, path[i - 1].y, path[i].x, path[i].y, 0.7);
+        ctx.fillStyle = color; ctx.globalAlpha = 0.96; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
+        ctx.fillText('ARCHIVED ROUTE // BREAK THE TRACE', enemy.x, enemy.y - 28);
+      } else if (enemy.type === 'pyroclastCourier') {
+        drawPlanetaryEnemyLineTelegraph(color, enemy.x, enemy.y, enemy.planetaryTargetX, enemy.planetaryTargetY);
+        drawPlanetaryEnemyLineTelegraph(color, enemy.planetaryTargetX, enemy.planetaryTargetY, enemy.planetaryTarget2X, enemy.planetaryTarget2Y, 0.62);
+        drawPlanetaryEnemyCircleTelegraph(color, enemy.planetaryTargetX, enemy.planetaryTargetY, 24, 0.75);
+        drawPlanetaryEnemyCircleTelegraph(color, enemy.planetaryTarget2X, enemy.planetaryTarget2Y, 24, 0.52);
+      } else if (enemy.type === 'hailScribe') {
+        const centerX = clamp(tx, 160, W - 160);
+        for (const offset of [-126, -42, 42, 126]) drawPlanetaryEnemyLineTelegraph(color, centerX + offset, 0, centerX + offset, H, 0.65);
+      } else if (enemy.type === 'mycelialBloom') {
+        for (const radius of [38, 90, 144, 182]) drawPlanetaryEnemyCircleTelegraph(color, tx, ty, radius, 0.62 - radius * 0.0015);
       }
     } else if (enemy.type === 'avalancheManta' && enemy.planetaryState === 'glide') {
       drawPlanetaryEnemyLineTelegraph(color, enemy.x, enemy.y, enemy.x + enemy.planetaryVX * 0.65, enemy.y + enemy.planetaryVY * 0.65);
@@ -6224,6 +6405,11 @@
         ctx.strokeStyle = '#8ce8ff'; ctx.lineWidth = hazard.radius * 1.7; ctx.lineCap = 'round'; ctx.shadowColor = '#62d9ff'; ctx.shadowBlur = 13; ctx.setLineDash([8, 5]);
         ctx.beginPath(); ctx.moveTo(hazard.x1, hazard.y1); ctx.lineTo(hazard.x2, hazard.y2); ctx.stroke(); ctx.setLineDash([]);
         ctx.strokeStyle = 'rgba(232,252,255,.92)'; ctx.lineWidth = Math.max(2, hazard.radius * 0.32); ctx.shadowBlur = 4;
+        ctx.beginPath(); ctx.moveTo(hazard.x1, hazard.y1); ctx.lineTo(hazard.x2, hazard.y2); ctx.stroke();
+      } else if (hazard.kind === 'rift') {
+        ctx.strokeStyle = '#bda0ff'; ctx.lineWidth = hazard.radius * 1.45; ctx.lineCap = 'round'; ctx.shadowColor = '#9876ff'; ctx.shadowBlur = 12; ctx.setLineDash([12, 7]);
+        ctx.beginPath(); ctx.moveTo(hazard.x1, hazard.y1); ctx.lineTo(hazard.x2, hazard.y2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(235,222,255,.9)'; ctx.lineWidth = Math.max(2, hazard.radius * 0.32); ctx.shadowBlur = 4;
         ctx.beginPath(); ctx.moveTo(hazard.x1, hazard.y1); ctx.lineTo(hazard.x2, hazard.y2); ctx.stroke();
       } else {
         ctx.strokeStyle = '#ff874e'; ctx.lineWidth = hazard.radius * 1.5; ctx.lineCap = 'round'; ctx.shadowColor = '#ff633e'; ctx.shadowBlur = 13;

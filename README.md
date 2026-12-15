@@ -1,3 +1,18 @@
+## NOVA//RELIC — STARBREAK 3.2.0: PLANETARY SPECIES EXPANSION
+
+**Four additional planet-locked enemies bring the exclusive planetary roster to 24: six new species per world. Each arrives with its own attack loop, counterplay, telegraph and silhouette.**
+
+### New planetary threats
+
+- **Nova Prime — Rift Archivist:** records the pilot's recent movement and replays the route as temporary rift seams.
+- **Pyraxis — Pyroclast Courier:** chains two offset magma dashes and leaves short-lived burning trails.
+- **Glaciera — Hail Scribe:** fires a staggered four-lane hail curtain with clear gaps between lanes.
+- **Verdant-9 — Mycelial Bloom:** grows a small seed field into a bounded, expanding slow zone.
+
+The additions bring the planet-exclusive profile set from 20 to **24 unique mechanics**, with six new species assigned to each world. Thorn Titan's warning now shows all four attack lanes, matching the four-way root cross it actually creates.
+
+Existing safety budgets remain explicit: 24 active enemies, 30 total enemies, 150 enemy projectiles and 110 hazards. The Archivist route buffer is capped at ten points; the Courier emits a limited number of trail segments; the expanding field has a fixed maximum radius. Manual playtesting and device FPS/thermal measurements are separate validation steps and are not claimed here.
+
 ## NOVA//RELIC — STARBREAK 3.1.3: PLANETARY ENCOUNTER IDENTITY
 
 **Glaciera and Verdant-9 now run encounter cycles built from their own native combat roles. Full roster separation and performance budgets are regression-locked.**

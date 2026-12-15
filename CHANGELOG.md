@@ -1,3 +1,12 @@
+## 3.2.0 — Planetary Species Expansion
+
+- Added four additional planet-exclusive enemies, taking the profile-backed roster to 24 unique planetary species (six per world).
+- Added Rift Archivist route recording/replay, Pyroclast Courier two-leg magma charge, Hail Scribe staggered four-lane projectile curtain, and Mycelial Bloom bounded expanding slow field.
+- Gave each new enemy its own combat role, unlock stage, stats, Codex entry, counterplay, warning telegraph, body silhouette and active-type cap.
+- Corrected Thorn Titan's warning telegraph to display all four root lanes created by its attack.
+- Preserved existing enemy/projectile/hazard budgets and save formats; added bounded route storage and bounded field growth.
+- Automated and manual release verification will be recorded after the pushed workflow completes.
+
 # Changelog
 
 ## 3.1.3 — Planetary Encounter Identity Pass

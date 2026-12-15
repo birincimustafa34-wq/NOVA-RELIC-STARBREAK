@@ -51,7 +51,11 @@
     seedMortar: { hp: 104, speed: 40, radius: 19, damage: 14, score: 255, xp: 52, color: 'seedMortar' },
     mycelialOracle: { hp: 112, speed: 46, radius: 20, damage: 9, score: 270, xp: 55, color: 'mycelialOracle' },
     thornTitan: { hp: 148, speed: 32, radius: 23, damage: 18, score: 285, xp: 58, color: 'thornTitan' },
-    sporeling: { hp: 24, speed: 136, radius: 9, damage: 7, score: 30, xp: 7, color: 'sporeling' }
+    sporeling: { hp: 24, speed: 136, radius: 9, damage: 7, score: 30, xp: 7, color: 'sporeling' },
+    riftArchivist: { hp: 92, speed: 46, radius: 17, damage: 12, score: 265, xp: 52, color: 'riftArchivist' },
+    pyroclastCourier: { hp: 104, speed: 98, radius: 18, damage: 17, score: 275, xp: 54, color: 'pyroclastCourier' },
+    hailScribe: { hp: 90, speed: 48, radius: 17, damage: 13, score: 270, xp: 54, color: 'hailScribe' },
+    mycelialBloom: { hp: 116, speed: 34, radius: 20, damage: 12, score: 285, xp: 58, color: 'mycelialBloom' }
   };
 
   const UPGRADES = {
@@ -425,19 +429,19 @@
     'nova-prime': [
       ['skitter',1],['hunter',1],['artillery',2],['sentinel',3],['lancer',3],['riftReaver',3],
       ['splitter',4],['prismSentry',5],['siphon',6],['sniper',7],['echoStalker',8],['relay',9],
-      ['flanker',11],['riftConductor',12],['foldMarauder',13],['ricochet',16],['voidHarrier',18],['nullAnchor',19]
+      ['flanker',11],['riftConductor',12],['foldMarauder',13],['ricochet',16],['voidHarrier',18],['nullAnchor',19],['riftArchivist',20]
     ],
     pyraxis: [
       ['cindermaw',1],['slagBurrower',1],['magmaMortar',3],['embercoil',4],['emberBomber',4],
-      ['fissureSower',7],['obsidianReaver',7],['ashwing',9],['ventCaller',11],['basaltBulwark',13],['ashMason',16]
+      ['fissureSower',7],['obsidianReaver',7],['ashwing',9],['ventCaller',11],['basaltBulwark',13],['ashMason',16],['pyroclastCourier',15]
     ],
     glaciera: [
       ['aegisWarden',1],['frostHowler',1],['phaseWraith',3],['crystalMason',4],['shardcaster',5],
-      ['mirrorStag',7],['cryoSapper',8],['auroraLancer',11],['snowSeer',12],['avalancheManta',14]
+      ['mirrorStag',7],['cryoSapper',8],['auroraLancer',11],['snowSeer',12],['avalancheManta',14],['hailScribe',13]
     ],
     'verdant-9': [
       ['vinePouncer',1],['thornback',3],['pollenHexer',4],['sporeWeaver',7],['seedMortar',8],
-      ['rootweaver',10],['mycelialOracle',12],['bloomBroodmother',14],['sporeling',14],['thornTitan',16]
+      ['rootweaver',10],['mycelialOracle',12],['bloomBroodmother',14],['sporeling',14],['thornTitan',16],['mycelialBloom',17]
     ]
   };
 
@@ -492,7 +496,11 @@
     seedMortar: { name: 'Seed Mortar', role: 'Pod artillery', description: 'A rooted seed launcher plants three pods around the pilot. Each pod arms slowly and bursts into a short thorn spray when approached.' },
     mycelialOracle: { name: 'Mycelial Oracle', role: 'Regenerative support', description: 'A support organism pulses through its mycelial network, repairing nearby hostiles and briefly accelerating their movement. Focus it before a damaged pack can recover.' },
     thornTitan: { name: 'Thorn Titan', role: 'Crosswall guardian', description: 'A massive Verdant guardian grows four thorn walls that converge on the pilot’s predicted position, leaving deliberate gaps between the roots. Read the cross and escape through a quadrant.' },
-    mini: { name: 'Splitter Fragment', role: 'Swarm fragment', description: 'A small, fast fragment released when a Rift Splitter is destroyed.' }
+    mini: { name: 'Splitter Fragment', role: 'Swarm fragment', description: 'A small, fast fragment released when a Rift Splitter is destroyed.' },
+    riftArchivist: { name: 'Rift Archivist', role: 'Route-control anomaly', description: 'A Nova Prime anomaly records the pilot’s recent route, then replays the trace as short-lived rift seams. Keep changing direction while it records; once the path is marked, leave the violet seams before they collapse.' },
+    pyroclastCourier: { name: 'Pyroclast Courier', role: 'Zigzag assault predator', description: 'A Pyraxis runner commits to two consecutive magma dashes at offset angles, leaving a brief burning trail behind each leg. Break its first line, then dash across the second instead of retreating along the same route.' },
+    hailScribe: { name: 'Hail Scribe', role: 'Lane-denial artillery', description: 'A Glaciera crystal marks four falling hail lanes before sending a staggered curtain of ice bolts through the arena. Read the gaps early and shift laterally before the next lane arrives.' },
+    mycelialBloom: { name: 'Mycelial Bloom', role: 'Expanding field controller', description: 'A Verdant-9 colony seeds a small bloom that expands into a wide slowing field. Leave the marked centre immediately; the safe edge moves outward and becomes harder to escape as the colony grows.' }
   };
 
   const HOSTILE_TACTICS = Object.freeze({
@@ -545,7 +553,11 @@
     seedMortar: { element: 'BIO', threat: 2, counterplay: 'Destroy or leave the three armed pods before their thorn bursts trigger.' },
     mycelialOracle: { element: 'BIO', threat: 3, counterplay: 'Prioritize the Oracle before its pulse repairs and accelerates nearby hostiles.' },
     thornTitan: { element: 'BIO', threat: 3, counterplay: 'Read the four marked roots and escape through one of the broad open quadrants before the cross closes.' },
-    mini: { element: 'RIFT', threat: 1, counterplay: 'Sweep through the fragments after the Splitter breaks and avoid letting them cluster.' }
+    mini: { element: 'RIFT', threat: 1, counterplay: 'Sweep through the fragments after the Splitter breaks and avoid letting them cluster.' },
+    riftArchivist: { element: 'RIFT', threat: 3, counterplay: 'Keep changing direction while it records. When the route is projected, cross away from the marked seams instead of following your previous path.' },
+    pyroclastCourier: { element: 'THERMAL', threat: 3, counterplay: 'Evade the first marked dash sideways, then break the second leg at a right angle and avoid the short burning trail.' },
+    hailScribe: { element: 'CRYO', threat: 2, counterplay: 'Stand in the visible gaps between the four lanes and move laterally before the staggered bolts reach your row.' },
+    mycelialBloom: { element: 'BIO', threat: 3, counterplay: 'Leave the small seed circle before it expands. Waiting until the outer ring forms makes the escape route much longer.' }
   });
 
   const PLANET_NAMES = {
@@ -601,7 +613,9 @@
     splitter: 'swarm',
     siphon: 'control', nullAnchor: 'control', fissureSower: 'control',
     cryoSapper: 'control', rootweaver: 'control',
-    relay: 'support', bloomBroodmother: 'swarm'
+    relay: 'support', bloomBroodmother: 'swarm',
+    riftArchivist: 'control', pyroclastCourier: 'striker',
+    hailScribe: 'artillery', mycelialBloom: 'control'
   });
 
   const PLANET_ENCOUNTER_DIRECTORS = Object.freeze({
@@ -677,7 +691,11 @@
     pollenHexer: { planetId:'verdant-9', mechanic:'lingering-pollen-bloom', warning:0.9, cooldown:5.5, range:590, damageScale:0.24 },
     seedMortar: { planetId:'verdant-9', mechanic:'three-pod-burst', warning:1.0, cooldown:5.9, range:640, damageScale:0.3 },
     mycelialOracle: { planetId:'verdant-9', mechanic:'mycelial-repair-pulse', warning:0.84, cooldown:6.4, range:420, damageScale:0 },
-    thornTitan: { planetId:'verdant-9', mechanic:'four-lane-root-cross', warning:1.04, cooldown:6.2, range:620, damageScale:0.38 }
+    thornTitan: { planetId:'verdant-9', mechanic:'four-lane-root-cross', warning:1.04, cooldown:6.2, range:620, damageScale:0.38 },
+    riftArchivist: { planetId:'nova-prime', mechanic:'recorded-path-replay', warning:1.02, cooldown:6.3, range:610, damageScale:0.22 },
+    pyroclastCourier: { planetId:'pyraxis', mechanic:'zigzag-magma-charge', warning:0.82, cooldown:5.7, range:430, damageScale:0.42 },
+    hailScribe: { planetId:'glaciera', mechanic:'staggered-hail-curtain', warning:0.94, cooldown:5.8, range:650, damageScale:0.32 },
+    mycelialBloom: { planetId:'verdant-9', mechanic:'expanding-mycelium-bloom', warning:1.0, cooldown:6.1, range:560, damageScale:0.12 }
   });
 
   function planetaryEnemyProfile(type) {
