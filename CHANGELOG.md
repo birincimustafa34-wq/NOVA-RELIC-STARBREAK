@@ -7,7 +7,7 @@
 - Standard Expedition preserves the existing base values and is excluded from challenge-only records.
 - Added an independent versioned local record with per-world/per-challenge best scores, eight recent entries and safe normalization for corrupt or unsupported data; blocked storage falls back to memory for the session.
 - Added a challenge selection screen, results display and Pilot Archive best-score/recent-run sections.
-- Automated regression tests and syntax checks are being verified for this release. Browser playthrough, device testing and FPS/thermal benchmarking were not performed.
+- GitHub Actions run [49648991005](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49648991005) passed both syntax checks and 198/198 regression tests. Browser playthrough, device testing and FPS/thermal benchmarking were not performed.
 
 ## 2.8.0 — Planetary Arena Interactions
 
