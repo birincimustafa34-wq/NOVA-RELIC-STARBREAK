@@ -2796,10 +2796,10 @@
     const side = enemy.orbitDirection;
     const perpendicularX = -dy * side;
     const perpendicularY = dx * side;
-    if (distance > desired + 35) {
+    if (distanceToPilot > desired + 35) {
       enemy.x += dx * speed * approach * dt;
       enemy.y += dy * speed * approach * dt;
-    } else if (distance < desired - 45) {
+    } else if (distanceToPilot < desired - 45) {
       enemy.x -= dx * speed * retreat * dt;
       enemy.y -= dy * speed * retreat * dt;
     } else {
