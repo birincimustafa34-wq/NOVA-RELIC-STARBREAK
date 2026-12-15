@@ -229,11 +229,16 @@
     const remainder = build.upgrades.length > 5
       ? '<span class="tag">+' + (build.upgrades.length - 5) + ' MORE SYSTEMS</span>'
       : '';
+    const synergyTags = (build.synergies || []).map(item =>
+      '<span class="tag" title="' + item.description + '">' + item.name + '</span>'
+    ).join('');
     return [
       '<div class="resultBuild">',
       '<div class="eyebrow">BUILD PROFILE // ' + build.name + '</div>',
       '<p>' + build.strength + ' · ' + build.tradeoff + '</p>',
       '<div class="tagRow">' + (labels || '<span class="tag">NO RELICS INTEGRATED</span>') + remainder + '</div>',
+      '<div class="eyebrow">ACTIVE RELIC SYNERGIES</div>',
+      '<div class="tagRow">' + (synergyTags || '<span class="tag">NO SYNERGY FORGED</span>') + '</div>',
       '</div>'
     ].join('');
   }
@@ -600,10 +605,12 @@
     const recent = progressionProfileState.recentRuns.length
       ? progressionProfileState.recentRuns.map(run => {
         const planet = getPlanetConfig(run.planetId);
+        const build = Rules.relicBuildProfile(run.build?.ranks || {});
+        const synergyNames = build.synergies.map(item => item.name).join(' · ') || 'NO SYNERGY FORGED';
         return '<div class="controlItem"><b>' + planet.name + ' · ' +
           (run.victory ? 'CAMPAIGN CLEARED' : 'RUN ENDED') + '</b><span>STAGE ' +
           run.stage + ' · ' + formatScore(run.score) + ' SCORE · ' + run.kills +
-          ' ELIMINATIONS · ' + run.build.name + '</span></div>';
+          ' ELIMINATIONS · ' + build.name + ' · SYNERGIES: ' + synergyNames + '</span></div>';
       }).join('')
       : '<div class="controlItem"><b>NO RUNS RECORDED</b><span>Your first campaign result will appear here.</span></div>';
 
@@ -725,6 +732,7 @@
         <div class="controlItem"><b>RIFT HERALD</b><span>A shard commander intercepts you after Stage 03. Break its two attack patterns to continue.</span></div>
         <div class="controlItem"><b>WARDEN</b><span>Phase II begins below 50% health. Its final cross-lattice attack pattern starts below 25%.</span></div>
         <div class="controlItem"><b>NEW RELICS</b><span>Aegis Matrix strengthens shield recovery. Phase Echo adds damage to your dash.</span></div>
+        <div class="controlItem"><b>RELIC SYNERGY PATHS</b><span>Pair Overclock ×2 with Chain Arc for ARC OVERDRIVE; Phase Weave with Phase Echo for PHASE STRIKER; Prismatic Pyre with Thermal Infusion for PRISMATIC ARTILLERY; or Aegis Matrix with Aegis Orbit for AEGIS BULWARK. Each path grants one fixed, capped bonus shown in your build report and Pilot Archive. Extra ranks do not multiply synergy bonuses.</span></div>
       </div>
       <div class="buttonRow"><button class="primaryBtn" id="briefStart" type="button">CHOOSE PLANET</button><button class="secondaryBtn" id="briefBack" type="button">BACK</button></div>`);
     $('briefStart').addEventListener('click', showPlanetSelect);
@@ -764,6 +772,7 @@
       magnet: 1, magnetStrength: 0, drones: 0, droneTimer: 0, chain: 0,
       overdrive: 0, hullRegen: 0, stunTimer: 0, pyreTimer: 2.5,
       upgrades: Object.create(null),
+      relicSynergies: Rules.relicSynergyProfile({}).modifiers,
       lastMove: { x: 0, y: -1 },
       hitFlash: 0,
       timeSinceHit: 0,
@@ -967,6 +976,7 @@
       return;
     }
     const bossReward = context === 'boss';
+    const activeSynergyIds = new Set(Rules.relicSynergyProfile(game.player.upgrades).active.map(item => item.id));
     const pickNumber = BOSS_REWARD_PICKS - game.bossRewardRemaining + 1;
     setOverlay(`
       <div class="eyebrow">${bossReward ? `BOSS RELIC // PICK ${pickNumber} OF ${BOSS_REWARD_PICKS}` : `RELIC SYNCHRONIZATION // LEVEL ${String(game.player.level).padStart(2, '0')}`}</div>
@@ -976,11 +986,13 @@
         const description = card.key === 'pyre'
           ? Rules.pyreUpgradeDescription(game.player.upgrades.pyre || 0)
           : card.desc;
+        const projectedRanks = { ...game.player.upgrades, [card.key]: (game.player.upgrades[card.key] || 0) + 1 };
+        const synergyToForge = Rules.relicSynergyProfile(projectedRanks).active.find(item => !activeSynergyIds.has(item.id));
         return `
         <button class="upgradeCard" data-upgrade="${card.key}" type="button">
           <span class="upgradeIcon">${card.icon}</span>
           <span><strong>${card.name}</strong><p>${description}</p></span>
-          <small>${i + 1} · ${card.rarity}</small>
+          <small>${i + 1} · ${card.rarity}${synergyToForge ? ' · FORGES ' + synergyToForge.name : ''}</small>
         </button>`;
       }).join('')}</div>
       <p style="font-size:8px;color:#7288b5;letter-spacing:.17em;margin:18px 0 0">PRESS 1 / 2 / 3 OR SELECT A CARD</p>`);
@@ -1012,9 +1024,13 @@
     game.upgradeSelectionLocked = true;
     modalContent.querySelectorAll('[data-upgrade]').forEach(button => { button.disabled = true; });
     const p = game.player;
+    const previousSynergyIds = new Set(Rules.relicSynergyProfile(p.upgrades).active.map(item => item.id));
     const effect = Rules.upgrade(key);
     const previousPyreRank = p.upgrades.pyre || 0;
     p.upgrades[key] = (p.upgrades[key] || 0) + 1;
+    const updatedSynergyProfile = Rules.relicSynergyProfile(p.upgrades);
+    p.relicSynergies = updatedSynergyProfile.modifiers;
+    const newlyForgedSynergy = updatedSynergyProfile.active.find(item => !previousSynergyIds.has(item.id)) || null;
     if (key === 'overclock') p.fireInterval = Math.max(0.065, p.fireInterval * effect.fireRate);
     if (key === 'prism') p.pierce = Math.min(4, p.pierce + effect.pierce);
     if (key === 'drones') p.drones = Math.min(4, p.drones + effect.drones);
@@ -1036,10 +1052,12 @@
     }
     sound('level');
     addBurst(p.x, p.y, key === 'pyre' ? '#ff9bd4' : '#8af5ff', 22, 170);
-    const integratedMessage = key === 'pyre'
-      ? `PRISMATIC PYRE ${p.upgrades.pyre}/${Rules.pyreMaxStacks()} · ${Rules.pyreUpgradeDescription(p.upgrades.pyre)}`
-      : `${effect.label.toUpperCase()} INTEGRATED`;
-    showToast(integratedMessage, key === 'pyre' ? 2.8 : 1.6);
+    const integratedMessage = newlyForgedSynergy
+      ? `RELIC SYNERGY FORGED // ${newlyForgedSynergy.name}`
+      : key === 'pyre'
+        ? `PRISMATIC PYRE ${p.upgrades.pyre}/${Rules.pyreMaxStacks()} · ${Rules.pyreUpgradeDescription(p.upgrades.pyre)}`
+        : `${effect.label.toUpperCase()} INTEGRATED`;
+    showToast(integratedMessage, newlyForgedSynergy || key === 'pyre' ? 2.8 : 1.6);
 
     if (game.upgradeContext === 'boss') {
       game.bossRewardRemaining = Math.max(0, game.bossRewardRemaining - 1);
@@ -1622,7 +1640,7 @@
     const profile = Rules.fireDamageProfile(rank);
     const alreadyBurning = target.burnTimer > 0;
     target.burnTimer = Math.max(target.burnTimer || 0, profile.duration);
-    target.burnDamage = Math.max(target.burnDamage || 0, profile.damagePerTick);
+    target.burnDamage = Math.max(target.burnDamage || 0, profile.damagePerTick * (game.player?.relicSynergies?.burnDamageMultiplier || 1));
     target.burnTickInterval = profile.tickInterval;
     if (!alreadyBurning) target.burnTickTimer = profile.tickInterval * 0.5;
     addParticle(target.x, target.y, '#ff9b58', 82, 0.22, 2.8);
@@ -1869,7 +1887,7 @@
     const damage = Rules.criticalShotDamage(p.bulletDamage, p.shotCount, p.upgrades.critical || 0, Math.random());
     const rangeLife = Rules.standardProjectileLife(p.upgrades.longshot || 0);
     game.bullets.push({ x: p.x + Math.cos(a) * 18, y: p.y + Math.sin(a) * 18, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, damage, critical: damage > p.bulletDamage, life: rangeLife, radius: 4, pierce: p.pierce, chain: chainShot, hitTargets: [], hitBoss: false, hitHerald: false });
-    p.fireTimer = p.overdrive > 0 ? p.fireInterval * 0.5 : p.fireInterval;
+    p.fireTimer = (p.overdrive > 0 ? p.fireInterval * 0.5 : p.fireInterval) * (p.relicSynergies?.fireIntervalMultiplier || 1);
     if (game.bullets.length > 120) game.bullets.shift();
     addParticle(p.x + Math.cos(a) * 18, p.y + Math.sin(a) * 18, '#83f6ff', 75, 0.12, 2.3);
     sound('shot');
@@ -1926,7 +1944,7 @@
     p.overdrive = Math.max(0, p.overdrive - dt);
     for (let i=0;i<p.guardTimers.length;i++) p.guardTimers[i]=Math.max(0,p.guardTimers[i]-dt);
     p.timeSinceHit += dt;
-    if (p.timeSinceHit > 7 && p.shield < p.maxShield) p.shield = Math.min(p.maxShield, p.shield + dt * p.shieldRegen);
+    if (p.timeSinceHit > 7 && p.shield < p.maxShield) p.shield = Math.min(p.maxShield, p.shield + dt * (p.shieldRegen + (p.relicSynergies?.shieldRegenBonus || 0)));
 
     const previousX = p.x;
     const previousY = p.y;
@@ -1957,27 +1975,28 @@
       }
     }
 
-    if (p.dashTimer > 0 && (p.dashDamage > 0 || p.upgrades.fireDamage > 0)) {
+    const dashDamage = p.dashDamage * (p.relicSynergies?.dashDamageMultiplier || 1);
+    if (p.dashTimer > 0 && (dashDamage > 0 || p.upgrades.fireDamage > 0)) {
       for (const enemy of game.enemies) {
         if (enemy.dead || !Rules.segmentCircleHit(previousX, previousY, p.x, p.y, enemy.x, enemy.y, p.radius + enemy.radius + 4)) continue;
         if (!Rules.registerHit(p.dashHitTargets, enemy.id)) continue;
-        if (p.dashDamage > 0) damageEnemy(enemy, p.dashDamage);
+        if (dashDamage > 0) damageEnemy(enemy, dashDamage);
         if (p.upgrades.fireDamage > 0 && !enemy.dead) igniteTarget(enemy);
       }
       if (game.boss && Rules.segmentCircleHit(previousX, previousY, p.x, p.y, game.boss.x, game.boss.y, p.radius + game.boss.radius) && Rules.registerHit(p.dashHitTargets, 'boss')) {
         const target = game.boss;
-        if (p.dashDamage > 0) damageBoss(p.dashDamage);
+        if (dashDamage > 0) damageBoss(dashDamage);
         if (p.upgrades.fireDamage > 0 && game.boss === target) igniteTarget(target);
       }
       if (game.herald && game.herald.fragments?.length) {
         for (const fragment of game.herald.fragments) {
           if (fragment.dead || !Rules.segmentCircleHit(previousX, previousY, p.x, p.y, fragment.x, fragment.y, p.radius + fragment.radius) || !Rules.registerHit(p.dashHitTargets, fragment.id)) continue;
-          if (p.dashDamage > 0) damageHeraldFragment(fragment, p.dashDamage);
+          if (dashDamage > 0) damageHeraldFragment(fragment, dashDamage);
           if (p.upgrades.fireDamage > 0 && !fragment.dead) igniteTarget(fragment);
         }
       } else if (game.herald && Rules.segmentCircleHit(previousX, previousY, p.x, p.y, game.herald.x, game.herald.y, p.radius + game.herald.radius) && Rules.registerHit(p.dashHitTargets, 'herald')) {
         const target = game.herald;
-        if (p.dashDamage > 0) damageHerald(p.dashDamage);
+        if (dashDamage > 0) damageHerald(dashDamage);
         if (p.upgrades.fireDamage > 0 && game.herald === target && !target.splitTriggered) igniteTarget(target);
       }
     }
