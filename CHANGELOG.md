@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.1.2 — Planetary Identity & Encounter Hotfix
+
+- Corrected Verdant-9's Thorn Titan from a three-line T-shaped root attack to a four-lane cross matching its Codex and profile.
+- Replaced its radial spiked silhouette with a distinct four-arm root-fortress body, reducing visual overlap with Thornback.
+- Kept the 20 planet-exclusive species and verified that their 20 signature-mechanic identifiers remain unique.
+- Refined role-aware encounter scheduling: unavailable roles are skipped until their native species unlock; Verdant-9's Broodmother is treated as a swarm encounter.
+- Added campaign-stage coverage across all 78 planet stages and 16 spawn indices per stage.
+- Existing enemy, projectile and hazard caps and save formats remain unchanged. No new runtime dependencies or external assets.
+- GitHub Actions run [49665592587](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49665592587) passed syntax checks and **210/210** regression tests.
+- Manual playtesting and empirical FPS/thermal measurements remain outstanding.
+
 ## 3.1.1 — Glaciera Roster Unlock Hotfix
 
 - Fixed Avalanche Manta's unlock stage from 17 to 14 so it appears before Glaciera's Stage 15 campaign finale.
