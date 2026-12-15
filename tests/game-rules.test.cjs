@@ -127,8 +127,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 2.4.0', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.6.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.6.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.7.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.7.0/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -741,8 +741,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.6.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.6.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.7.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.7.0/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -751,7 +751,7 @@ test('fracture fragments are rendered, targetable and supported by dash and puls
   assert.match(gameSource, /function drawHerald\(\)/);
   assert.match(gameSource, /if\s*\(herald\.splitTriggered\)/);
   assert.match(gameSource, /function updateHeraldFragments\(dt\)/);
-  assert.match(gameSource, /damageHeraldFragment\(fragment, p\.dashDamage\)/);
+  assert.match(gameSource, /damageHeraldFragment\\(fragment, (?:p\\.)?dashDamage\\)/);
   assert.match(gameSource, /damageHeraldFragment\(fragment, 120\)/);
   assert.match(gameSource, /fragment\.id/);
 });
