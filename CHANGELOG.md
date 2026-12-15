@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.1.3 — Planetary Encounter Identity Pass
+
+- Replaced Glaciera's unsupported encounter role with its native support archetype.
+- Rebuilt Verdant-9's encounter cycle around its own striker, swarm, artillery, control, support and tank roster; no generic skirmisher slot remains.
+- Added full-roster exclusivity, native-role cadence and entity-budget regression coverage across the playable campaigns.
+- Preserved all enemy stats, attack timings, progression and entity caps. No save-format or dependency changes.
+- GitHub Actions [run #49666217974](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49666217974) passed both syntax checks and **213/213** regression tests.
+- Manual browser combat and hardware performance tests remain outstanding.
+
 ## 3.1.2 — Planetary Identity & Encounter Hotfix
 
 - Corrected Verdant-9's Thorn Titan from a three-line T-shaped root attack to a four-lane cross matching its Codex and profile.
