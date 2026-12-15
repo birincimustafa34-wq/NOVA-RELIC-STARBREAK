@@ -95,7 +95,7 @@
 - GitHub Actions run [49658992706](https://github.com/birincimusta34-wq/NOVA-RELIC-STARBREAK/actions/runs/49658992706) passed syntax checks and 206/206 regression tests.
 - No manual browser playthrough, real hardware testing, or empirical FPS/thermal benchmark was performed. Balance is automated/source-level verified, not human-playtest certified.
 - See QA report: `docs/testing/2026-12-16-starbreak-3-1-0-planetary-enemy-overhaul.md`.
-- 3.1.1 follow-up: Avalanche Manta unlock moved to Glaciera Stage 14; regression coverage now checks every planet's full roster against the world's playable campaign length.
+- 3.1.1 follow-up: Avalanche Manta unlock moved to Glaciera Stage 14; regression coverage now checks every planet's full roster against the world's playable campaign length. GitHub Actions [run #49663089871](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49663089871) passed 207/207 tests and both syntax checks.
 
 ## Current status
 - [x] Stage 11 implementation and regression coverage.
