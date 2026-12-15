@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.1.0 — Planetary Enemy Overhaul
+
+- Added 20 planet-exclusive enemies, five per planet, with no shared main enemy identities across the four world rosters.
+- Removed the eight reused Nova Prime enemy types from Verdant-9's main roster.
+- Added distinct combat stats, staged unlocks, encounter roles, per-type AI attack loops, Codex entries, counterplay instructions and silhouettes.
+- Added unique telegraphed behaviors: portal flanks, refraction fans, delayed echo shots, paired gates, rotating-gap rings, burrow eruptions, twin cinder charges, cleaves, sequential vents, thermal walls, cryo waves, ice barricades, mirrored shards, frostfields, glide wakes, root pounces, pollen blooms, thorn pods, repair pulses and root barriers.
+- Added per-type active caps, cached attack profiles, shared movement/drawing helpers, throttled Manta trails, swept contact checks and bounded projectile/hazard creation.
+- Preserved save schemas, campaign/challenge scoring and the no-dependency/offline runtime.
+- GitHub Actions [run #49658992706](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49658992706) passed both syntax checks and 206/206 regression tests.
+- Manual browser/device playtesting and FPS/thermal benchmarking were not performed.
+
 ## 3.0.0 — Input and Accessibility Pass
 
 - Added standard Gamepad API input for movement, aiming, continuous trigger fire, dash, pulse, arena interaction and menu navigation/selection.
