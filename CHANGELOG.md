@@ -6,7 +6,7 @@
 - Bonus values are applied once at each combination threshold; additional ranks do not compound them.
 - Upgrade choices preview newly completed synergies, the unlock is announced once, and build reports/Pilot Archive show active synergy names.
 - Derived all effects from existing upgrade ranks; no save schema or entity/projectile budget changes.
-- GitHub Actions run 49637929066 passed both JavaScript syntax checks and 189/189 regression tests.
+- GitHub Actions run 49638890202 passed both JavaScript syntax checks and 189/189 regression tests.
 - Browser playthrough, device testing and FPS/thermal benchmarking were not performed.
 
 ## 2.6.0 — Mechanically Distinct Elite Traits
