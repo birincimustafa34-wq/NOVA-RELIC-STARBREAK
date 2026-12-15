@@ -1932,3 +1932,65 @@ test('starfield base colors are cached at creation while frame alpha preserves i
   assert.ok(backgroundBody.includes('ctx.globalAlpha = baseAlpha;'));
   assert.equal(backgroundBody.includes('hsla(${star.hue}'), false);
 });
+
+// Planetary Encounter Director — Stage 12.
+test('Stage 12 gives each planet a distinct deterministic encounter role cadence', () => {
+  const plans = [
+    Rules.planetEncounterPlan('nova-prime', 15, 0, Rules.planetEnemyTypes('nova-prime', 15)),
+    Rules.planetEncounterPlan('pyraxis', 15, 0, Rules.planetEnemyTypes('pyraxis', 15)),
+    Rules.planetEncounterPlan('glaciera', 15, 0, Rules.planetEnemyTypes('glaciera', 15)),
+    Rules.planetEncounterPlan('verdant-9', 15, 0, Rules.planetEnemyTypes('verdant-9', 15))
+  ];
+  assert.deepEqual(plans.map(plan => plan.role), ['support', 'pressure', 'artillery', 'striker']);
+  assert.deepEqual(plans[0].types, ['relay']);
+  assert.deepEqual(plans[1].types, ['cindermaw']);
+  assert.deepEqual(plans[2].types, ['shardcaster']);
+  assert.deepEqual(plans[3].types, ['ricochet']);
+  assert.ok(plans.every(plan => plan.usedFallback === false));
+});
+
+test('Stage 12 encounter selection is repeatable and never bypasses stage unlocks', () => {
+  const unlocked = Rules.planetEnemyTypes('glaciera', 8);
+  const first = Rules.planetEncounterPlan('glaciera', 8, 4, unlocked);
+  const second = Rules.planetEncounterPlan('glaciera', 8, 4, unlocked);
+  assert.deepEqual(first, second);
+  assert.ok(first.types.every(type => unlocked.includes(type)));
+  assert.equal(first.types.includes('auroraLancer'), false);
+});
+
+test('Stage 12 avoids paired control effects across the four planetary ecosystems', () => {
+  const nova = Rules.planetEncounterPlan(
+    'nova-prime', 25, 7, Rules.planetEnemyTypes('nova-prime', 25), { siphon: 1 }
+  );
+  assert.equal(nova.role, 'control');
+  assert.equal(nova.types.includes('nullAnchor'), false);
+
+  const pyraxis = Rules.planetEncounterPlan(
+    'pyraxis', 15, 3, Rules.planetEnemyTypes('pyraxis', 15), { ashwing: 1 }
+  );
+  assert.equal(pyraxis.role, 'control');
+  assert.equal(pyraxis.types.includes('fissureSower'), false);
+
+  const glaciera = Rules.planetEncounterPlan(
+    'glaciera', 15, 2, Rules.planetEnemyTypes('glaciera', 15), { cryoSapper: 1 }
+  );
+  assert.equal(glaciera.role, 'control');
+  assert.equal(glaciera.types.includes('auroraLancer'), false);
+
+  const verdant = Rules.planetEncounterPlan(
+    'verdant-9', 15, 6, Rules.planetEnemyTypes('verdant-9', 15), { rootweaver: 1 }
+  );
+  assert.equal(verdant.role, 'control');
+  assert.equal(verdant.types.includes('sporeWeaver'), false);
+});
+
+test('Stage 12 keeps a fallback for future enemy IDs and leaves unknown planets untouched', () => {
+  const futureRoster = ['futureChaser'];
+  const plan = Rules.planetEncounterPlan('nova-prime', 1, 1, futureRoster);
+  assert.equal(plan.role, 'artillery');
+  assert.deepEqual(plan.types, futureRoster);
+  assert.equal(plan.usedFallback, true);
+  assert.equal(Rules.planetEncounterPlan('unmapped-world', 1, 0, futureRoster), null);
+  assert.match(gameSource, /Rules\.planetEncounterPlan\(game\.planetId, wave, game\.spawnedThisWave, types, activeTypes\)/);
+});
+
