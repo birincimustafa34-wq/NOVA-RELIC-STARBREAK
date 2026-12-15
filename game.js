@@ -3296,7 +3296,6 @@
         if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     }
-    }
     return true;
   }
 
