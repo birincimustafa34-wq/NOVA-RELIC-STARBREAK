@@ -499,6 +499,21 @@
     else showTitle();
   }
 
+
+  function updateBossIntel(target, encounter, forcedAttackType) {
+    const element = $('bossIntel');
+    if (!element || !target) return;
+    const attackType = forcedAttackType === undefined ? (target.attack?.type || null) : forcedAttackType;
+    const readout = Rules.bossAttackReadout(game.planetId || 'nova-prime', encounter, target.kind, attackType, target.phase);
+    if (!readout) { element.textContent = ''; return; }
+    const state = forcedAttackType === 'split' ? 'active' : (target.attack?.state || 'tell');
+    const prefix = attackType ? (state === 'tell' ? 'WARNING' : 'ACTIVE') : ('PHASE ' + target.phase);
+    const text = attackType
+      ? prefix + ' · ' + readout.attackName + ' // ' + readout.counterplay
+      : prefix + ' READOUT // ' + readout.phaseCounterplay;
+    if (element.textContent !== text) element.textContent = text;
+  }
+
   function renderHostileCodexMarkup() {
     const catalog = Rules.planetEnemyCatalog();
     const uniqueHostileIds = new Set(catalog.flatMap(planet => planet.enemies.map(enemy => enemy.id)));
@@ -526,10 +541,18 @@
             <span class="codexEntryState">${defeated ? 'DEFEATED' : (discovered ? 'DISCOVERED' : 'LOCKED')}</span>
           </article>`;
       }).join('');
+      const bossEntries = Rules.bossCodexIntel(planet.id).map(boss => `
+        <article class="codexBossEntry">
+          <div class="codexBossName">${boss.name}</div>
+          <div class="codexBossSignature">${boss.encounter === 'midboss' ? 'MID-BOSS' : 'MAJOR BOSS'} · ${boss.signature}</div>
+          <p>${boss.description}</p>
+          ${boss.phaseCounterplay.map((hint, index) => `<div class="codexBossPhase"><b>PHASE 0${index + 1}</b> ${hint}</div>`).join('')}
+        </article>`).join('');
       return `
         <section class="codexPlanet">
           <div class="codexPlanetHead"><h3>${planet.name}</h3><span>${planet.enemies.filter(enemy => hostileCodexState.discovered.includes(enemy.id)).length} / ${planet.enemies.length} IDENTIFIED</span></div>
           <div class="codexEntries">${entries}</div>
+          <div class="codexBossBlock"><div class="codexBossBlockTitle">BOSS COMBAT INTELLIGENCE</div><div class="codexBossGrid">${bossEntries}</div></div>
         </section>`;
     }).join('');
     return `
@@ -611,7 +634,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.4.0</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.5.0</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -1224,6 +1247,12 @@
     sound('boss');
     showToast(`SECTOR BOSS // ${template.name}`);
     addBurst(game.boss.x, game.boss.y, template.color, 46, 260);
+  }
+
+
+  function setBossHudIntelVisible(visible) {
+    const element = $('bossIntel');
+    if (element && !visible) element.textContent = '';
   }
 
   function spawnMeteor() {
@@ -2929,7 +2958,7 @@
       hitPlayer(Rules.contactDamage(boss.contactDamage || 30), boss.x, boss.y);
       boss.contactTimer = 0.62;
     }
-    $('bossHud').style.display='block'; $('bossTitle').textContent=(boss.name||'RIFT WARDEN')+' · PHASE '+boss.phase; $('bossFill').style.width=clamp(boss.hp/boss.maxHp*100,0,100)+'%';
+    $('bossHud').style.display='block'; $('bossTitle').textContent=(boss.name||'RIFT WARDEN')+' · PHASE '+boss.phase; $('bossFill').style.width=clamp(boss.hp/boss.maxHp*100,0,100)+'%'; updateBossIntel(boss,'major');
   }
 
   function updateHeraldFragments(dt) {
@@ -2945,7 +2974,7 @@
 
   function updateHerald(dt) {
     const herald=game.herald;if(!herald)return;const p=game.player;
-    if(herald.splitTriggered){updateHeraldFragments(dt);if(game.herald){$('bossHud').style.display='block';$('bossTitle').textContent=herald.name+' · FRACTURE SHARDS';const remaining=herald.fragments.reduce((sum,item)=>sum+(item.dead?0:item.hp),0),maximum=herald.fragments.reduce((sum,item)=>sum+item.maxHp,0)||1;$('bossFill').style.width=clamp(remaining/maximum*100,0,100)+'%';}return;}
+    if(herald.splitTriggered){updateHeraldFragments(dt);if(game.herald){$('bossHud').style.display='block';$('bossTitle').textContent=herald.name+' · FRACTURE SHARDS';const remaining=herald.fragments.reduce((sum,item)=>sum+(item.dead?0:item.hp),0),maximum=herald.fragments.reduce((sum,item)=>sum+item.maxHp,0)||1;$('bossFill').style.width=clamp(remaining/maximum*100,0,100)+'%';updateBossIntel(herald,'midboss','split');}return;}
     herald.previousX=herald.x;herald.previousY=herald.y;herald.contactTimer=Math.max(0,(herald.contactTimer||0)-dt);herald.spin+=dt*(herald.kind==='stalker'?1.5:0.8);herald.hurtFlash=Math.max(0,herald.hurtFlash-dt);herald.phase=herald.hp>herald.maxHp*0.55?1:2;
     if(herald.kind==='stalker'){const radius=herald.phase===1?245:190,angle=worldClock*(herald.phase===1?1.1:1.48)+(herald.moveOffset||0),tx=p.x+Math.cos(angle)*radius,ty=p.y+Math.sin(angle)*radius*0.86;herald.x+=(tx-herald.x)*Math.min(1,dt*1.95);herald.y+=(ty-herald.y)*Math.min(1,dt*1.95);}
     else if(herald.kind==='splitter'){const tx=W*0.5+Math.sin(worldClock*1.18+(herald.moveOffset||0))*Math.min(W*0.29,290);const ty=Math.max(104,H*0.2+Math.sin(worldClock*1.42+(herald.moveOffset||0)*0.6)*Math.min(H*0.1,62));herald.x+=(tx-herald.x)*Math.min(1,dt*2.15);herald.y+=(ty-herald.y)*Math.min(1,dt*1.85);}
@@ -2961,7 +2990,87 @@
       else if(a.type==='prism'){for(let i=0;i<9;i++){const angle=i*Math.PI*2/9+worldClock*0.18;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*220,vy:Math.sin(angle)*220,damage:12,radius:5,life:3.3,color:'#81eaff'});}}
       else{for(let i=0;i<12;i++){const angle=i/12*Math.PI*2+worldClock*0.22;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*195,vy:Math.sin(angle)*195,damage:11,radius:5,life:3.8,color:'#9e8aff'});}}herald.attack=null;sound('boss');}}
     if(herald.contactTimer<=0&&Rules.segmentCircleHit(p.previousX-herald.previousX,p.previousY-herald.previousY,p.x-herald.x,p.y-herald.y,0,0,p.radius+herald.radius+2)){hitPlayer(Rules.contactDamage(herald.contactDamage||24),herald.x,herald.y);herald.contactTimer=0.62;}
-    $('bossHud').style.display='block';$('bossTitle').textContent=herald.name+' · PHASE '+herald.phase;$('bossFill').style.width=clamp(herald.hp/herald.maxHp*100,0,100)+'%';
+    $('bossHud').style.display='block';$('bossTitle').textContent=herald.name+' · PHASE '+herald.phase;$('bossFill').style.width=clamp(herald.hp/herald.maxHp*100,0,100)+'%';updateBossIntel(herald,'midboss');
+  }
+
+
+  function drawBossLabel(target, label, color) {
+    ctx.fillStyle = color || '#f4faff';
+    ctx.font = '800 9px ui-monospace,monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, target.x, target.y + 108);
+  }
+
+  function drawBossFanTelegraph(target, angle, halfAngle, color, label, range) {
+    const length = Math.max(120, range || Math.hypot(W, H));
+    ctx.save();
+    ctx.translate(target.x, target.y);
+    ctx.rotate(angle);
+    ctx.fillStyle = hexToRgba(color, 0.1);
+    ctx.strokeStyle = hexToRgba(color, 0.82);
+    ctx.lineWidth = 2;
+    ctx.setLineDash([9, 7]);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, length, -halfAngle, halfAngle);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    drawBossLabel(target, label, color);
+  }
+
+  function drawBossRadialTelegraph(target, count, offset, color, label, range) {
+    const length = Math.max(120, range || Math.hypot(W, H));
+    ctx.save();
+    ctx.strokeStyle = hexToRgba(color, 0.78);
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 8]);
+    for (let i = 0; i < count; i++) {
+      const angle = offset + i / count * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(target.x, target.y);
+      ctx.lineTo(target.x + Math.cos(angle) * length, target.y + Math.sin(angle) * length);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(target.x, target.y, 28, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    drawBossLabel(target, label, color);
+  }
+
+  function drawBossLaneShape(target, angle, halfWidth, range, color) {
+    ctx.save();
+    ctx.translate(target.x, target.y);
+    ctx.rotate(angle);
+    ctx.fillStyle = hexToRgba(color, 0.1);
+    ctx.strokeStyle = hexToRgba(color, 0.84);
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 8]);
+    ctx.beginPath();
+    ctx.moveTo(0, -halfWidth);
+    ctx.lineTo(range, -halfWidth);
+    ctx.lineTo(range, halfWidth);
+    ctx.lineTo(0, halfWidth);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  function drawBossLaneTelegraph(target, angle, halfWidth, range, color, label) {
+    drawBossLaneShape(target, angle, halfWidth, range, color);
+    drawBossLabel(target, label, color);
+  }
+
+  function drawBossCrossTelegraph(target, angle, firstWidth, secondWidth, range, color, label) {
+    drawBossLaneShape(target, angle, firstWidth, range, color);
+    drawBossLaneShape(target, angle + Math.PI / 2, secondWidth, range, color);
+    drawBossLabel(target, label, color);
   }
 
   function drawHerald() {
@@ -2976,7 +3085,27 @@
     ctx.fillStyle=herald.hurtFlash>0?'#ffffff':(herald.kind==='lancer'?'#315b84':(herald.kind==='prism'?'#315d75':'#55428e'));ctx.strokeStyle=tint;ctx.lineWidth=2.6;const sides=herald.kind==='prism'?9:(herald.kind==='splitter'?8:(herald.kind==='calderaWarden'?5:(herald.kind==='auroraSentinel'?8:(herald.kind==='rootboundStalker'?7:6))));polygon(ctx,0,0,38,sides,Math.PI/6);ctx.fill();ctx.stroke();ctx.fillStyle=tint;polygon(ctx,0,0,23,4,Math.PI/4);ctx.fill();
     ctx.fillStyle='#f4eaff';ctx.shadowColor=tint;ctx.shadowBlur=20;ctx.beginPath();ctx.arc(0,0,7+Math.sin(worldClock*4)*1.2,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
     const orbitCount=herald.kind==='prism'?6:(herald.kind==='calderaWarden'?5:(herald.kind==='auroraSentinel'?4:(herald.kind==='rootboundStalker'?7:3)));for(let i=0;i<orbitCount;i++){const a=worldClock*0.8+i/orbitCount*Math.PI*2;ctx.fillStyle=tint;polygon(ctx,Math.cos(a)*54,Math.sin(a)*54,8,4,a);ctx.fill();}ctx.restore();
-    if(herald.attack?.state==='tell'){const a=herald.attack.angle;ctx.save();ctx.translate(herald.x,herald.y);ctx.rotate(a);ctx.strokeStyle='rgba(206,179,255,.68)';ctx.fillStyle='rgba(171,143,255,.08)';ctx.lineWidth=2;ctx.setLineDash([8,7]);ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(470,-95);ctx.lineTo(470,95);ctx.lineTo(0,18);ctx.closePath();ctx.fill();ctx.stroke();ctx.setLineDash([]);ctx.restore();ctx.fillStyle='#e4d7ff';ctx.font='800 9px ui-monospace,monospace';ctx.textAlign='center';const label=herald.attack.type==='planetary'?'PLANETARY BOSS // FOLLOW THE FAN':(herald.attack.type==='charge'?'LANCER PRIME // CHARGE LOCK':(herald.attack.type==='prism'?'PRISM FAN ALIGNMENT':(herald.attack.type==='stalker'?'ECHO STALKER // TRACKING':(herald.attack.type==='shards'?'SHARD BURST CHARGING':'SHARD FAN LOCK'))));ctx.fillText(label,herald.x,herald.y+76);}
+    if(herald.attack?.state==='tell'){
+      const attack=herald.attack;
+      const readout=Rules.bossAttackReadout(game.planetId||'nova-prime','midboss',herald.kind,attack.type,herald.phase);
+      const label=readout?readout.attackName.toUpperCase():'BOSS ATTACK';
+      const tint=herald.color||'#c7b2ff';
+      if(attack.type==='planetary'){
+        const profile=Rules.planetBossAttackProfile(herald.planetId,'midboss',herald.phase);
+        drawBossFanTelegraph(herald,attack.angle,profile.spread*(profile.count-1)/2,tint,label+' // EXIT THE FAN',profile.speed*profile.life);
+      }else if(attack.type==='fan'){
+        const count=herald.phase===1?3:5;
+        drawBossFanTelegraph(herald,attack.angle,0.18*(count-1)/2,tint,label+' // LEAVE THE WEDGE',(herald.phase===1?220:260)*3.4);
+      }else if(attack.type==='stalker'){
+        drawBossFanTelegraph(herald,attack.angle,0.11,tint,label+' // SIDESTEP THE TRIPLET',300*3);
+      }else if(attack.type==='prism'){
+        drawBossRadialTelegraph(herald,9,worldClock*0.18,tint,label+' // MOVE BETWEEN RAYS',220*3.3);
+      }else if(attack.type==='shards'){
+        drawBossRadialTelegraph(herald,12,worldClock*0.22,tint,label+' // MOVE BETWEEN SPOKES',195*3.8);
+      }else if(attack.type==='charge'){
+        drawBossLaneTelegraph(herald,attack.angle,herald.radius+(game.player?.radius||15),700*0.34,tint,label+' // EXIT THE CHARGE LANE');
+      }
+    }
   }
 
   function playerNearBeam(player, boss, angle, length, width) {
@@ -4487,54 +4616,50 @@
     ctx.restore();
 
     const attack = boss.attack;
-    if (attack?.type === 'planetary') {
+    if (attack?.type === 'planetary' && attack.state === 'tell') {
       const profile = Rules.planetBossAttackProfile(boss.planetId, 'major', boss.phase);
-      const halfAngle = profile.spread * (profile.count - 1) / 2;
-      ctx.save(); ctx.translate(boss.x, boss.y); ctx.rotate(attack.angle);
-      ctx.fillStyle = hexToRgba(profile.color, attack.state === 'tell' ? 0.11 : 0.18);
-      ctx.strokeStyle = hexToRgba(profile.color, attack.state === 'tell' ? 0.72 : 0.95);
-      ctx.lineWidth = attack.state === 'tell' ? 2 : 3;
-      ctx.setLineDash(attack.state === 'tell' ? [10, 8] : []);
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 760, -halfAngle, halfAngle); ctx.closePath();
-      ctx.fill(); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
-      if (attack.state === 'tell') { ctx.fillStyle = '#f4faff'; ctx.font = '800 9px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('PLANETARY BOSS // FOLLOW THE FAN', boss.x, boss.y + 108); }
+      drawBossFanTelegraph(boss, attack.angle, profile.spread * (profile.count - 1) / 2, profile.color, profile.shape.toUpperCase() + ' FAN // EXIT THE WEDGE', profile.speed * profile.life);
     }
     if (attack?.type === 'radial' && attack.state === 'tell') {
-      ctx.save(); ctx.strokeStyle = `rgba(255,133,190,${0.35 + Math.sin(worldClock * 28) * 0.24})`; ctx.lineWidth = 2; ctx.setLineDash([7, 8]); ctx.beginPath(); ctx.arc(boss.x, boss.y, 105 + Math.sin(worldClock * 8) * 7, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+      const count = boss.phase === 1 ? 13 : 17;
+      drawBossRadialTelegraph(boss, count, worldClock * 0.18, baseColor, 'RADIAL BURST // MOVE BETWEEN SPOKES', (boss.phase === 1 ? 190 : 225) * 4);
     }
     if (attack?.type === 'charge' && attack.state === 'tell') {
-      ctx.save(); ctx.translate(boss.x,boss.y); ctx.rotate(attack.angle); ctx.fillStyle='rgba(255,187,122,.1)'; ctx.strokeStyle='rgba(255,206,151,.84)'; ctx.lineWidth=2; ctx.setLineDash([12,8]); ctx.beginPath(); ctx.moveTo(0,-36); ctx.lineTo(900,-76); ctx.lineTo(900,76); ctx.lineTo(0,36); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
-      ctx.fillStyle='#ffe0bd'; ctx.font='800 9px ui-monospace,monospace'; ctx.textAlign='center'; ctx.fillText('STARBREAKER // IMPACT LANE',boss.x,boss.y+105);
+      drawBossLaneTelegraph(boss, attack.angle, boss.radius + (game.player?.radius || 15), 780 * 0.48, '#ffbb7a', 'STARBREAKER IMPACT // EXIT THE MARKED LANE');
     }
     if (attack?.type === 'gravity') {
-      ctx.save(); ctx.strokeStyle=attack.state==='tell'?'rgba(190,166,255,.62)':'rgba(199,180,255,.9)'; ctx.lineWidth=attack.state==='tell'?2:4; ctx.setLineDash(attack.state==='tell'?[8,8]:[3,10]); ctx.beginPath(); ctx.arc(boss.x,boss.y,attack.state==='tell'?210:360,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = attack.state === 'tell' ? 'rgba(190,166,255,.72)' : 'rgba(199,180,255,.92)';
+      ctx.lineWidth = attack.state === 'tell' ? 2 : 4;
+      ctx.setLineDash(attack.state === 'tell' ? [8, 8] : [3, 10]);
+      ctx.beginPath();
+      ctx.arc(boss.x, boss.y, 435, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.arc(boss.x, boss.y, 100, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+      if (attack.state === 'tell') drawBossLabel(boss, 'GRAVITY WELL // GET OUTSIDE THE PULL RING', '#dfd2ff');
+    }
+    if (attack?.type === 'hydra' && attack.state === 'tell') {
+      drawBossFanTelegraph(boss, attack.angle || angleTo(boss, game.player), 0.26, '#8af8ff', 'TRIPLE ION FAN // CHANGE DIRECTION BETWEEN BURSTS', 265 * 3.2);
+    }
+    if (attack?.type === 'cartograph' && attack.state === 'tell') {
+      drawBossCrossTelegraph(boss, attack.angle, 0.23, 0.28, 305 * 3.5, '#cb9bff', 'PREDICTIVE CROSSFIRE // LEAVE BOTH FANS');
     }
     if (attack?.type === 'lattice') {
       const a = attack.state === 'tell' ? attack.angle : boss.beamAngle;
-      ctx.save(); ctx.translate(boss.x, boss.y); ctx.rotate(a);
-      ctx.fillStyle = attack.state === 'tell' ? 'rgba(186,144,255,.08)' : 'rgba(186,144,255,.17)';
-      ctx.strokeStyle = attack.state === 'tell' ? 'rgba(209,180,255,.72)' : 'rgba(231,207,255,.92)';
-      ctx.lineWidth = attack.state === 'tell' ? 2 : 5; ctx.setLineDash(attack.state === 'tell' ? [10, 9] : []);
-      for (const turn of [0, Math.PI / 2]) { ctx.save(); ctx.rotate(turn); ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(820, -38); ctx.lineTo(820, 38); ctx.lineTo(0, 22); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
-      ctx.setLineDash([]); ctx.restore();
-      if (attack.state === 'tell') { ctx.fillStyle = '#e0d0ff'; ctx.font = '9px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('COLLAPSE LATTICE // MOVE', boss.x, boss.y + 102); }
+      drawBossCrossTelegraph(boss, a, 30, 30, 820, '#d1b4ff', attack.state === 'tell' ? 'COLLAPSE LATTICE // LEAVE BOTH ARMS' : 'ACTIVE LATTICE // MOVE THROUGH THE GAPS');
     }
     if (attack?.type === 'beam') {
       const a = attack.state === 'tell' ? attack.angle : boss.beamAngle;
-      ctx.save();
-      ctx.translate(boss.x, boss.y); ctx.rotate(a);
-      ctx.fillStyle = attack.state === 'tell' ? 'rgba(255,115,177,.11)' : 'rgba(255,112,175,.19)';
-      ctx.strokeStyle = attack.state === 'tell' ? 'rgba(255,143,199,.75)' : 'rgba(255,170,214,.9)';
-      ctx.lineWidth = attack.state === 'tell' ? 2 : 5;
-      ctx.setLineDash(attack.state === 'tell' ? [9, 8] : []);
-      ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(820, -43); ctx.lineTo(820, 43); ctx.lineTo(0, 22); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
-      if (attack.state === 'tell') {
-        ctx.fillStyle = '#ffd5e8'; ctx.font = '9px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('BEAM LOCK // MOVE', boss.x, boss.y + 92);
-      }
+      drawBossLaneTelegraph(boss, a, 43, 820, '#ff90c8', attack.state === 'tell' ? 'BEAM LOCK // EXIT THE STRIP' : 'ROTATING BEAM // CROSS THE SWEEP');
     }
   }
 
-  function getFireHueBucket(hue) {
+    function getFireHueBucket(hue) {
     const normalized = ((hue % 360) + 360) % 360;
     return Math.floor(normalized / (360 / FIRE_HUE_STEPS)) % FIRE_HUE_STEPS;
   }
