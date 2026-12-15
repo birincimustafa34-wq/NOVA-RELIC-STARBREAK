@@ -407,11 +407,11 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=elite-traits-20261215',
-    'game.js?v=elite-traits-20261215'
+    'game-rules.js?v=relic-synergies-20261215',
+    'game.js?v=relic-synergies-20261215'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
-  assert.match(indexSource, /ASCENSION UPDATE 2\.6\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.7\.0/);
 });
 
 
@@ -1204,8 +1204,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 12 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=elite-traits-20261215'));
-  assert.ok(indexSource.includes('game.js?v=elite-traits-20261215'));
+  assert.ok(indexSource.includes('game-rules.js?v=relic-synergies-20261215'));
+  assert.ok(indexSource.includes('game.js?v=relic-synergies-20261215'));
 });
 
 
@@ -1584,8 +1584,8 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /function drawMissionBeacon\(/);
   assert.match(gameSource, /MISSION OBJECTIVE/);
   assert.match(indexSource, /id="missionHud"/);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.6\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.6\.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.7\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.7\.0/);
 });
 
 
@@ -1662,8 +1662,8 @@ test('planet contracts are optional side objectives with distinct HUD, world mar
   assert.match(gameSource, /game\.waveMode === 'clearing'/);
   assert.match(indexSource, /id="planetContractHud"/);
   assert.match(gameSource, /never block stage or boss progression/i);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.6\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.6\.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.7\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.7\.0/);
 });
 
 
@@ -1807,7 +1807,7 @@ test('Stage 9 stores progression locally and exposes the archive and build repor
   assert.match(gameSource, /function showPilotArchive\(/);
   assert.match(gameSource, /id="pilotArchiveButton"/);
   assert.match(gameSource, /BUILD PROFILE/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.6\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.7\.0/);
 });
 
 
@@ -1853,9 +1853,9 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /elite-traits-20261215/);
+  assert.match(indexSource, /relic-synergies-20261215/);
   assert.match(indexSource, /archivePanel/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.6\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.7\.0/);
 });
 
 test('mouse and pen hold-fire clears when the browser cancels the pointer', () => {
@@ -2126,9 +2126,9 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /PREDICTIVE CROSSFIRE \/\/ LEAVE BOTH FANS/);
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
-  assert.match(indexSource, /elite-traits-20261215/);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.6\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.6\.0/);
+  assert.match(indexSource, /relic-synergies-20261215/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.7\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.7\.0/);
 
   const unchanged = [
     ['pyraxis', 'midboss', 1420],
@@ -2217,4 +2217,109 @@ test('Stage 15 attaches one trait to elites and runs its tell, response and visi
   assert.match(draw, /trait\.mechanic\s*===\s*'step'/);
   assert.match(draw, /enemy\.eliteTraitActive/);
   assert.match(gameSource, /eliteTraitTravelled/);
+});
+
+
+// Stage 16 — Explicit, bounded relic synergy paths.
+test('Stage 16 exposes four transparent relic synergies with fixed bounded modifiers', () => {
+  const paths = [
+    {
+      id: 'arc-overdrive',
+      ranks: { overclock: 2, chain: 1 },
+      name: 'ARC OVERDRIVE',
+      modifier: 'fireIntervalMultiplier',
+      value: 0.94
+    },
+    {
+      id: 'phase-striker',
+      ranks: { phase: 1, phaseEcho: 1 },
+      name: 'PHASE STRIKER',
+      modifier: 'dashDamageMultiplier',
+      value: 1.12
+    },
+    {
+      id: 'prismatic-pyre',
+      ranks: { pyre: 1, fireDamage: 1 },
+      name: 'PRISMATIC ARTILLERY',
+      modifier: 'burnDamageMultiplier',
+      value: 1.12
+    },
+    {
+      id: 'aegis-bulwark',
+      ranks: { aegis: 1, aegisOrbit: 1 },
+      name: 'AEGIS BULWARK',
+      modifier: 'shieldRegenBonus',
+      value: 0.4
+    }
+  ];
+
+  const empty = Rules.relicSynergyProfile({});
+  assert.deepEqual(empty.active, []);
+  assert.deepEqual(empty.modifiers, {
+    fireIntervalMultiplier: 1,
+    dashDamageMultiplier: 1,
+    burnDamageMultiplier: 1,
+    shieldRegenBonus: 0
+  });
+
+  for (const path of paths) {
+    const profile = Rules.relicSynergyProfile(path.ranks);
+    assert.equal(profile.active.length, 1);
+    assert.equal(profile.active[0].id, path.id);
+    assert.equal(profile.active[0].name, path.name);
+    assert.ok(profile.active[0].description.length > 30);
+    assert.deepEqual(profile.active[0].requires, path.ranks);
+    assert.equal(profile.modifiers[path.modifier], path.value);
+    assert.deepEqual(Rules.relicBuildProfile(path.ranks).synergies.map(item => item.id), [path.id]);
+  }
+});
+
+test('Stage 16 synergy thresholds, rank caps and profile immutability are safe', () => {
+  const belowThreshold = Rules.relicSynergyProfile({ overclock: 1, chain: 1 });
+  assert.equal(belowThreshold.active.length, 0);
+
+  const ranks = { overclock: 7, chain: 3, phase: 5, phaseEcho: 3, pyre: 8, fireDamage: 5, aegis: 4, aegisOrbit: 2 };
+  const before = JSON.stringify(ranks);
+  const profile = Rules.relicSynergyProfile(ranks);
+  assert.deepEqual(ranks, JSON.parse(before));
+  assert.deepEqual(profile.active.map(item => item.id), [
+    'arc-overdrive', 'phase-striker', 'prismatic-pyre', 'aegis-bulwark'
+  ]);
+  assert.equal(profile.modifiers.fireIntervalMultiplier, 0.94);
+  assert.equal(profile.modifiers.dashDamageMultiplier, 1.12);
+  assert.equal(profile.modifiers.burnDamageMultiplier, 1.12);
+  assert.equal(profile.modifiers.shieldRegenBonus, 0.4);
+
+  profile.active[0].name = 'MUTATED';
+  profile.active[0].requires.overclock = 0;
+  const fresh = Rules.relicSynergyProfile(ranks);
+  assert.equal(fresh.active[0].name, 'ARC OVERDRIVE');
+  assert.equal(fresh.active[0].requires.overclock, 2);
+  assert.equal(Rules.relicSynergyProfile({ overclock: 700, chain: 300 }).modifiers.fireIntervalMultiplier, 0.94);
+});
+
+test('Stage 16 build reports and the Pilot Archive derive named synergies from saved upgrade ranks', () => {
+  const build = Rules.relicBuildProfile({
+    overclock: 2, chain: 1, phase: 1, phaseEcho: 1,
+    pyre: 1, fireDamage: 1, aegis: 1, aegisOrbit: 1
+  });
+  assert.deepEqual(build.synergies.map(item => item.name), [
+    'ARC OVERDRIVE', 'PHASE STRIKER', 'PRISMATIC ARTILLERY', 'AEGIS BULWARK'
+  ]);
+  assert.equal(build.name, 'PRISMATIC ARTILLERY');
+  assert.match(gameSource, /ACTIVE RELIC SYNERGIES/);
+  assert.match(gameSource, /SYNERGIES: /);
+  assert.match(gameSource, /Rules\.relicBuildProfile\(run\.build\?\.ranks/);
+  assert.match(gameSource, /NO SYNERGY FORGED/);
+});
+
+test('Stage 16 applies synergy modifiers only to their named mechanics and previews unlocks', () => {
+  assert.match(gameSource, /fireIntervalMultiplier/);
+  assert.match(gameSource, /dashDamageMultiplier/);
+  assert.match(gameSource, /burnDamageMultiplier/);
+  assert.match(gameSource, /shieldRegenBonus/);
+  assert.match(gameSource, /const synergyToForge = Rules\.relicSynergyProfile\(projectedRanks\)/);
+  assert.match(gameSource, /RELIC SYNERGY FORGED/);
+  assert.match(gameSource, /extra ranks do not multiply/i);
+  assert.match(gameSource, /p\.relicSynergies = updatedSynergyProfile\.modifiers/);
 });
