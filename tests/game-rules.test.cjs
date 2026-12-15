@@ -2609,6 +2609,7 @@ test('Stage 19 exposes reduced-motion controls, accessible labels and minimum bu
   assert.match(indexSource, /body\.reduce-motion/);
   assert.match(indexSource, /@media\(forced-colors:active\)/);
   assert.match(indexSource, /id="gameControlHelp"/);
+  assert.match(indexSource, /aria-describedby="gameControlHelp"/);
   assert.match(indexSource, /tabindex="0" role="img"/);
   assert.match(indexSource, /aria-hidden="false"/);
   assert.match(indexSource, /input-accessibility-20261216/);
