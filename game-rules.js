@@ -578,6 +578,116 @@
     }
   };
 
+
+  const BOSS_COMBAT_INTEL = {
+    'nova-prime': {
+      midboss: [
+        { kind: 'herald', name: 'RIFT HERALD · SHARD COMMANDER', signature: 'SHARD FAN / RADIAL BURST', description: 'A two-phase ranged commander that alternates a forward shard fan with a twelve-spoke burst.', phaseCounterplay: ['Leave the narrow shard fan by crossing one of its dashed edges before launch.', 'Move through a wide gap between the twelve radial spokes; never follow a spoke.'], attacks: {
+          fan: { name: 'SHARD FAN', counterplay: 'Cross a dashed edge of the fan before the shards launch.' },
+          shards: { name: 'TWELVE-SPOKE BURST', counterplay: 'Move between the twelve marked spokes; the gaps are the safe lanes.' }
+        } },
+        { kind: 'splitter', name: 'FRACTURE COLOSSUS', signature: 'SHARD FAN / FRACTURE SPLIT', description: 'Uses the Herald shard patterns, then breaks into two independent bouncing fragments at its split threshold.', phaseCounterplay: ['Exit the shard fan early and keep a clear route around the Colossus.', 'When it fractures, separate the two fragments and destroy each without crossing their bounce paths.'], attacks: {
+          fan: { name: 'SHARD FAN', counterplay: 'Cross a dashed edge of the fan before the shards launch.' },
+          shards: { name: 'TWELVE-SPOKE BURST', counterplay: 'Move between the twelve marked spokes; the gaps are the safe lanes.' },
+          split: { name: 'FRACTURE SPLIT', counterplay: 'Create space as the two fragments separate; track each fragment independently and avoid their direct paths.' }
+        } },
+        { kind: 'lancer', name: 'RIFT LANCER PRIME', signature: 'CHARGE LANE / CROSS BURST', description: 'Locks onto a predicted pilot position, dashes through a short marked corridor, then releases a cross-shaped burst.', phaseCounterplay: ['Leave the narrow charge corridor before the dash begins.', 'After the dash, move out of the cross-burst spokes before returning to attack.'], attacks: {
+          charge: { name: 'CHARGE LOCK', counterplay: 'Step outside the short marked lane; the dash covers the corridor, not the whole arena.' }
+        } },
+        { kind: 'stalker', name: 'ECHO STALKER', signature: 'TRACKING TRIPLETS', description: 'Orbits the pilot and releases a three-shot tracking fan that is narrower than its movement arc.', phaseCounterplay: ['Keep changing direction while it tracks; leave the narrow three-shot fan.', 'Do not chase its orbit. Cross the fan edge and keep moving after each volley.'], attacks: {
+          stalker: { name: 'TRACKING TRIPLET', counterplay: 'Sidestep beyond the narrow three-shot fan; keep changing direction as it tracks.' }
+        } },
+        { kind: 'prism', name: 'PRISM REAVER', signature: 'NINE-RAY PRISM BURST', description: 'Releases nine evenly spaced projectiles from its core, creating a radial pattern with repeating gaps.', phaseCounterplay: ['Watch the nine radial spokes and move through the widest visible gap.', 'Keep moving between adjacent gaps as the spinning pattern advances.'], attacks: {
+          prism: { name: 'NINE-RAY PRISM BURST', counterplay: 'Move through a gap between the nine rays, then keep clear as the pattern rotates.' }
+        } }
+      ],
+      major: [
+        { kind: 'warden', name: 'RIFT WARDEN · ANOMALY CLASS Ω', signature: 'RADIAL BURST / BEAM / LATTICE', description: 'The Warden changes its attack geometry with each phase: radial spokes, a rotating beam, then a two-axis lattice.', phaseCounterplay: ['Cross between the thirteen radial spokes; the gaps between rays are the safe lanes.', 'Watch the rotating beam and cross its narrow strip rather than running along it.', 'Leave both arms of the rotating lattice and move through the open quadrants.'], attacks: {
+          radial: { name: 'THIRTEEN-SPOKE BURST', counterplay: 'Move between the thirteen marked rays; do not travel along a spoke.' },
+          beam: { name: 'ROTATING BEAM', counterplay: 'Leave the narrow beam strip and cross behind its rotating sweep.' },
+          lattice: { name: 'COLLAPSE LATTICE', counterplay: 'Exit both crossing strips; use the open quadrants between the rotating arms.' }
+        } },
+        { kind: 'gravity', name: 'GRAVITY SOVEREIGN', signature: 'RADIAL BURST / GRAVITY WELL', description: 'Uses a radial opening attack, then creates a gravity well that pulls pilots inside a 435-unit radius and damages at close range.', phaseCounterplay: ['Move between the radial spokes as the opening burst expands.', 'Stay outside the full gravity-pull boundary; the inner core is the damaging zone.'], attacks: {
+          radial: { name: 'RADIAL BURST', counterplay: 'Move between the marked spokes as the projectile ring expands.' },
+          gravity: { name: 'GRAVITY WELL', counterplay: 'Get beyond the outer pull boundary; do not try to fight while trapped inside the ring.' }
+        } },
+        { kind: 'hydra', name: 'ION HYDRA', signature: 'THREE-WAVE FAN', description: 'Fires three successive five-shot fans, recalculating its aim between bursts.', phaseCounterplay: ['Leave the first five-shot fan, then change direction between the next two bursts.', 'Do not remain in the original safe lane; each burst re-aims toward the pilot.'], attacks: {
+          hydra: { name: 'TRIPLE ION FAN', counterplay: 'Dodge across the first fan, then change direction between all three re-aimed bursts.' }
+        } },
+        { kind: 'cartographer', name: 'VOID CARTOGRAPHER', signature: 'PREDICTIVE CROSSFIRE', description: 'Predicts the pilot position and fires a narrow five-shot fan crossed by a slower three-shot side fan.', phaseCounterplay: ['Leave both perpendicular firing fans; the open quadrants beyond their edges are safe.', 'Change direction after the tell because the pattern is aimed at a predicted position.'], attacks: {
+          cartograph: { name: 'PREDICTIVE CROSSFIRE', counterplay: 'Exit both perpendicular fan corridors and change direction after the warning locks.' }
+        } },
+        { kind: 'starbreaker', name: 'STARBREAKER PRIME', signature: 'IMPACT LANE / PHASE VOLLEYS', description: 'Locks onto predicted movement with a high-speed charge; later phases add aimed volleys between charges.', phaseCounterplay: ['Step outside the short impact lane before the charge begins.', 'Leave the impact lane, then change direction to avoid the aimed phase volley.', 'After the charge tell, exit its corridor and keep moving through the follow-up volleys.'], attacks: {
+          charge: { name: 'STARBREAKER IMPACT', counterplay: 'Leave the marked impact corridor before the dash; the danger is the lane ahead, not the area around the boss.' }
+        } }
+      ]
+    },
+    pyraxis: {
+      midboss: [
+        { kind: 'calderaWarden', name: 'CALDERA WARDEN', signature: 'EMBER FAN', description: 'A volcanic guardian that fires a phase-scaled fan of molten shots.', phaseCounterplay: ['Leave the marked ember fan before launch.', 'The fan widens and adds shots; cross its outer edge early and do not follow its centerline.', 'Keep beyond the full wedge until the last molten shot passes.'], attacks: {
+          planetary: { name: 'EMBER FAN', counterplay: 'Exit the marked molten wedge before the volley launches; do not run along its centerline.' }
+        } }
+      ],
+      major: [
+        { kind: 'pyraxis', name: 'CALDERA EMPEROR', signature: 'IMPERIAL EMBER FAN', description: 'A large volcanic sovereign whose fan grows wider and denser as its phase escalates.', phaseCounterplay: ['Leave the marked ember fan before launch.', 'Cross the outer edge before the larger volley reaches you.', 'Keep outside the full wedge until the final molten shot passes.'], attacks: {
+          planetary: { name: 'IMPERIAL EMBER FAN', counterplay: 'Cross outside the marked wedge before launch; the dashed sector is the projectile path.' }
+        } }
+      ]
+    },
+    glaciera: {
+      midboss: [
+        { kind: 'auroraSentinel', name: 'AURORA SENTINEL PRIME', signature: 'RIME FAN', description: 'An ice sentinel that fires a phase-scaled shard fan; hits can apply chill.', phaseCounterplay: ['Leave the marked rime fan before the shards launch.', 'The wider fan carries more chill shots; cross its dashed edge early.', 'Stay clear of the complete wedge until the last shard passes.'], attacks: {
+          planetary: { name: 'RIME FAN', counterplay: 'Exit the marked shard wedge before launch; avoid trading hits because each projectile can chill.' }
+        } }
+      ],
+      major: [
+        { kind: 'glaciera', name: 'PERMAFROST REGENT', signature: 'PERMAFROST SHARD FAN', description: 'A cryogenic ruler that increases the width and density of its chill-inflicting projectile fan across phases.', phaseCounterplay: ['Leave the marked rime fan before the shards launch.', 'Cross the wider wedge early; one hit can slow movement and compromise the next dodge.', 'Remain outside the full wedge until the final chill shard passes.'], attacks: {
+          planetary: { name: 'PERMAFROST SHARD FAN', counterplay: 'Exit the marked fan before launch; avoid one chill hit turning the next dodge into a trap.' }
+        } }
+      ]
+    },
+    'verdant-9': {
+      midboss: [
+        { kind: 'rootboundStalker', name: 'ROOTBOUND STALKER', signature: 'SPORE FAN', description: 'A living guardian that fires a phase-scaled spore fan; hits can briefly root the pilot.', phaseCounterplay: ['Leave the marked spore fan before the volley.', 'The denser fan can root you; cross its dashed outer edge before the shots arrive.', 'Stay outside the whole wedge until the last spore passes.'], attacks: {
+          planetary: { name: 'SPORE FAN', counterplay: 'Exit the marked spore wedge early; do not risk a root effect inside the firing lane.' }
+        } }
+      ],
+      major: [
+        { kind: 'verdant', name: 'VERDANT COLOSSUS', signature: 'COLOSSAL SPORE FAN', description: 'A colossal plant-engine that expands its spore fan and rooting payload as its phase rises.', phaseCounterplay: ['Leave the marked spore fan before the volley.', 'Cross the wider wedge early to avoid a root effect during the next attack.', 'Keep clear of the entire wedge until the final spore passes.'], attacks: {
+          planetary: { name: 'COLOSSAL SPORE FAN', counterplay: 'Exit the marked spore wedge before launch; avoid getting rooted inside the projectile corridor.' }
+        } }
+      ]
+    }
+  };
+
+  function bossCodexIntel(planetId) {
+    const planet = BOSS_COMBAT_INTEL[planetId];
+    if (!planet) return [];
+    return ['midboss', 'major'].flatMap(encounter => (planet[encounter] || []).map(entry => ({
+      ...entry,
+      encounter,
+      phaseCounterplay: [...entry.phaseCounterplay],
+      attacks: Object.fromEntries(Object.entries(entry.attacks).map(([key, value]) => [key, { ...value }]))
+    })));
+  }
+
+  function bossAttackReadout(planetId, encounter, bossKind, attackType, phase = 1) {
+    if (encounter !== 'midboss' && encounter !== 'major') return null;
+    const entry = (BOSS_COMBAT_INTEL[planetId]?.[encounter] || []).find(item => item.kind === bossKind);
+    if (!entry) return null;
+    const phaseIndex = Math.min(entry.phaseCounterplay.length - 1, Math.max(0, Number.isFinite(phase) ? Math.floor(phase) - 1 : 0));
+    const phaseCounterplay = entry.phaseCounterplay[phaseIndex];
+    const attack = attackType ? entry.attacks[attackType] : null;
+    return {
+      name: entry.name,
+      signature: entry.signature,
+      attackName: attack ? attack.name : entry.signature,
+      counterplay: attack ? attack.counterplay : phaseCounterplay,
+      phaseCounterplay,
+      hasAttack: !!attack
+    };
+  }
+
   function planetBossProfile(planetId, encounter = 'major') {
     if (encounter !== 'midboss' && encounter !== 'major') return null;
     const profile = PLANETARY_BOSSES[planetId]?.[encounter];
@@ -1178,6 +1288,8 @@
     planetaryWeatherProfile,
     planetBossProfile,
     planetBossAttackProfile,
+    bossCodexIntel,
+    bossAttackReadout,
     weatherEventEnabled,
     applyChillStacks,
     chillMovementMultiplier,
