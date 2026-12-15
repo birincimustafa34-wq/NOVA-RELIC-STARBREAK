@@ -1,3 +1,16 @@
+## NOVA//RELIC — STARBREAK 2.6.0: MECHANICALLY DISTINCT ELITE TRAITS
+
+**Elite enemies now use readable behavior traits rather than relying only on higher statistics.**
+
+## 2.6.0 — Mechanically Distinct Elite Traits
+
+- Added two deterministic elite-only traits across the four planetary enemy rosters: **PHASE STEP** (a warned lateral reposition) and **ARC GUARD** (a short frontal damage-absorbing guard).
+- Each elite receives at most one trait. Minions and specialist entities with overlapping movement/guard mechanics are excluded to avoid conflicting behavior.
+- Both traits have distinct world-tinted markers and a readable pre-action tell. Phase Step is capped to a short 90-pixel movement; Arc Guard expires automatically and leaves the elite vulnerable from behind or after its brace ends.
+- Elite HP, speed and damage multipliers, spawn cadence, active-rank caps, enemy budgets and campaign progression remain unchanged. No new projectiles, minions, save data or runtime dependencies were added.
+- GitHub Actions passed: `node --check` for both runtime files and **185/185** regression tests (run [49632835322](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49632835322)).
+- Browser playthrough, physical-device testing and FPS/thermal benchmarking were not performed.
+
 ## NOVA//RELIC — STARBREAK 2.5.0: BOSS COMBAT READABILITY
 
 **Boss attacks now communicate their names, phase-specific counterplay and actual danger geometry.**
