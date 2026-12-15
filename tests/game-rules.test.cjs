@@ -126,7 +126,7 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 2.4.0', () => {
+test('runtime title and stage HUD describe Ascension Update 2.9.0', () => {
   assert.match(gameSource, /ASCENSION UPDATE 2.8.0/);
   assert.match(indexSource, /ASCENSION UPDATE 2.8.0/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
@@ -411,7 +411,7 @@ test('release page keeps runtime scripts local and updates both cache keys', () 
     'game.js?v=arena-interactions-20261215'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
-  assert.match(indexSource, /ASCENSION UPDATE 2\.8\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.9\.0/);
 });
 
 
@@ -1584,8 +1584,8 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /function drawMissionBeacon\(/);
   assert.match(gameSource, /MISSION OBJECTIVE/);
   assert.match(indexSource, /id="missionHud"/);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.8\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.8\.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.9\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.9\.0/);
 });
 
 
@@ -1662,8 +1662,8 @@ test('planet contracts are optional side objectives with distinct HUD, world mar
   assert.match(gameSource, /game\.waveMode === 'clearing'/);
   assert.match(indexSource, /id="planetContractHud"/);
   assert.match(gameSource, /never block stage or boss progression/i);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.8\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.8\.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.9\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.9\.0/);
 });
 
 
@@ -1807,7 +1807,7 @@ test('Stage 9 stores progression locally and exposes the archive and build repor
   assert.match(gameSource, /function showPilotArchive\(/);
   assert.match(gameSource, /id="pilotArchiveButton"/);
   assert.match(gameSource, /BUILD PROFILE/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.8\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.9\.0/);
 });
 
 
@@ -1855,7 +1855,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
   assert.match(indexSource, /arena-interactions-20261215/);
   assert.match(indexSource, /archivePanel/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.8\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.9\.0/);
 });
 
 test('mouse and pen hold-fire clears when the browser cancels the pointer', () => {
@@ -2127,8 +2127,8 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
   assert.match(indexSource, /arena-interactions-20261215/);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.8\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.8\.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.9\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.9\.0/);
 
   const unchanged = [
     ['pyraxis', 'midboss', 1420],
@@ -2292,8 +2292,8 @@ test('Stage 17 runtime keeps one world device, bounds its effect lifetime and ex
   assert.match(gameSource, /player\.arenaWardTimer/);
   assert.match(indexSource, /id="arenaInteractionHud"/);
   assert.match(indexSource, /id="touchInteract"/);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.8\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.8\.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.9\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.9\.0/);
   assert.match(indexSource, /arena-interactions-20261215/);
 });
 
@@ -2404,4 +2404,141 @@ test('Stage 16 applies synergy modifiers only to their named mechanics and previ
   assert.match(gameSource, /RELIC SYNERGY FORGED/);
   assert.match(gameSource, /extra ranks do not multiply/i);
   assert.match(gameSource, /p\.relicSynergies = updatedSynergyProfile\.modifiers/);
+});
+
+
+// Stage 18 — deterministic optional expedition challenge protocols.
+test('Stage 18 exposes one unchanged baseline and three distinct bounded challenge profiles', () => {
+  const profiles = Rules.expeditionChallengeProfiles();
+  assert.deepEqual(profiles.map(profile => profile.id), [
+    'standard', 'rift-pressure', 'glass-frame', 'deadly-signal'
+  ]);
+  const standard = Rules.expeditionChallengeProfile('standard');
+  assert.deepEqual(standard.modifiers, {
+    spawnRateMultiplier: 1,
+    playerHullMultiplier: 1,
+    playerShieldMultiplier: 1,
+    incomingDamageMultiplier: 1
+  });
+  assert.equal(standard.scoreMultiplier, 1);
+  assert.equal(Rules.expeditionChallengeProfile('unknown-protocol').id, 'standard');
+
+  const pressure = Rules.expeditionChallengeProfile('rift-pressure');
+  const glass = Rules.expeditionChallengeProfile('glass-frame');
+  const signal = Rules.expeditionChallengeProfile('deadly-signal');
+  assert.equal(pressure.modifiers.spawnRateMultiplier, 1.16);
+  assert.equal(pressure.scoreMultiplier, 1.2);
+  assert.equal(glass.modifiers.playerHullMultiplier, 0.75);
+  assert.equal(glass.modifiers.playerShieldMultiplier, 0.75);
+  assert.equal(glass.scoreMultiplier, 1.3);
+  assert.equal(signal.modifiers.incomingDamageMultiplier, 1.18);
+  assert.equal(signal.scoreMultiplier, 1.25);
+  assert.equal(new Set(profiles.slice(1).map(profile => profile.id)).size, 3);
+});
+
+test('Stage 18 challenge profiles are copied, stable and reward scores without changing baseline scoring', () => {
+  const first = Rules.expeditionChallengeProfile('rift-pressure');
+  const second = Rules.expeditionChallengeProfile('rift-pressure');
+  first.modifiers.spawnRateMultiplier = 99;
+  assert.equal(second.modifiers.spawnRateMultiplier, 1.16);
+  assert.equal(Rules.expeditionChallengeProfile('rift-pressure').modifiers.spawnRateMultiplier, 1.16);
+  assert.equal(Rules.expeditionChallengeScore('standard', 12345), 12345);
+  assert.equal(Rules.expeditionChallengeScore('rift-pressure', 10000), 12000);
+  assert.equal(Rules.expeditionChallengeScore('glass-frame', 10000), 13000);
+  assert.equal(Rules.expeditionChallengeScore('deadly-signal', 10000), 12500);
+  assert.equal(Rules.expeditionChallengeScore('rift-pressure', -500), 0);
+  assert.equal(Rules.expeditionChallengeScore('rift-pressure', Number.POSITIVE_INFINITY), 0);
+});
+
+test('Stage 18 challenge records normalize corrupt and unsupported data and remain bounded', () => {
+  const planetIds = ['nova-prime', 'pyraxis', 'glaciera', 'verdant-9'];
+  const empty = Rules.emptyExpeditionChallengeRecords(planetIds);
+  assert.equal(empty.version, 1);
+  assert.equal(empty.totals.runs, 0);
+  assert.equal(empty.bestScores['nova-prime']['rift-pressure'], 0);
+  assert.deepEqual(Rules.normalizeExpeditionChallengeRecords(null, planetIds), empty);
+  assert.deepEqual(Rules.normalizeExpeditionChallengeRecords({ version: 999 }, planetIds), empty);
+
+  const malformed = Rules.normalizeExpeditionChallengeRecords({
+    version: 1,
+    totals: { runs: -3, victories: 'not-a-number' },
+    bestScores: {
+      'nova-prime': { 'rift-pressure': 700, 'unknown-protocol': 900 },
+      'unknown-world': { 'glass-frame': 999 }
+    },
+    recentRuns: [
+      { planetId: 'unknown-world', challengeId: 'rift-pressure', baseScore: 100 },
+      { planetId: 'nova-prime', challengeId: 'standard', baseScore: 100 },
+      { planetId: 'nova-prime', challengeId: 'glass-frame', baseScore: '2500', score: 999999, stage: 40, victory: true }
+    ]
+  }, planetIds);
+  assert.equal(malformed.totals.runs, 0);
+  assert.equal(malformed.totals.victories, 0);
+  assert.equal(malformed.bestScores['nova-prime']['rift-pressure'], 700);
+  assert.equal(malformed.bestScores['nova-prime']['glass-frame'], 0);
+  assert.equal(malformed.recentRuns.length, 1);
+  assert.equal(malformed.recentRuns[0].score, 3250);
+  assert.equal(malformed.recentRuns[0].stage, 25);
+  assert.equal(malformed.bestScores['unknown-world'], undefined);
+});
+
+test('Stage 18 records only non-standard runs with per-world best scores and eight recent entries', () => {
+  const planetIds = ['nova-prime', 'pyraxis', 'glaciera', 'verdant-9'];
+  const empty = Rules.emptyExpeditionChallengeRecords(planetIds);
+  const baseline = Rules.recordExpeditionChallengeRun(empty, {
+    planetId: 'nova-prime', challengeId: 'standard', baseScore: 9000, victory: true, stage: 25
+  }, planetIds);
+  assert.deepEqual(baseline, empty);
+
+  let profile = Rules.recordExpeditionChallengeRun(empty, {
+    planetId: 'nova-prime', challengeId: 'rift-pressure', baseScore: 10000, victory: true, stage: 25, timestamp: 1
+  }, planetIds);
+  assert.equal(profile.totals.runs, 1);
+  assert.equal(profile.totals.victories, 1);
+  assert.equal(profile.bestScores['nova-prime']['rift-pressure'], 12000);
+  assert.equal(profile.recentRuns[0].baseScore, 10000);
+  assert.equal(profile.recentRuns[0].score, 12000);
+  assert.equal(profile.bestScores.pyraxis['rift-pressure'], 0);
+
+  for (let index = 0; index < 10; index++) {
+    profile = Rules.recordExpeditionChallengeRun(profile, {
+      planetId: 'pyraxis', challengeId: 'glass-frame', baseScore: 1000 + index,
+      victory: index % 2 === 0, stage: index + 1, timestamp: index + 2
+    }, planetIds);
+  }
+  assert.equal(profile.totals.runs, 11);
+  assert.equal(profile.totals.victories, 6);
+  assert.equal(profile.recentRuns.length, 8);
+  assert.equal(profile.recentRuns[0].timestamp, 11);
+  assert.equal(profile.bestScores.pyraxis['glass-frame'], 1310);
+  assert.deepEqual(empty, Rules.emptyExpeditionChallengeRecords(planetIds));
+});
+
+test('Stage 18 runtime applies only the selected challenge and stores its results separately', () => {
+  const start = gameSource.slice(gameSource.indexOf('function startRun('), gameSource.indexOf('function clearHeldInput()'));
+  const menu = gameSource.slice(gameSource.indexOf('function showChallengeSelect('), gameSource.indexOf('function showPlanetSelect()'));
+  const directDamage = gameSource.slice(gameSource.indexOf('function hitPlayer('), gameSource.indexOf('function activateDash()'));
+  const burnDamage = gameSource.slice(gameSource.indexOf('function applyPlayerBurnTick('), gameSource.indexOf('function hitPlayer('));
+  const spawnLoop = gameSource.slice(gameSource.indexOf('function updateWave('), gameSource.indexOf('function findIncomingPlayerShot('));
+
+  assert.match(menu, /Rules\.expeditionChallengeProfiles\(\)/);
+  assert.match(menu, /data-challenge-start/);
+  assert.match(menu, /START STANDARD/);
+  assert.match(start, /Rules\.expeditionChallengeProfile\(challengeId\)/);
+  assert.match(start, /playerHullMultiplier/);
+  assert.match(start, /playerShieldMultiplier/);
+  assert.match(spawnLoop, /spawnRateMultiplier/);
+  assert.match(directDamage, /incomingDamageMultiplier/);
+  assert.match(burnDamage, /incomingDamageMultiplier/);
+  assert.match(gameSource, /const EXPEDITION_CHALLENGE_KEY = 'novaRelicChallenges'/);
+  assert.match(gameSource, /function loadExpeditionChallengeRecords\(\)/);
+  assert.match(gameSource, /function saveExpeditionChallengeRecords\(\)/);
+  assert.match(gameSource, /Rules\.recordExpeditionChallengeRun\(/);
+  assert.match(gameSource, /Rules\.expeditionChallengeScore\(/);
+  assert.match(gameSource, /EXPEDITION CHALLENGE RECORDS/);
+  assert.match(indexSource, /\.challengeGrid/);
+  assert.match(indexSource, /\.challengePanel/);
+  assert.match(indexSource, /expedition-challenges-20261216/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.9\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.9\.0/);
 });
