@@ -2086,10 +2086,7 @@
     }
 
     interaction.cooldownRemaining = interaction.cooldown;
-    interaction.effectLife = interaction.effectLife;
-    interaction.effectMaxLife = interaction.effectLife;
-    interaction.effectLife = interaction.effectDuration || interaction.effectLife;
-    interaction.effectMaxLife = interaction.effectLife;
+    interaction.effectLife = interaction.effectMaxLife;
     interaction.effectX = player.x;
     interaction.effectY = player.y;
     interaction.uses++;
@@ -2126,7 +2123,7 @@
       }
       showToast('CRYO LATTICE // HOSTILES SLOWED');
     } else if (interaction.mechanic === 'ward') {
-      player.arenaWardTimer = Math.max(player.arenaWardTimer || 0, interaction.effectDuration);
+      player.arenaWardTimer = Math.max(player.arenaWardTimer || 0, interaction.effectMaxLife);
       player.arenaWardMultiplier = interaction.damageMultiplier;
       showToast('SPORE WARD // FRAME REINFORCED');
     }
@@ -2139,7 +2136,6 @@
     if (!interaction) return;
     interaction.cooldownRemaining = Math.max(0, interaction.cooldownRemaining - dt);
     interaction.effectLife = Math.max(0, interaction.effectLife - dt);
-    if (game.player) game.player.arenaWardTimer = Math.max(0, (game.player.arenaWardTimer || 0) - dt);
   }
 
   function drawArenaInteraction() {
