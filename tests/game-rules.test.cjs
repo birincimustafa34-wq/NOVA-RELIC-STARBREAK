@@ -2027,7 +2027,7 @@ test('Stage 12 avoids paired control effects across the four planetary ecosystem
   assert.equal(glaciera.types.includes('auroraLancer'), false);
 
   const verdant = Rules.planetEncounterPlan(
-    'verdant-9', 15, 6, Rules.planetEnemyTypes('verdant-9', 15), { rootweaver: 1 }
+    'verdant-9', 15, 5, Rules.planetEnemyTypes('verdant-9', 15), { rootweaver: 1 }
   );
   assert.equal(verdant.role, 'control');
   assert.equal(verdant.types.includes('sporeWeaver'), false);
