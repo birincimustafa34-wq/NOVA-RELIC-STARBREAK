@@ -1,3 +1,20 @@
+## NOVA//RELIC — STARBREAK 3.1.2: PLANETARY IDENTITY & ENCOUNTER HOTFIX
+
+**Thorn Titan now matches its four-lane attack description, and planet-specific encounter pacing better respects each world’s unlocked roster.**
+
+## 3.1.2 — Planetary Identity & Encounter Hotfix
+
+- Fixed Verdant-9's Thorn Titan: its root-cross attack now creates four directional lanes instead of three.
+- Reworked Thorn Titan's silhouette into a four-arm root fortress, separating it visually from the radial thorn-disc shape used by Thornback.
+- Preserved 20 planet-exclusive enemy identities and verified 20 distinct signature-mechanic identifiers.
+- Refined Verdant-9's encounter role cycle; Broodmother now fills the swarm role, while early-stage encounter planning skips roles until their native enemy types unlock.
+- Added campaign-wide encounter coverage across every playable stage and 16 deterministic spawn indices per stage.
+- Kept existing enemy/projectile/hazard bounds and save formats; no new runtime dependency or network asset.
+- GitHub Actions [run #49665592587](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49665592587) passed both syntax checks and **210/210** regression tests.
+- Source-level and automated verification only. No manual combat playthrough or empirical FPS/thermal benchmark was performed.
+
+QA report: [3.1.2 Thorn Titan and encounter pacing](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/blob/main/docs/testing/2026-12-16-starbreak-3-1-2-thorn-titan-encounter-balance.md).
+
 ## NOVA//RELIC — STARBREAK 3.1.1: GLACIERA ROSTER UNLOCK HOTFIX
 
 **All planetary enemy species now unlock within their world's playable campaign length.**
