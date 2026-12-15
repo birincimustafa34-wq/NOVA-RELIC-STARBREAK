@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0 — Planetary Encounter Director
+
+- Added planet-specific deterministic encounter role cycles and role-aware spawn selection.
+- Added control-effect conflict guards to avoid selected combinations that can compress player movement options.
+- Kept specialist caps, stage unlocks, forced Siphon/Splitter cadence, random fallback and all bounded entity budgets.
+- Added tests for four distinct planet profiles, deterministic behaviour, unlock safety, conflict handling and future-enemy fallback.
+- Browser playthrough, device testing and frame-rate benchmarking were not performed.
+
 ## 2.2.0 — Hostile Field Manual
 
 - Added six tactical affinities and danger tiers for every Codex entry.
