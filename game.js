@@ -1452,7 +1452,7 @@
       planetaryTimer: rand(1.7, 2.8), planetaryTell: 0, planetaryState: 'stalk',
       planetaryAngle: 0, planetaryAngle2: 0, planetaryTargetX: x, planetaryTargetY: y,
       planetaryOriginX: x, planetaryOriginY: y, planetaryTimer2: 0,
-      planetaryVX: 0, planetaryVY: 0, planetaryDashTimer: 0,
+      planetaryVX: 0, planetaryVY: 0, planetaryDashTimer: 0, planetaryTrailTimer: 0,
       planetaryBurrowed: false, planetaryPulseCooldown: 0,
       planetaryHitCooldown: 0, planetaryFieldCooldown: 0
     });
@@ -2766,6 +2766,49 @@
     return true;
   }
 
+  function predictPlanetaryPilot(pilot, lead = 0.38) {
+    return {
+      x: clamp(pilot.x + (pilot.vx || 0) * lead, 64, W - 64),
+      y: clamp(pilot.y + (pilot.vy || 0) * lead, 64, H - 64)
+    };
+  }
+
+  function beginPlanetaryEnemyTell(enemy, pilot, profile, lead = 0.38) {
+    enemy.planetaryTell = profile.warning;
+    enemy.planetaryAngle = angleTo(enemy, pilot);
+    const predicted = predictPlanetaryPilot(pilot, lead);
+    enemy.planetaryTargetX = predicted.x;
+    enemy.planetaryTargetY = predicted.y;
+  }
+
+  function finishPlanetaryEnemyAttack(enemy, profile) {
+    enemy.planetaryTimer = profile.cooldown;
+    enemy.planetaryTell = 0;
+    enemy.planetaryState = 'stalk';
+  }
+
+  function planetaryEnemyDamage(enemy, profile, scale = profile.damageScale) {
+    return Math.max(4, Math.round(enemy.damage * scale));
+  }
+
+  function movePlanetaryEnemy(enemy, direction, speed, dt, desired, approach = 0.62, retreat = 0.28, orbit = 0.16) {
+    const distance = Math.hypot(direction.x, direction.y);
+    const dx = direction.x, dy = direction.y;
+    const side = enemy.orbitDirection;
+    const perpendicularX = -dy * side;
+    const perpendicularY = dx * side;
+    if (distance > desired + 35) {
+      enemy.x += dx * speed * approach * dt;
+      enemy.y += dy * speed * approach * dt;
+    } else if (distance < desired - 45) {
+      enemy.x -= dx * speed * retreat * dt;
+      enemy.y -= dy * speed * retreat * dt;
+    } else {
+      enemy.x += perpendicularX * speed * orbit * dt;
+      enemy.y += perpendicularY * speed * orbit * dt;
+    }
+  }
+
   function updatePlanetaryEnemy(enemy, pilot, dt, distanceToPilot, direction, speed) {
     const profile = PLANETARY_ENEMY_RUNTIME_PROFILES[enemy.type];
     if (!profile) return false;
@@ -2773,34 +2816,9 @@
     const perpendicularX = -dy * enemy.orbitDirection;
     const perpendicularY = dx * enemy.orbitDirection;
     const inRange = distanceToPilot < profile.range;
-    const predict = (lead = 0.38) => ({
-      x: clamp(pilot.x + (pilot.vx || 0) * lead, 64, W - 64),
-      y: clamp(pilot.y + (pilot.vy || 0) * lead, 64, H - 64)
-    });
-    const warn = () => {
-      enemy.planetaryTell = profile.warning;
-      enemy.planetaryAngle = angleTo(enemy, pilot);
-      enemy.planetaryTargetX = predict().x;
-      enemy.planetaryTargetY = predict().y;
-    };
-    const finish = () => {
-      enemy.planetaryTimer = profile.cooldown;
-      enemy.planetaryTell = 0;
-      enemy.planetaryState = 'stalk';
-    };
-    const damage = (scale = profile.damageScale) => Math.max(4, Math.round(enemy.damage * scale));
-    const moveToward = (desired, approach = 0.62, retreat = 0.28, orbit = 0.16) => {
-      if (distanceToPilot > desired + 35) {
-        enemy.x += dx * speed * approach * dt; enemy.y += dy * speed * approach * dt;
-      } else if (distanceToPilot < desired - 45) {
-        enemy.x -= dx * speed * retreat * dt; enemy.y -= dy * speed * retreat * dt;
-      } else {
-        enemy.x += perpendicularX * speed * orbit * dt; enemy.y += perpendicularY * speed * orbit * dt;
-      }
-    };
 
     if (enemy.type === 'riftReaver') {
-      moveToward(250, 0.74, 0.12, 0.18);
+      movePlanetaryEnemy(enemy, direction, speed, dt, 250, 0.74, 0.12, 0.18);
       if (enemy.planetaryState === 'tell') {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
@@ -2810,53 +2828,53 @@
           enemy.y = clamp(pilot.y + away.y * 156 + perpendicularY * 86, enemy.radius + 8, H - enemy.radius - 8);
           enemy.phaseInvuln = 0.34; enemy.planetaryState = 'recovery'; enemy.planetaryTimer2 = 0.42;
           const attackAngle = angleTo(enemy, pilot);
-          for (const offset of [-0.28, 0, 0.28]) firePlanetaryEnemyShot(enemy.x, enemy.y, attackAngle + offset, 225, damage(), '#bd9dff', 'planetShard', { radius: 5 });
+          for (const offset of [-0.28, 0, 0.28]) firePlanetaryEnemyShot(enemy.x, enemy.y, attackAngle + offset, 225, planetaryEnemyDamage(enemy, profile), '#bd9dff', 'planetShard', { radius: 5 });
           addBurst(enemy.x, enemy.y, '#b99aff', 14, 138);
         }
       } else if (enemy.planetaryState === 'recovery') {
         enemy.planetaryTimer2 -= dt;
-        if (enemy.planetaryTimer2 <= 0) finish();
+        if (enemy.planetaryTimer2 <= 0) finishPlanetaryEnemyAttack(enemy, profile);
       } else {
         enemy.planetaryTimer -= dt;
         if (enemy.planetaryTimer <= 0 && inRange) {
-          warn(); enemy.planetaryState = 'tell';
+          beginPlanetaryEnemyTell(enemy, pilot, profile); enemy.planetaryState = 'tell';
           enemy.planetaryTargetX = clamp(pilot.x + dx * 118, 70, W - 70);
           enemy.planetaryTargetY = clamp(pilot.y + dy * 118, 70, H - 70);
         }
       }
     } else if (enemy.type === 'prismSentry') {
-      moveToward(328, 0.28, 0.08, 0.06);
+      movePlanetaryEnemy(enemy, direction, speed, dt, 328, 0.28, 0.08, 0.06);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
           const angle = enemy.planetaryAngle;
-          for (const offset of [-0.34, 0, 0.34]) firePlanetaryEnemyShot(enemy.x, enemy.y, angle + offset, 238, damage(), '#f7b4ff', 'prism', { radius: 5 });
-          finish(); addBurst(enemy.x, enemy.y, '#f5b8ff', 9, 100);
+          for (const offset of [-0.34, 0, 0.34]) firePlanetaryEnemyShot(enemy.x, enemy.y, angle + offset, 238, planetaryEnemyDamage(enemy, profile), '#f7b4ff', 'prism', { radius: 5 });
+          finishPlanetaryEnemyAttack(enemy, profile); addBurst(enemy.x, enemy.y, '#f5b8ff', 9, 100);
         }
       } else {
         enemy.planetaryTimer -= dt;
-        if (enemy.planetaryTimer <= 0 && inRange) warn();
+        if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'echoStalker') {
-      moveToward(288, 0.82, 0.3, 0.32);
+      movePlanetaryEnemy(enemy, direction, speed, dt, 288, 0.82, 0.3, 0.32);
       if (enemy.planetaryState === 'echo-second') {
         enemy.planetaryTimer2 -= dt;
         if (enemy.planetaryTimer2 <= 0) {
-          firePlanetaryEnemyShot(enemy.x, enemy.y, angleTo(enemy, pilot), 258, damage(), '#a7d8ff', 'echo', { radius: 5 });
-          finish();
+          firePlanetaryEnemyShot(enemy.x, enemy.y, angleTo(enemy, pilot), 258, planetaryEnemyDamage(enemy, profile), '#a7d8ff', 'echo', { radius: 5 });
+          finishPlanetaryEnemyAttack(enemy, profile);
         }
       } else if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
-          firePlanetaryEnemyShot(enemy.x, enemy.y, enemy.planetaryAngle, 235, damage(), '#d0b5ff', 'echo', { radius: 5 });
+          firePlanetaryEnemyShot(enemy.x, enemy.y, enemy.planetaryAngle, 235, planetaryEnemyDamage(enemy, profile), '#d0b5ff', 'echo', { radius: 5 });
           enemy.planetaryState = 'echo-second'; enemy.planetaryTimer2 = 0.34;
         }
       } else {
         enemy.planetaryTimer -= dt;
-        if (enemy.planetaryTimer <= 0 && inRange) warn();
+        if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'foldMarauder') {
-      moveToward(310, 0.66, 0.2, 0.18);
+      movePlanetaryEnemy(enemy, direction, speed, dt, 310, 0.66, 0.2, 0.18);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
@@ -2866,27 +2884,27 @@
           enemy.y = clamp(gateY - dy * 72, enemy.radius, H - enemy.radius);
           enemy.phaseInvuln = 0.24;
           const gateAngle = Math.atan2(gateY - oldY, gateX - oldX);
-          firePlanetaryEnemyShot(oldX, oldY, gateAngle, 215, damage(), '#b59aff', 'cross', { radius: 5 });
-          firePlanetaryEnemyShot(enemy.x, enemy.y, angleTo(enemy, pilot), 238, damage(0.82), '#91dcff', 'cross', { radius: 5 });
+          firePlanetaryEnemyShot(oldX, oldY, gateAngle, 215, planetaryEnemyDamage(enemy, profile), '#b59aff', 'cross', { radius: 5 });
+          firePlanetaryEnemyShot(enemy.x, enemy.y, angleTo(enemy, pilot), 238, planetaryEnemyDamage(enemy, profile, 0.82), '#91dcff', 'cross', { radius: 5 });
           addBurst(oldX, oldY, '#aa8fff', 8, 100); addBurst(enemy.x, enemy.y, '#95dfff', 13, 135);
-          finish();
+          finishPlanetaryEnemyAttack(enemy, profile);
         }
       } else {
         enemy.planetaryTimer -= dt;
         if (enemy.planetaryTimer <= 0 && inRange) {
-          warn();
+          beginPlanetaryEnemyTell(enemy, pilot, profile);
           const offset = enemy.orbitDirection * 176;
           enemy.planetaryTargetX = clamp(pilot.x + perpendicularX * offset, 66, W - 66);
           enemy.planetaryTargetY = clamp(pilot.y + perpendicularY * offset, 66, H - 66);
         }
       }
     } else if (enemy.type === 'voidHarrier') {
-      moveToward(340, 0.48, 0.12, 0.3);
+      movePlanetaryEnemy(enemy, direction, speed, dt, 340, 0.48, 0.12, 0.3);
       enemy.planetaryTimer -= dt;
       if (enemy.planetaryTimer <= 0 && inRange) {
         enemy.planetaryAngle = Math.atan2(pilot.y - enemy.y, pilot.x - enemy.x) + worldClock * 0.18;
-        addPlanetaryRing(enemy, '#b5a0ff', 142, Math.min(470, Math.hypot(W, H) * 0.47), damage(), enemy.planetaryAngle, 0);
-        finish();
+        addPlanetaryRing(enemy, '#b5a0ff', 142, Math.min(470, Math.hypot(W, H) * 0.47), planetaryEnemyDamage(enemy, profile), enemy.planetaryAngle, 0);
+        finishPlanetaryEnemyAttack(enemy, profile);
         addBurst(enemy.x, enemy.y, '#ad9cff', 15, 148);
       }
       enemy.planetaryAngle += dt * 0.34;
@@ -2898,36 +2916,36 @@
         enemy.y += (enemy.planetaryTargetY - enemy.y) * travel;
         if (enemy.planetaryTell <= 0) {
           enemy.planetaryBurrowed = false; enemy.phaseInvuln = 0.24;
-          addPlanetaryRing(enemy, '#ff8a54', 180, 180, damage(0.58), null, 0);
+          addPlanetaryRing(enemy, '#ff8a54', 180, 180, planetaryEnemyDamage(enemy, profile, 0.58), null, 0);
           addBurst(enemy.x, enemy.y, '#ff7b4a', 22, 185);
           enemy.planetaryState = 'recovery'; enemy.planetaryTimer2 = 0.5;
         }
       } else if (enemy.planetaryState === 'recovery') {
         enemy.planetaryTimer2 -= dt;
-        if (enemy.planetaryTimer2 <= 0) finish();
+        if (enemy.planetaryTimer2 <= 0) finishPlanetaryEnemyAttack(enemy, profile);
       } else {
-        moveToward(240, 0.58, 0.2, 0.14);
+        movePlanetaryEnemy(enemy, direction, speed, dt, 240, 0.58, 0.2, 0.14);
         enemy.planetaryTimer -= dt;
         if (enemy.planetaryTimer <= 0 && inRange) {
-          warn(); enemy.planetaryState = 'burrow'; enemy.planetaryBurrowed = true;
+          beginPlanetaryEnemyTell(enemy, pilot, profile); enemy.planetaryState = 'burrow'; enemy.planetaryBurrowed = true;
           enemy.phaseInvuln = 1.4;
         }
       }
     } else if (enemy.type === 'emberBomber') {
-      moveToward(360, 0.48, 0.08, 0.12);
+      movePlanetaryEnemy(enemy, direction, speed, dt, 360, 0.48, 0.08, 0.12);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
-          const point = predict(0.62);
+          const point = predictPlanetaryPilot(pilot, 0.62);
           const sideX = -Math.sin(enemy.planetaryAngle) * 86;
           const sideY = Math.cos(enemy.planetaryAngle) * 86;
           addPlanetaryMine(point.x + sideX, point.y + sideY, enemy, { armTimer: 0.7, life: 3.6, triggerMode: 'timer', effect: 'burn', color: '#ff9251', blastRadius: 78 });
           addPlanetaryMine(point.x - sideX, point.y - sideY, enemy, { armTimer: 1.18, life: 3.9, triggerMode: 'timer', effect: 'burn', color: '#ffc06a', blastRadius: 78 });
-          finish();
+          finishPlanetaryEnemyAttack(enemy, profile);
         }
       } else {
         enemy.planetaryTimer -= dt;
-        if (enemy.planetaryTimer <= 0 && inRange) warn();
+        if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'obsidianReaver') {
       if (enemy.planetaryTell > 0) {
@@ -2937,14 +2955,14 @@
           const targetAngle = angleTo(enemy, pilot);
           if (distanceToPilot < 158 && Rules.isAngleInArc(targetAngle, enemy.planetaryAngle, 0.88)) {
             const canBurn = pilot.invuln <= 0;
-            hitPlayer(damage(), enemy.x, enemy.y);
+            hitPlayer(planetaryEnemyDamage(enemy, profile), enemy.x, enemy.y);
             if (canBurn && game.phase === 'playing') ignitePlayer(2.4, 1.1);
           }
-          addPlanetaryRing(enemy, '#ff965e', 220, 106, damage(0.18), null, 0);
-          finish(); addBurst(enemy.x, enemy.y, '#ffad72', 12, 126);
+          addPlanetaryRing(enemy, '#ff965e', 220, 106, planetaryEnemyDamage(enemy, profile, 0.18), null, 0);
+          finishPlanetaryEnemyAttack(enemy, profile); addBurst(enemy.x, enemy.y, '#ffad72', 12, 126);
         }
       } else {
-        moveToward(126, 0.92, 0.12, 0.1);
+        movePlanetaryEnemy(enemy, direction, speed, dt, 126, 0.92, 0.12, 0.1);
         enemy.planetaryTimer -= dt;
         if (enemy.planetaryTimer <= 0 && distanceToPilot < 250) {
           enemy.planetaryAngle = angleTo(enemy, pilot);
@@ -2952,25 +2970,25 @@
         }
       }
     } else if (enemy.type === 'ventCaller') {
-      moveToward(390, 0.32, 0.08, 0.2);
+      movePlanetaryEnemy(enemy, direction, speed, dt, 390, 0.32, 0.08, 0.2);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
-          const point = predict(0.44);
+          const point = predictPlanetaryPilot(pilot, 0.44);
           for (let i = 0; i < 3; i++) addPlanetaryMine(
             point.x + Math.cos(enemy.planetaryAngle + i * Math.PI * 2 / 3) * 98,
             point.y + Math.sin(enemy.planetaryAngle + i * Math.PI * 2 / 3) * 98,
             enemy, { armTimer: 0.95 + i * 0.48, life: 3.2 + i * 0.48, triggerMode: 'timer',
               effect: 'burn', color: '#ff754d', blastRadius: 58, radius: 8 }
           );
-          finish();
+          finishPlanetaryEnemyAttack(enemy, profile);
         }
       } else {
         enemy.planetaryTimer -= dt;
-        if (enemy.planetaryTimer <= 0 && inRange) warn();
+        if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'ashMason') {
-      moveToward(360, 0.28, 0.08, 0.08);
+      movePlanetaryEnemy(enemy, direction, speed, dt, 360, 0.28, 0.08, 0.08);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
@@ -2983,26 +3001,26 @@
             clamp(enemy.planetaryTargetY + Math.sin(a) * length, 8, H - 8),
             enemy, 'fire', 1.65, 11
           );
-          finish();
+          finishPlanetaryEnemyAttack(enemy, profile);
         }
       } else {
         enemy.planetaryTimer -= dt;
-        if (enemy.planetaryTimer <= 0 && inRange) warn();
+        if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'frostHowler') {
-      moveToward(220, 0.72, 0.18, 0.18);
+      movePlanetaryEnemy(enemy, direction, speed, dt, 220, 0.72, 0.18, 0.18);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
-          addPlanetaryRing(enemy, '#9deaff', 152, 310, damage(), null, 1);
-          finish(); addBurst(enemy.x, enemy.y, '#9deaff', 18, 170);
+          addPlanetaryRing(enemy, '#9deaff', 152, 310, planetaryEnemyDamage(enemy, profile), null, 1);
+          finishPlanetaryEnemyAttack(enemy, profile); addBurst(enemy.x, enemy.y, '#9deaff', 18, 170);
         }
       } else {
         enemy.planetaryTimer -= dt;
-        if (enemy.planetaryTimer <= 0 && distanceToPilot < profile.range) warn();
+        if (enemy.planetaryTimer <= 0 && distanceToPilot < profile.range) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'crystalMason') {
-      moveToward(330, 0.32, 0.08, 0.12);
+      movePlanetaryEnemy(enemy, direction, speed, dt, 330, 0.32, 0.08, 0.12);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
@@ -3012,14 +3030,14 @@
             y: centerY + Math.sin(enemy.planetaryAngle + i * Math.PI * 2 / 3) * radius
           }));
           for (let i = 0; i < 3; i++) addPlanetaryHazard(points[i].x, points[i].y, points[(i + 1) % 3].x, points[(i + 1) % 3].y, enemy, 'ice', 2.25, 8);
-          finish();
+          finishPlanetaryEnemyAttack(enemy, profile);
         }
       } else {
         enemy.planetaryTimer -= dt;
-        if (enemy.planetaryTimer <= 0 && inRange) warn();
+        if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'mirrorStag') {
-      moveToward(260, 0.92, 0.26, 0.3);
+      movePlanetaryEnemy(enemy, direction, speed, dt, 260, 0.92, 0.26, 0.3);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
@@ -3027,25 +3045,25 @@
           enemy.x = clamp(enemy.x + perpendicularX * 108, enemy.radius, W - enemy.radius);
           enemy.y = clamp(enemy.y + perpendicularY * 108, enemy.radius, H - enemy.radius);
           const newAngle = angleTo(enemy, pilot);
-          firePlanetaryEnemyShot(enemy.x, enemy.y, oldAngle, 240, damage(), '#a8d9ff', 'ice', { radius: 5, chillStacks: 1, chillDuration: 1.2 });
-          firePlanetaryEnemyShot(enemy.x, enemy.y, newAngle, 240, damage(), '#dcf7ff', 'ice', { radius: 5, chillStacks: 1, chillDuration: 1.2 });
-          enemy.phaseInvuln = 0.2; finish();
+          firePlanetaryEnemyShot(enemy.x, enemy.y, oldAngle, 240, planetaryEnemyDamage(enemy, profile), '#a8d9ff', 'ice', { radius: 5, chillStacks: 1, chillDuration: 1.2 });
+          firePlanetaryEnemyShot(enemy.x, enemy.y, newAngle, 240, planetaryEnemyDamage(enemy, profile), '#dcf7ff', 'ice', { radius: 5, chillStacks: 1, chillDuration: 1.2 });
+          enemy.phaseInvuln = 0.2; finishPlanetaryEnemyAttack(enemy, profile);
         }
       } else {
         enemy.planetaryTimer -= dt;
-        if (enemy.planetaryTimer <= 0 && inRange) warn();
+        if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'snowSeer') {
-      moveToward(430, 0.3, 0.06, 0.1);
+      movePlanetaryEnemy(enemy, direction, speed, dt, 430, 0.3, 0.06, 0.1);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
-          addPlanetaryField(enemy.planetaryTargetX, enemy.planetaryTargetY, 84, 3.6, damage(0.12), '#9cecff', 'chill');
-          finish();
+          addPlanetaryField(enemy.planetaryTargetX, enemy.planetaryTargetY, 84, 3.6, planetaryEnemyDamage(enemy, profile, 0.12), '#9cecff', 'chill');
+          finishPlanetaryEnemyAttack(enemy, profile);
         }
       } else {
         enemy.planetaryTimer -= dt;
-        if (enemy.planetaryTimer <= 0 && inRange) warn();
+        if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'avalancheManta') {
       if (enemy.planetaryState === 'glide') {
@@ -3053,22 +3071,26 @@
         enemy.x = clamp(enemy.x + enemy.planetaryVX * dt, enemy.radius, W - enemy.radius);
         enemy.y = clamp(enemy.y + enemy.planetaryVY * dt, enemy.radius, H - enemy.radius);
         enemy.planetaryDashTimer -= dt;
-        if (Math.hypot(enemy.x - oldX, enemy.y - oldY) > 4) addPlanetaryHazard(oldX, oldY, enemy.x, enemy.y, enemy, 'ice', 1.5, 8);
+        enemy.planetaryTrailTimer -= dt;
+        if (enemy.planetaryTrailTimer <= 0 && Math.hypot(enemy.x - oldX, enemy.y - oldY) > 4) {
+          addPlanetaryHazard(oldX, oldY, enemy.x, enemy.y, enemy, 'ice', 1.5, 8);
+          enemy.planetaryTrailTimer = 0.08;
+        }
         if (enemy.planetaryDashTimer <= 0) {
-          for (let i = -2; i <= 2; i++) firePlanetaryEnemyShot(enemy.x, enemy.y, enemy.planetaryAngle + i * 0.2, 215, damage(0.5), '#a8ecff', 'ice', { radius: 4.5, chillStacks: 1, chillDuration: 1.2 });
-          finish();
+          for (let i = -2; i <= 2; i++) firePlanetaryEnemyShot(enemy.x, enemy.y, enemy.planetaryAngle + i * 0.2, 215, planetaryEnemyDamage(enemy, profile, 0.5), '#a8ecff', 'ice', { radius: 4.5, chillStacks: 1, chillDuration: 1.2 });
+          finishPlanetaryEnemyAttack(enemy, profile);
         }
       } else if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
-          enemy.planetaryState = 'glide'; enemy.planetaryDashTimer = 0.72;
+          enemy.planetaryState = 'glide'; enemy.planetaryDashTimer = 0.72; enemy.planetaryTrailTimer = 0;
           enemy.planetaryVX = Math.cos(enemy.planetaryAngle) * 430;
           enemy.planetaryVY = Math.sin(enemy.planetaryAngle) * 430;
         }
       } else {
-        moveToward(300, 0.65, 0.14, 0.22);
+        movePlanetaryEnemy(enemy, direction, speed, dt, 300, 0.65, 0.14, 0.22);
         enemy.planetaryTimer -= dt;
-        if (enemy.planetaryTimer <= 0 && inRange) warn();
+        if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'vinePouncer') {
       if (enemy.planetaryState === 'leap') {
@@ -3084,44 +3106,44 @@
           enemy.planetaryTimer = profile.cooldown;
         }
       } else {
-        moveToward(244, 0.82, 0.18, 0.16);
+        movePlanetaryEnemy(enemy, direction, speed, dt, 244, 0.82, 0.18, 0.16);
         enemy.planetaryTimer -= dt;
         if (enemy.planetaryTimer <= 0 && distanceToPilot < profile.range) {
-          warn(); enemy.planetaryState = 'leap'; enemy.phaseInvuln = profile.warning + 0.1;
+          beginPlanetaryEnemyTell(enemy, pilot, profile); enemy.planetaryState = 'leap'; enemy.phaseInvuln = profile.warning + 0.1;
         }
       }
     } else if (enemy.type === 'pollenHexer') {
-      moveToward(380, 0.35, 0.08, 0.24);
+      movePlanetaryEnemy(enemy, direction, speed, dt, 380, 0.35, 0.08, 0.24);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
-          addPlanetaryField(enemy.planetaryTargetX, enemy.planetaryTargetY, 92, 4.0, damage(0.1), '#b8ea82', 'pollen');
-          finish();
+          addPlanetaryField(enemy.planetaryTargetX, enemy.planetaryTargetY, 92, 4.0, planetaryEnemyDamage(enemy, profile, 0.1), '#b8ea82', 'pollen');
+          finishPlanetaryEnemyAttack(enemy, profile);
         }
       } else {
         enemy.planetaryTimer -= dt;
-        if (enemy.planetaryTimer <= 0 && inRange) warn();
+        if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'seedMortar') {
-      moveToward(435, 0.24, 0.05, 0.08);
+      movePlanetaryEnemy(enemy, direction, speed, dt, 435, 0.24, 0.05, 0.08);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
-          const point = predict(0.5);
+          const point = predictPlanetaryPilot(pilot, 0.5);
           for (let i = 0; i < 3; i++) addPlanetaryMine(
             point.x + Math.cos(enemy.planetaryAngle + i * Math.PI * 2 / 3) * 104,
             point.y + Math.sin(enemy.planetaryAngle + i * Math.PI * 2 / 3) * 104,
             enemy, { armTimer: 0.92, life: 4.6, triggerMode: 'proximity', effect: 'thorn',
-              color: '#a7e88b', triggerRadius: 72, burstCount: 6, burstDamage: damage(0.18), blastRadius: 54 }
+              color: '#a7e88b', triggerRadius: 72, burstCount: 6, burstDamage: planetaryEnemyDamage(enemy, profile, 0.18), blastRadius: 54 }
           );
-          finish();
+          finishPlanetaryEnemyAttack(enemy, profile);
         }
       } else {
         enemy.planetaryTimer -= dt;
-        if (enemy.planetaryTimer <= 0 && inRange) warn();
+        if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     } else if (enemy.type === 'mycelialOracle') {
-      moveToward(410, 0.26, 0.05, 0.14);
+      movePlanetaryEnemy(enemy, direction, speed, dt, 410, 0.26, 0.05, 0.14);
       enemy.planetaryTimer -= dt;
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
@@ -3134,11 +3156,11 @@
             ally.mycelialSpeedTimer = Math.max(ally.mycelialSpeedTimer || 0, 1.7);
           }
           addBurst(enemy.x, enemy.y, '#a4ed91', 18 + healed * 2, 150);
-          finish();
+          finishPlanetaryEnemyAttack(enemy, profile);
         }
-      } else if (enemy.planetaryTimer <= 0 && distanceToPilot < profile.range) warn();
+      } else if (enemy.planetaryTimer <= 0 && distanceToPilot < profile.range) beginPlanetaryEnemyTell(enemy, pilot, profile);
     } else if (enemy.type === 'thornTitan') {
-      moveToward(360, 0.26, 0.05, 0.1);
+      movePlanetaryEnemy(enemy, direction, speed, dt, 360, 0.26, 0.05, 0.1);
       if (enemy.planetaryTell > 0) {
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
@@ -3153,11 +3175,11 @@
               enemy, 'root', 2.15, 12
             );
           }
-          finish();
+          finishPlanetaryEnemyAttack(enemy, profile);
         }
       } else {
         enemy.planetaryTimer -= dt;
-        if (enemy.planetaryTimer <= 0 && inRange) warn();
+        if (enemy.planetaryTimer <= 0 && inRange) beginPlanetaryEnemyTell(enemy, pilot, profile);
       }
     }
     return true;
