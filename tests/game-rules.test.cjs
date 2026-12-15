@@ -127,8 +127,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 2.4.0', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.4.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.4.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.5.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.5.0/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -407,8 +407,8 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=planet-contracts-20261215',
-    'game.js?v=planet-contracts-20261215'
+    'game-rules.js?v=boss-combat-readability-20261215',
+    'game.js?v=boss-combat-readability-20261215'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
   assert.match(indexSource, /ASCENSION UPDATE 2\.4\.0/);
@@ -741,8 +741,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('Ascension release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 2.4.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2.4.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 2.5.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2.5.0/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1204,8 +1204,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 12 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=planet-contracts-20261215'));
-  assert.ok(indexSource.includes('game.js?v=planet-contracts-20261215'));
+  assert.ok(indexSource.includes('game-rules.js?v=boss-combat-readability-20261215'));
+  assert.ok(indexSource.includes('game.js?v=boss-combat-readability-20261215'));
 });
 
 
@@ -1853,7 +1853,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /planet-contracts-20261215/);
+  assert.match(indexSource, /boss-combat-readability-20261215/);
   assert.match(indexSource, /archivePanel/);
   assert.match(indexSource, /ASCENSION UPDATE 2\.4\.0/);
 });
@@ -2048,3 +2048,97 @@ test('Stage 12 keeps a fallback for future enemy IDs and leaves unknown planets 
   assert.match(gameSource, /Rules\.planetEncounterPlan\(game\.planetId, wave, game\.spawnedThisWave, types, activeTypes\)/);
 });
 
+
+
+// Stage 14 — Boss combat readability and per-world tactical intelligence.
+test('boss Codex provides named phase counterplay for every boss on all four worlds', () => {
+  const nova = Rules.bossCodexIntel('nova-prime');
+  assert.equal(nova.length, 10);
+  assert.equal(nova.filter(entry => entry.encounter === 'midboss').length, 5);
+  assert.equal(nova.filter(entry => entry.encounter === 'major').length, 5);
+  for (const planetId of ['pyraxis', 'glaciera', 'verdant-9']) {
+    const entries = Rules.bossCodexIntel(planetId);
+    assert.equal(entries.length, 2, planetId);
+    assert.equal(entries.filter(entry => entry.encounter === 'midboss').length, 1, planetId);
+    assert.equal(entries.filter(entry => entry.encounter === 'major').length, 1, planetId);
+  }
+  for (const entry of [...nova, ...Rules.bossCodexIntel('pyraxis'), ...Rules.bossCodexIntel('glaciera'), ...Rules.bossCodexIntel('verdant-9')]) {
+    assert.ok(entry.name.length > 5, entry.kind);
+    assert.ok(entry.signature.length > 5, entry.kind);
+    assert.ok(entry.description.length > 30, entry.kind);
+    assert.equal(entry.phaseCounterplay.length, 3, entry.kind);
+    assert.ok(entry.phaseCounterplay.every(text => text.length > 24), entry.kind);
+  }
+});
+
+test('boss attack readouts name real attack branches and give matching safe-lane counterplay', () => {
+  const expected = [
+    ['nova-prime', 'midboss', 'herald', 'fan', 'SHARD FAN'],
+    ['nova-prime', 'midboss', 'herald', 'shards', 'TWELVE-SPOKE BURST'],
+    ['nova-prime', 'midboss', 'splitter', 'split', 'FRACTURE SPLIT'],
+    ['nova-prime', 'midboss', 'lancer', 'charge', 'CHARGE LOCK'],
+    ['nova-prime', 'midboss', 'stalker', 'stalker', 'TRACKING TRIPLET'],
+    ['nova-prime', 'midboss', 'prism', 'prism', 'NINE-RAY PRISM BURST'],
+    ['nova-prime', 'major', 'warden', 'radial', 'THIRTEEN-SPOKE BURST'],
+    ['nova-prime', 'major', 'warden', 'beam', 'ROTATING BEAM'],
+    ['nova-prime', 'major', 'warden', 'lattice', 'COLLAPSE LATTICE'],
+    ['nova-prime', 'major', 'gravity', 'gravity', 'GRAVITY WELL'],
+    ['nova-prime', 'major', 'hydra', 'hydra', 'TRIPLE ION FAN'],
+    ['nova-prime', 'major', 'cartographer', 'cartograph', 'PREDICTIVE CROSSFIRE'],
+    ['nova-prime', 'major', 'starbreaker', 'charge', 'STARBREAKER IMPACT'],
+    ['pyraxis', 'major', 'pyraxis', 'planetary', 'IMPERIAL EMBER FAN'],
+    ['glaciera', 'midboss', 'auroraSentinel', 'planetary', 'RIME FAN'],
+    ['verdant-9', 'major', 'verdant', 'planetary', 'COLOSSAL SPORE FAN']
+  ];
+  for (const [planet, encounter, kind, attack, name] of expected) {
+    const readout = Rules.bossAttackReadout(planet, encounter, kind, attack, 2);
+    assert.ok(readout, name);
+    assert.equal(readout.attackName, name, name);
+    assert.ok(readout.counterplay.length > 25, name);
+    assert.ok(readout.phaseCounterplay.length > 25, name);
+  }
+  assert.equal(Rules.bossAttackReadout('unknown-world', 'major', 'warden', 'radial'), null);
+  assert.equal(Rules.bossAttackReadout('nova-prime', 'boss', 'warden', 'radial'), null);
+});
+
+test('boss tactical profiles are cloned and do not mutate shared intelligence data', () => {
+  const first = Rules.bossCodexIntel('pyraxis');
+  first[0].phaseCounterplay[0] = 'MUTATED';
+  first[0].attacks.planetary.name = 'MUTATED';
+  const second = Rules.bossCodexIntel('pyraxis');
+  assert.notEqual(second[0].phaseCounterplay[0], 'MUTATED');
+  assert.notEqual(second[0].attacks.planetary.name, 'MUTATED');
+});
+
+test('Stage 14 HUD and Codex surface attack-specific counterplay without changing boss stats', () => {
+  assert.match(gameSource, /function updateBossIntel\(/);
+  assert.match(gameSource, /updateBossIntel\(boss,'major'\)/);
+  assert.match(gameSource, /updateBossIntel\(herald,'midboss'\)/);
+  assert.match(gameSource, /Rules\.bossCodexIntel\(planet\.id\)/);
+  assert.match(gameSource, /Rules\.bossAttackReadout\(/);
+  assert.match(indexSource, /id="bossIntel"/);
+  assert.match(indexSource, /codexBossEntry/);
+  assert.match(gameSource, /function drawBossFanTelegraph\(/);
+  assert.match(gameSource, /function drawBossRadialTelegraph\(/);
+  assert.match(gameSource, /function drawBossLaneTelegraph\(/);
+  assert.match(gameSource, /function drawBossCrossTelegraph\(/);
+  assert.match(gameSource, /TRIPLE ION FAN \/\/ CHANGE DIRECTION BETWEEN BURSTS/);
+  assert.match(gameSource, /PREDICTIVE CROSSFIRE \/\/ LEAVE BOTH FANS/);
+  assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
+  assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
+  assert.match(indexSource, /boss-combat-readability-20261215/);
+  assert.match(gameSource, /ASCENSION UPDATE 2\.5\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 2\.5\.0/);
+
+  const unchanged = [
+    ['pyraxis', 'midboss', 1420],
+    ['pyraxis', 'major', 2500],
+    ['glaciera', 'midboss', 1540],
+    ['glaciera', 'major', 2600],
+    ['verdant-9', 'midboss', 1680],
+    ['verdant-9', 'major', 2700]
+  ];
+  for (const [planet, encounter, hp] of unchanged) {
+    assert.equal(Rules.planetBossProfile(planet, encounter).hp, hp, planet + ' ' + encounter);
+  }
+});
