@@ -1186,6 +1186,153 @@
     return Math.min(maximum, Math.max(0, Math.floor(number)));
   }
 
+
+  const EXPEDITION_CHALLENGE_VERSION = 1;
+  const EXPEDITION_CHALLENGE_DEFINITIONS = Object.freeze([
+    Object.freeze({
+      id: 'standard', name: 'STANDARD EXPEDITION', tier: 'BASELINE',
+      description: 'Original campaign rules. No hostile or pilot modifiers.',
+      scoreMultiplier: 1,
+      modifiers: Object.freeze({
+        spawnRateMultiplier: 1, playerHullMultiplier: 1,
+        playerShieldMultiplier: 1, incomingDamageMultiplier: 1
+      })
+    }),
+    Object.freeze({
+      id: 'rift-pressure', name: 'RIFT PRESSURE', tier: 'HIGH TEMPO',
+      description: 'Hostile arrival cadence is 16% faster. Enemy and projectile caps remain unchanged.',
+      scoreMultiplier: 1.2,
+      modifiers: Object.freeze({
+        spawnRateMultiplier: 1.16, playerHullMultiplier: 1,
+        playerShieldMultiplier: 1, incomingDamageMultiplier: 1
+      })
+    }),
+    Object.freeze({
+      id: 'glass-frame', name: 'GLASS FRAME', tier: 'LOW TOLERANCE',
+      description: 'Pilot hull and phase-shield capacity are both reduced by 25%.',
+      scoreMultiplier: 1.3,
+      modifiers: Object.freeze({
+        spawnRateMultiplier: 1, playerHullMultiplier: 0.75,
+        playerShieldMultiplier: 0.75, incomingDamageMultiplier: 1
+      })
+    }),
+    Object.freeze({
+      id: 'deadly-signal', name: 'DEADLY SIGNAL', tier: 'HIGH DAMAGE',
+      description: 'All direct and burn damage received by the pilot is increased by 18%.',
+      scoreMultiplier: 1.25,
+      modifiers: Object.freeze({
+        spawnRateMultiplier: 1, playerHullMultiplier: 1,
+        playerShieldMultiplier: 1, incomingDamageMultiplier: 1.18
+      })
+    })
+  ]);
+  const EXPEDITION_CHALLENGE_IDS = EXPEDITION_CHALLENGE_DEFINITIONS
+    .filter(profile => profile.id !== 'standard')
+    .map(profile => profile.id);
+
+  function expeditionChallengeProfiles() {
+    return EXPEDITION_CHALLENGE_DEFINITIONS.map(profile => ({
+      ...profile,
+      modifiers: { ...profile.modifiers }
+    }));
+  }
+
+  function expeditionChallengeProfile(challengeId = 'standard') {
+    const profile = EXPEDITION_CHALLENGE_DEFINITIONS.find(item => item.id === challengeId) ||
+      EXPEDITION_CHALLENGE_DEFINITIONS[0];
+    return { ...profile, modifiers: { ...profile.modifiers } };
+  }
+
+  function expeditionChallengeScore(challengeId, baseScore) {
+    const profile = expeditionChallengeProfile(challengeId);
+    return progressionCount(Math.round(progressionCount(baseScore) * profile.scoreMultiplier));
+  }
+
+  function emptyExpeditionChallengeRecords(planetIds = DEFAULT_PROGRESSION_PLANETS) {
+    const ids = progressionPlanetIds(planetIds);
+    return {
+      version: EXPEDITION_CHALLENGE_VERSION,
+      totals: { runs: 0, victories: 0 },
+      bestScores: Object.fromEntries(ids.map(planetId => [
+        planetId,
+        Object.fromEntries(EXPEDITION_CHALLENGE_IDS.map(id => [id, 0]))
+      ])),
+      recentRuns: []
+    };
+  }
+
+  function normalizeExpeditionChallengeRecords(raw, planetIds = DEFAULT_PROGRESSION_PLANETS) {
+    const ids = progressionPlanetIds(planetIds);
+    const empty = emptyExpeditionChallengeRecords(ids);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) ||
+        raw.version !== EXPEDITION_CHALLENGE_VERSION) return empty;
+
+    const totals = raw.totals && typeof raw.totals === 'object' && !Array.isArray(raw.totals)
+      ? raw.totals : {};
+    const storedBest = raw.bestScores && typeof raw.bestScores === 'object' && !Array.isArray(raw.bestScores)
+      ? raw.bestScores : {};
+    const bestScores = Object.fromEntries(ids.map(planetId => {
+      const world = storedBest[planetId] && typeof storedBest[planetId] === 'object' &&
+        !Array.isArray(storedBest[planetId]) ? storedBest[planetId] : {};
+      return [planetId, Object.fromEntries(EXPEDITION_CHALLENGE_IDS.map(id => [
+        id, progressionCount(world[id])
+      ]))];
+    }));
+
+    const recentRuns = [];
+    if (Array.isArray(raw.recentRuns)) {
+      for (const entry of raw.recentRuns) {
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry) ||
+            !ids.includes(entry.planetId) || !EXPEDITION_CHALLENGE_IDS.includes(entry.challengeId)) continue;
+        const baseScore = progressionCount(entry.baseScore);
+        recentRuns.push({
+          planetId: entry.planetId,
+          challengeId: entry.challengeId,
+          victory: entry.victory === true,
+          baseScore,
+          score: expeditionChallengeScore(entry.challengeId, baseScore),
+          stage: progressionCount(entry.stage, 25),
+          timestamp: progressionCount(entry.timestamp, 9007199254740991)
+        });
+        if (recentRuns.length === 8) break;
+      }
+    }
+
+    return {
+      version: EXPEDITION_CHALLENGE_VERSION,
+      totals: {
+        runs: progressionCount(totals.runs),
+        victories: progressionCount(totals.victories)
+      },
+      bestScores,
+      recentRuns
+    };
+  }
+
+  function recordExpeditionChallengeRun(profile, run, planetIds = DEFAULT_PROGRESSION_PLANETS) {
+    const ids = progressionPlanetIds(planetIds);
+    const next = normalizeExpeditionChallengeRecords(profile, ids);
+    if (!run || typeof run !== 'object' || Array.isArray(run) ||
+        !ids.includes(run.planetId) || !EXPEDITION_CHALLENGE_IDS.includes(run.challengeId)) return next;
+
+    const baseScore = progressionCount(run.baseScore);
+    const score = expeditionChallengeScore(run.challengeId, baseScore);
+    const victory = run.victory === true;
+    const stage = progressionCount(run.stage, 25);
+    const timestamp = progressionCount(run.timestamp, 9007199254740991);
+    next.totals.runs = progressionCount(next.totals.runs + 1);
+    if (victory) next.totals.victories = progressionCount(next.totals.victories + 1);
+    next.bestScores[run.planetId][run.challengeId] = Math.max(
+      next.bestScores[run.planetId][run.challengeId], score
+    );
+    next.recentRuns.unshift({
+      planetId: run.planetId, challengeId: run.challengeId, victory,
+      baseScore, score, stage, timestamp
+    });
+    next.recentRuns = next.recentRuns.slice(0, 8);
+    return next;
+  }
+
   function emptyProgressionProfile(planetIds = DEFAULT_PROGRESSION_PLANETS) {
     const ids = progressionPlanetIds(planetIds);
     return {
@@ -1512,6 +1659,12 @@
     normalizeProgressionProfile,
     recordProgressionRun,
     progressionCommendations,
+    expeditionChallengeProfiles,
+    expeditionChallengeProfile,
+    expeditionChallengeScore,
+    emptyExpeditionChallengeRecords,
+    normalizeExpeditionChallengeRecords,
+    recordExpeditionChallengeRun,
     relicBuildProfile,
     relicSynergyProfile,
     enemyTypes: Object.keys(ENEMIES),
