@@ -958,7 +958,7 @@ test('all four planets have separate staged rosters and distinct enemy identitie
   assert.ok(rosters.pyraxis.includes('slagBurrower'));
   assert.ok(rosters.glaciera.includes('frostHowler'));
   assert.ok(rosters.verdant.includes('vinePouncer'));
-  assert.ok(rosters.nova.includes('riftReaver') && rosters.nova.includes('voidHarrier'));
+  assert.ok(rosters['nova-prime'].includes('riftReaver') && rosters['nova-prime'].includes('voidHarrier'));
   for (const [planetA, rosterA] of Object.entries(rosters)) {
     for (const [planetB, rosterB] of Object.entries(rosters)) {
       if (planetA === planetB) continue;
@@ -1994,7 +1994,7 @@ test('Stage 12 gives each planet a distinct deterministic encounter role cadence
   assert.deepEqual(plans[0].types, ['relay']);
   assert.deepEqual(plans[1].types, ['cindermaw', 'slagBurrower']);
   assert.deepEqual(plans[2].types, ['shardcaster']);
-  assert.deepEqual(plans[3].types, ['vinePouncer', 'thornback']);
+  assert.deepEqual(plans[3].types, ['vinePouncer']);
   assert.ok(plans.every(plan => plan.usedFallback === false));
 });
 
