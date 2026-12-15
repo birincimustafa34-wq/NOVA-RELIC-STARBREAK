@@ -1118,6 +1118,9 @@
     const activeSiphons = activeTypes.siphon || 0;
     if (types.includes('siphon') && wave >= 6 && game.spawnedThisWave % 9 === 6 && activeSiphons < 2) types = ['siphon'];
     else if (types.includes('splitter') && wave >= 4 && game.spawnedThisWave % 5 === 4) types = ['splitter'];
+    const encounterPlan = Rules.planetEncounterPlan(game.planetId, wave, game.spawnedThisWave, types, activeTypes);
+    if (encounterPlan) types = encounterPlan.types;
+    if (!types.length) return;
     const type = types[Math.floor(Math.random() * types.length)];
     const side = Math.floor(Math.random() * 4);
     const margin = 38;
