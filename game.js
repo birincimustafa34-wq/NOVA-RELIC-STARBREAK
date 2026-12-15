@@ -777,7 +777,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">20 NEW PLANETARY ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.1.1</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">20 NEW PLANETARY ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.1.2</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button. Press F to auto-aim and fire at the nearest target.</span></div>
@@ -3165,7 +3165,7 @@
         enemy.planetaryTell = Math.max(0, enemy.planetaryTell - dt);
         if (enemy.planetaryTell <= 0) {
           const cx = enemy.planetaryTargetX, cy = enemy.planetaryTargetY;
-          const directions = [0, Math.PI / 2, Math.PI];
+          const directions = [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
           for (const angle of directions) {
             const reach = Math.hypot(W, H) * 0.43;
             addPlanetaryHazard(
@@ -5321,9 +5321,23 @@
         ctx.fillStyle = '#8bcf8a'; ctx.beginPath(); ctx.ellipse(0, -r * 0.2, r * 1.18, r * 0.58, 0, Math.PI, Math.PI * 2); ctx.lineTo(r * 1.18, -r * 0.2); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#f3ffd4'; ctx.beginPath(); ctx.arc(0, -r * 0.12, 3.4, 0, Math.PI * 2); ctx.fill(); break;
       case 'thornTitan':
-        ctx.fillStyle = '#315f39'; ctx.strokeStyle = '#d7ffa8';
-        ctx.beginPath(); for (let spike = 0; spike < 12; spike++) { const a = spike * Math.PI / 6; const rr = spike % 2 ? r * 0.76 : r * 1.28; const x = Math.cos(a) * rr, y = Math.sin(a) * rr; if (!spike) ctx.moveTo(x, y); else ctx.lineTo(x, y); } ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = '#b7ee8c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-r * 0.8, 0); ctx.lineTo(r * 0.8, 0); ctx.moveTo(0, -r * 0.8); ctx.lineTo(0, r * 0.8); ctx.stroke(); break;
+        ctx.fillStyle = '#294f38'; ctx.strokeStyle = '#d7ffa8';
+        polygon(ctx, 0, 0, r * 0.82, 8, Math.PI / 8); ctx.fill(); ctx.stroke();
+        for (let root = 0; root < 4; root++) {
+          ctx.save(); ctx.rotate(root * Math.PI / 2);
+          ctx.fillStyle = root % 2 ? '#487b43' : '#3b7040'; ctx.strokeStyle = '#d1f5a7';
+          ctx.beginPath(); ctx.moveTo(r * 0.3, -r * 0.2); ctx.lineTo(r * 1.22, -r * 0.12);
+          ctx.lineTo(r * 1.58, 0); ctx.lineTo(r * 1.22, r * 0.12); ctx.lineTo(r * 0.3, r * 0.2);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#b7ee8c'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(r * 0.42, 0); ctx.lineTo(r * 1.34, 0); ctx.stroke();
+          ctx.restore();
+        }
+        ctx.fillStyle = '#dfffaa'; ctx.shadowColor = '#9cec78'; ctx.shadowBlur = 14;
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#efffd0'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.46, 0, Math.PI * 2); ctx.stroke();
+        break;
     }
   }
 
