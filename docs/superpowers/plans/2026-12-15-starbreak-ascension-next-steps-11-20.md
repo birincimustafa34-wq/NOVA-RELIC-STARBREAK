@@ -59,10 +59,13 @@
 - Added tests for empty profiles, every combination, thresholds, bounded modifiers, immutability, build reporting, archive output and runtime integration.
 - GitHub Actions run 49637929066 passed both syntax checks and 189/189 tests. No manual browser, device or FPS/thermal testing was performed.
 
-### Stage 17 — Planetary Arena Interactions
-- Add one optional, clearly telegraphed arena interaction per world.
-- Interactions must create tactical choices and have cooldowns, lifetimes and object caps.
-- Preserve the current movement space and boss-stage readability.
+### Stage 17 — Planetary Arena Interactions (2.8.0) — COMPLETE
+- Added one optional, clearly marked device to eligible non-boss stages from Stage 02, with a single-device cap and no collision barrier.
+- Nova Prime: Rift Conduit radial damage pulse; Pyraxis: Caldera Vent short burn bloom; Glaciera: Cryo Lattice enemy slow; Verdant-9: Spore Ward temporary incoming-damage reduction.
+- E / INTERACT and a dedicated touch button activate the device only within its approach radius. Each effect has a bounded lifetime and a 22–26 second cooldown.
+- Stage 01 and all boss stages are excluded. Existing movement space, boss readability, save schema, enemy/projectile budgets and runtime dependencies remain unchanged.
+- Added deterministic tests for all world profiles, invalid/boss-stage exclusions, activation gates, cooldown/lifetime data and keyboard/touch integration.
+- GitHub Actions run 49641110793 passed both syntax checks and 193/193 tests. Browser playthrough, device testing and FPS/thermal benchmarking were not performed.
 
 ### Stage 18 — Expedition Challenge Protocols
 - Add optional challenge modifiers with clear descriptions and deterministic rule profiles.
@@ -87,4 +90,5 @@
 - [x] Stage 14 implementation and regression coverage.
 - [x] Stage 15 implementation and regression coverage.
 - [x] Stage 16 implementation and regression coverage.
-- [ ] Stages 17–20 are planned, not implemented.
+- [x] Stage 17 implementation and regression coverage.
+- [ ] Stages 18–20 are planned, not implemented.
