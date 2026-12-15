@@ -5,7 +5,9 @@
 - Gave each new enemy its own combat role, unlock stage, stats, Codex entry, counterplay, warning telegraph, body silhouette and active-type cap.
 - Corrected Thorn Titan's warning telegraph to display all four root lanes created by its attack.
 - Preserved existing enemy/projectile/hazard budgets and save formats; added bounded route storage and bounded field growth.
-- Automated and manual release verification will be recorded after the pushed workflow completes.
+- GitHub Actions run [#49669883044](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49669883044) passed both JavaScript syntax checks and **216/216** regression tests.
+- Pages deployment [#49669880752](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49669880752) succeeded; the live page was checked for the 3.2.0 release marker and 24-enemy badge.
+- Manual combat playthrough and device FPS/thermal benchmarking remain outstanding; see the [3.2.0 QA report](docs/testing/2026-12-16-starbreak-3-2-0-planetary-species-expansion.md).
 
 # Changelog
 

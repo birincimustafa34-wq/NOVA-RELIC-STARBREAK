@@ -11,7 +11,9 @@
 
 The additions bring the planet-exclusive profile set from 20 to **24 unique mechanics**, with six new species assigned to each world. Thorn Titan's warning now shows all four attack lanes, matching the four-way root cross it actually creates.
 
-Existing safety budgets remain explicit: 24 active enemies, 30 total enemies, 150 enemy projectiles and 110 hazards. The Archivist route buffer is capped at ten points; the Courier emits a limited number of trail segments; the expanding field has a fixed maximum radius. Manual playtesting and device FPS/thermal measurements are separate validation steps and are not claimed here.
+Existing safety budgets remain explicit: 24 active enemies, 30 total enemies, 150 enemy projectiles and 110 hazards. The Archivist route buffer is capped at ten points; the Courier emits a limited number of trail segments; the expanding field has a fixed maximum radius. GitHub Actions run [#49669883044](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49669883044) passed both JavaScript syntax checks and **216/216** regression tests. Pages deployment [#49669880752](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49669880752) succeeded, and the live page reports version 3.2.0 and 24 planetary enemies. Manual combat playthrough and physical-device FPS/thermal measurements remain outstanding.
+
+Detailed verification: [3.2.0 Planetary Species Expansion QA report](docs/testing/2026-12-16-starbreak-3-2-0-planetary-species-expansion.md).
 
 ## NOVA//RELIC — STARBREAK 3.1.3: PLANETARY ENCOUNTER IDENTITY
 
