@@ -953,31 +953,27 @@ test('four planetary campaigns preserve the original 25-stage world and add 18, 
   assert.match(gameSource, /planetCarouselStart \+ 2/);
 });
 
-test('Pyraxis and Glaciera have exclusive enemy species with staged unlocks', () => {
-  const nova = Rules.planetEnemyTypes('nova-prime', 25);
-  const pyraxisEarly = Rules.planetEnemyTypes('pyraxis', 1);
-  const pyraxis = Rules.planetEnemyTypes('pyraxis', 18);
-  const glacieraEarly = Rules.planetEnemyTypes('glaciera', 1);
-  const glaciera = Rules.planetEnemyTypes('glaciera', 15);
-  const verdant = Rules.planetEnemyTypes('verdant-9', 20);
-  assert.deepEqual(pyraxisEarly, ['cindermaw']);
-  assert.deepEqual(pyraxis, ['cindermaw', 'magmaMortar', 'embercoil', 'fissureSower', 'ashwing', 'basaltBulwark']);
-  assert.deepEqual(glacieraEarly, ['aegisWarden']);
-  assert.deepEqual(glaciera, ['aegisWarden', 'phaseWraith', 'shardcaster', 'cryoSapper', 'auroraLancer']);
-  assert.ok(nova.includes('riftConductor') && nova.includes('nullAnchor'));
-  assert.ok(verdant.includes('rootweaver') && verdant.includes('bloomBroodmother') && verdant.includes('sporeling'));
-  assert.ok(nova.includes('flanker') && nova.includes('ricochet'));
-  assert.ok(verdant.includes('flanker') && verdant.includes('splitter'));
-  assert.ok(!pyraxis.some(type => nova.includes(type)));
-  assert.ok(!glaciera.some(type => nova.includes(type)));
-  assert.notDeepEqual(pyraxis, glaciera);
-  assert.equal(Rules.planetEnemyTypes('nova-prime', 11).includes('riftConductor'), false);
-  assert.equal(Rules.planetEnemyTypes('nova-prime', 12).includes('riftConductor'), true);
-  assert.equal(Rules.planetEnemyTypes('nova-prime', 18).includes('nullAnchor'), false);
-  assert.equal(Rules.planetEnemyTypes('nova-prime', 19).includes('nullAnchor'), true);
-});
-
-test('planet-exclusive enemies expose the expected tactical mechanics', () => {
+test('all four planets have separate staged rosters and distinct enemy identities', () => {
+  const rosters = Object.fromEntries(['nova-prime','pyraxis','glaciera','verdant-9'].map(id => [id, Rules.planetEnemyTypes(id, 25)]));
+  assert.ok(rosters.pyraxis.includes('slagBurrower'));
+  assert.ok(rosters.glaciera.includes('frostHowler'));
+  assert.ok(rosters.verdant.includes('vinePouncer'));
+  assert.ok(rosters.nova.includes('riftReaver') && rosters.nova.includes('voidHarrier'));
+  for (const [planetA, rosterA] of Object.entries(rosters)) {
+    for (const [planetB, rosterB] of Object.entries(rosters)) {
+      if (planetA === planetB) continue;
+      assert.equal(rosterA.some(type => rosterB.includes(type)), false, `${planetA} shares an enemy with ${planetB}`);
+    }
+  }
+  assert.ok(rosters.pyraxis.length >= 10 && rosters.glaciera.length >= 9 && rosters.verdant.length >= 9);
+  assert.equal(Rules.planetEnemyTypes('pyraxis', 1).includes('slagBurrower'), true);
+  assert.equal(Rules.planetEnemyTypes('glaciera', 3).includes('crystalMason'), false);
+  assert.equal(Rules.planetEnemyTypes('glaciera', 4).includes('crystalMason'), true);
+  assert.equal(Rules.planetEnemyTypes('verdant-9', 1).includes('vinePouncer'), true);
+  assert.equal(Rules.planetEnemyTypes('verdant-9', 4).includes('pollenHexer'), true);
+  assert.equal(Rules.planetEnemyTypes('nova-prime', 2).includes('riftReaver'), false);
+  assert.equal(Rules.planetEnemyTypes('nova-prime', 3).includes('riftReaver'), true);
+});test('planet-exclusive enemies expose the expected tactical mechanics', () => {
   for (const type of ['cindermaw', 'embercoil', 'magmaMortar', 'fissureSower', 'aegisWarden', 'phaseWraith']) {
     const stats = Rules.enemyStats(type, 5, 'normal', 1.42);
     assert.ok(stats.hp > 0 && stats.speed > 0 && stats.damage > 0 && stats.radius > 0, type);
@@ -1041,25 +1037,25 @@ test('hostile catalogue includes splitter fragments only on planets with splitte
   const glaciera = catalog.find(planet => planet.id === 'glaciera');
   const verdant = catalog.find(planet => planet.id === 'verdant-9');
   assert.equal(nova.enemies.find(enemy => enemy.id === 'mini').name, 'Splitter Fragment');
-  assert.equal(verdant.enemies.find(enemy => enemy.id === 'mini').name, 'Splitter Fragment');
   assert.equal(nova.enemies.find(enemy => enemy.id === 'mini').unlockStage, 4);
-  assert.equal(verdant.enemies.find(enemy => enemy.id === 'mini').unlockStage, 2);
+  assert.equal(verdant.enemies.some(enemy => enemy.id === 'mini'), false);
   assert.equal(pyraxis.enemies.some(enemy => enemy.id === 'mini'), false);
   assert.equal(glaciera.enemies.some(enemy => enemy.id === 'mini'), false);
 });
 
-test('shared hostile species keep the same identity across planet catalogues', () => {
+test('planetary combat catalogues do not reuse the same main enemy species', () => {
   const catalog = Rules.planetEnemyCatalog();
-  const novaSkitter = catalog.find(planet => planet.id === 'nova-prime').enemies.find(enemy => enemy.id === 'skitter');
-  const verdantSkitter = catalog.find(planet => planet.id === 'verdant-9').enemies.find(enemy => enemy.id === 'skitter');
-  assert.equal(novaSkitter.name, verdantSkitter.name);
-  assert.equal(novaSkitter.description, verdantSkitter.description);
-  assert.equal(novaSkitter.element, verdantSkitter.element);
-  assert.equal(novaSkitter.counterplay, verdantSkitter.counterplay);
-});
-
-
-test('Hostile Codex completion counts shared species once across planetary sections', () => {
+  const mainByPlanet = catalog.map(planet => planet.enemies.filter(enemy => enemy.id !== 'mini' && enemy.id !== 'sporeling').map(enemy => enemy.id));
+  for (let left = 0; left < mainByPlanet.length; left++) {
+    for (let right = left + 1; right < mainByPlanet.length; right++) {
+      assert.equal(mainByPlanet[left].some(type => mainByPlanet[right].includes(type)), false);
+    }
+  }
+  const verdant = catalog.find(planet => planet.id === 'verdant-9').enemies;
+  assert.ok(verdant.some(enemy => enemy.id === 'vinePouncer'));
+  assert.ok(verdant.some(enemy => enemy.id === 'mycelialOracle'));
+  assert.ok(!verdant.some(enemy => ['skitter','hunter','flanker'].includes(enemy.id)));
+});test('Hostile Codex completion counts shared species once across planetary sections', () => {
   assert.match(gameSource, /const uniqueHostileIds = new Set\(catalog\.flatMap\(planet => planet\.enemies\.map\(enemy => enemy\.id\)\)\)/);
   assert.match(gameSource, /const total = uniqueHostileIds\.size/);
   assert.match(gameSource, /hostileCodexState\.discovered\.filter\(id => uniqueHostileIds\.has\(id\)\)\.length/);
@@ -1176,7 +1172,7 @@ test('seeker steering preserves projectile speed and clamps its turn per second'
 
 test('Shardcaster unlocks on Glaciera stage five and has a bounded three-icicle volley', () => {
   assert.equal(Rules.planetEnemyTypes('glaciera', 4).includes('shardcaster'), false);
-  assert.deepEqual(Rules.planetEnemyTypes('glaciera', 5), ['aegisWarden', 'phaseWraith', 'shardcaster']);
+  assert.deepEqual(Rules.planetEnemyTypes('glaciera', 5), ['aegisWarden', 'frostHowler', 'phaseWraith', 'crystalMason', 'shardcaster']);
   const stats = Rules.enemyStats('shardcaster', 5, 'normal', 1.42);
   assert.ok(stats.hp > 0 && stats.speed > 0 && stats.damage > 0 && stats.radius > 0);
   const volley = Rules.shardcasterProjectileProfile(20);
@@ -1211,16 +1207,16 @@ test('Stage 12 deployment uses fresh cache keys for the gameplay scripts', () =>
 
 // Pyraxis volcanic ecosystem expansion — Stage 3.
 test('Pyraxis enemy unlocks introduce siege and area-denial roles without changing early stages', () => {
-  assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 2), ['cindermaw']);
-  assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 3), ['cindermaw', 'magmaMortar']);
-  assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 4), ['cindermaw', 'magmaMortar', 'embercoil']);
-  assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 6), ['cindermaw', 'magmaMortar', 'embercoil']);
-  assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 7), ['cindermaw', 'magmaMortar', 'embercoil', 'fissureSower']);
+  assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 2), ['cindermaw', 'slagBurrower']);
+  assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 3), ['cindermaw', 'slagBurrower', 'magmaMortar']);
+  assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 4), ['cindermaw', 'slagBurrower', 'magmaMortar', 'embercoil', 'emberBomber']);
+  assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 6), ['cindermaw', 'slagBurrower', 'magmaMortar', 'embercoil', 'emberBomber']);
+  assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 7), ['cindermaw', 'slagBurrower', 'magmaMortar', 'embercoil', 'emberBomber', 'fissureSower', 'obsidianReaver']);
   assert.equal(Rules.planetEnemyTypes('pyraxis', 8).includes('ashwing'), false);
   assert.equal(Rules.planetEnemyTypes('pyraxis', 9).includes('ashwing'), true);
   assert.equal(Rules.planetEnemyTypes('pyraxis', 12).includes('basaltBulwark'), false);
   assert.equal(Rules.planetEnemyTypes('pyraxis', 13).includes('basaltBulwark'), true);
-  assert.equal(Rules.planetEnemyTypes('pyraxis', 18).length, 6);
+  assert.equal(Rules.planetEnemyTypes('pyraxis', 18).length, 11);
 });
 
 test('Magma Mortar and Fissure Sower expose bounded combat profiles and Codex entries', () => {
@@ -1259,15 +1255,14 @@ test('Pyraxis runtime uses bounded spawns, a capped fissure pool and one-hit act
 
 
 // Verdant-9 biological ecosystem expansion — Stage 4.
-test('Verdant-9 unlocks the Thornback and Spore Weaver without changing its opening stages', () => {
-  assert.deepEqual(Rules.planetEnemyTypes('verdant-9', 2), ['skitter', 'hunter', 'splitter']);
-  assert.deepEqual(Rules.planetEnemyTypes('verdant-9', 3), ['skitter', 'hunter', 'splitter', 'thornback']);
+test('Verdant-9 unlocks a fully exclusive biological roster from the opening stage', () => {
+  assert.deepEqual(Rules.planetEnemyTypes('verdant-9', 2), ['vinePouncer']);
+  assert.deepEqual(Rules.planetEnemyTypes('verdant-9', 3), ['vinePouncer', 'thornback']);
   assert.equal(Rules.planetEnemyTypes('verdant-9', 6).includes('sporeWeaver'), false);
   assert.equal(Rules.planetEnemyTypes('verdant-9', 7).includes('sporeWeaver'), true);
-  assert.equal(Rules.planetEnemyTypes('verdant-9', 20).length, 13);
-});
-
-test('Verdant-9 enemies have distinct bounded combat profiles and Codex metadata', () => {
+  assert.equal(Rules.planetEnemyTypes('verdant-9', 20).length, 10);
+  assert.equal(Rules.planetEnemyTypes('verdant-9', 20).some(type => ['skitter','hunter','splitter','flanker','siphon','ricochet','sentinel','sniper'].includes(type)), false);
+});test('Verdant-9 enemies have distinct bounded combat profiles and Codex metadata', () => {
   for (const type of ['thornback', 'sporeWeaver']) {
     const stats = Rules.enemyStats(type, 7, 'normal', 1.2);
     assert.ok(stats.hp > 0 && stats.speed > 0 && stats.damage > 0 && stats.radius > 0, type);
@@ -1285,9 +1280,9 @@ test('Verdant-9 enemies have distinct bounded combat profiles and Codex metadata
   assert.equal(catalog.find(enemy => enemy.id === 'sporeWeaver').role, 'Rooting skirmisher');
   assert.equal(catalog.find(enemy => enemy.id === 'thornback').unlockStage, 3);
   assert.equal(catalog.find(enemy => enemy.id === 'sporeWeaver').unlockStage, 7);
-  assert.equal(catalog.find(enemy => enemy.id === 'rootweaver').unlockStage, 9);
-  assert.equal(catalog.find(enemy => enemy.id === 'bloomBroodmother').unlockStage, 13);
-  assert.equal(catalog.find(enemy => enemy.id === 'sporeling').unlockStage, 13);
+  assert.equal(catalog.find(enemy => enemy.id === 'rootweaver').unlockStage, 10);
+  assert.equal(catalog.find(enemy => enemy.id === 'bloomBroodmother').unlockStage, 14);
+  assert.equal(catalog.find(enemy => enemy.id === 'sporeling').unlockStage, 14);
 });
 
 test('Verdant-9 runtime caps specialist spawns and gives root effects readable counterplay', () => {
@@ -1997,9 +1992,9 @@ test('Stage 12 gives each planet a distinct deterministic encounter role cadence
   ];
   assert.deepEqual(plans.map(plan => plan.role), ['support', 'pressure', 'artillery', 'striker']);
   assert.deepEqual(plans[0].types, ['relay']);
-  assert.deepEqual(plans[1].types, ['cindermaw']);
+  assert.deepEqual(plans[1].types, ['cindermaw', 'slagBurrower']);
   assert.deepEqual(plans[2].types, ['shardcaster']);
-  assert.deepEqual(plans[3].types, ['ricochet']);
+  assert.deepEqual(plans[3].types, ['vinePouncer', 'thornback']);
   assert.ok(plans.every(plan => plan.usedFallback === false));
 });
 
@@ -2615,4 +2610,55 @@ test('Stage 19 exposes reduced-motion controls, accessible labels and minimum bu
   assert.match(indexSource, /input-accessibility-20261216/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.0\.0/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.0\.0/);
+});
+
+
+// Stage 20 — planet-exclusive enemy overhaul.
+test('Stage 20 adds exactly twenty new enemies, five to each planet, without shared roster identities', () => {
+  const added = Rules.planetaryEnemyTypes();
+  assert.equal(added.length, 20);
+  const expected = {
+    'nova-prime': ['riftReaver','prismSentry','echoStalker','foldMarauder','voidHarrier'],
+    pyraxis: ['slagBurrower','emberBomber','obsidianReaver','ventCaller','ashMason'],
+    glaciera: ['frostHowler','crystalMason','mirrorStag','snowSeer','avalancheManta'],
+    'verdant-9': ['vinePouncer','pollenHexer','seedMortar','mycelialOracle','thornTitan']
+  };
+  for (const [planetId, types] of Object.entries(expected)) {
+    assert.equal(types.length, 5);
+    for (const type of types) {
+      assert.ok(added.includes(type), type);
+      assert.ok(Rules.planetEnemyTypes(planetId, 25).includes(type), `${type} is not in ${planetId}`);
+      assert.ok(Rules.planetaryEnemyProfile(type), `${type} missing mechanic profile`);
+      const stats = Rules.enemyStats(type, 18, 'normal', 1.25);
+      assert.ok(stats.hp > 0 && stats.speed > 0 && stats.damage > 0 && stats.radius > 0, type);
+      const codex = Rules.planetEnemyCatalog().find(world => world.id === planetId).enemies.find(entry => entry.id === type);
+      assert.ok(codex && codex.name && codex.description && codex.counterplay.length >= 24, type);
+      assert.match(gameSource, new RegExp(`enemy\\.type === ['"]${type}['"]`));
+      assert.match(gameSource, new RegExp(`case ['"]${type}['"]`));
+    }
+  }
+  const profile = Rules.planetaryEnemyProfile('riftReaver');
+  profile.mechanic = 'tampered';
+  assert.equal(Rules.planetaryEnemyProfile('riftReaver').mechanic, 'portal-flank');
+  assert.equal(Rules.planetaryEnemyProfile('unknownEnemy'), null);
+});
+
+test('Stage 20 planetary enemy attacks use bounded projectiles and hazards with readable telegraphs', () => {
+  assert.match(gameSource, /const PLANETARY_ENEMY_ACTIVE_CAPS/);
+  assert.match(gameSource, /function firePlanetaryEnemyShot/);
+  assert.match(gameSource, /function addPlanetaryRing/);
+  assert.match(gameSource, /function addPlanetaryField/);
+  assert.match(gameSource, /function addPlanetaryMine/);
+  assert.match(gameSource, /function addPlanetaryHazard/);
+  assert.match(gameSource, /function updatePlanetaryEnemy/);
+  assert.match(gameSource, /game\.enemyBullets\.length >= 150/);
+  assert.match(gameSource, /game\.enemyHazards\.length >= 110/);
+  assert.match(gameSource, /function drawPlanetaryEnemyBody/);
+  assert.match(gameSource, /function drawPlanetaryEnemyTelegraph/);
+  assert.match(gameSource, /bullet\.shape === 'planetRing'/);
+  assert.match(gameSource, /bullet\.shape === 'planetField'/);
+  assert.match(gameSource, /bullet\.shape === 'planetMine'/);
+  assert.match(gameSource, /hazard\.kind === 'ice'/);
+  assert.match(gameSource, /enemy\.planetaryBurrowed/);
+  assert.match(gameSource, /mycelialSpeedTimer/);
 });
