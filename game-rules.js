@@ -363,6 +363,40 @@
     'verdant-9': [['skitter',1],['hunter',1],['splitter',2],['thornback',3],['flanker',4],['siphon',6],['sporeWeaver',7],['ricochet',8],['rootweaver',9],['sentinel',10],['bloomBroodmother',13],['sporeling',13],['sniper',14]]
   };
 
+
+  const ELITE_TRAIT_PROFILES = Object.freeze({
+    surge: Object.freeze({
+      id: 'surge', name: 'SURGE', color: '#ffb06b',
+      warning: 0.64, cooldown: 6.1, duration: 0.38, moveSpeed: 230,
+      counterplay: 'Exit the marked forward lane before the lunge; the dash follows its locked direction.'
+    }),
+    weave: Object.freeze({
+      id: 'weave', name: 'WEAVE', color: '#8fe6ff',
+      warning: 0.54, cooldown: 5.7, duration: 0.46, moveSpeed: 190,
+      counterplay: 'Track the side-shift marker and adjust aim after the elite crosses laterally.'
+    }),
+    egress: Object.freeze({
+      id: 'egress', name: 'EGRESS', color: '#b6ed9a',
+      warning: 0.58, cooldown: 6.6, duration: 0.42, moveSpeed: 180,
+      counterplay: 'Do not chase its old position; it withdraws along the marked vector before re-engaging.'
+    })
+  });
+  const ELITE_TRAIT_ORDER = Object.freeze(['surge', 'weave', 'egress']);
+
+  function eliteTraitProfile(planetId, stage, spawnIndex, type) {
+    if (typeof planetId !== 'string' || !Object.prototype.hasOwnProperty.call(PLANET_ENEMY_TABLES, planetId) ||
+        !Number.isFinite(stage) || stage < 1 || !Number.isFinite(spawnIndex) || spawnIndex < 0 ||
+        typeof type !== 'string' || !ENEMIES[type] || type === 'mini' || type === 'sporeling') return null;
+    const resolvedStage = Math.floor(stage);
+    const resolvedSpawn = Math.floor(spawnIndex);
+    let worldSalt = 0;
+    let typeSalt = 0;
+    for (let i = 0; i < planetId.length; i++) worldSalt += planetId.charCodeAt(i);
+    for (let i = 0; i < type.length; i++) typeSalt += type.charCodeAt(i);
+    const traitId = ELITE_TRAIT_ORDER[(worldSalt + resolvedStage * 2 + resolvedSpawn + typeSalt) % ELITE_TRAIT_ORDER.length];
+    return { ...ELITE_TRAIT_PROFILES[traitId] };
+  }
+
   const HOSTILE_CATALOG = {
     skitter: { name: 'Rift Skitter', role: 'Pursuit unit', description: 'A fast close-range attacker that pressures the pilot with relentless movement.' },
     hunter: { name: 'Rift Hunter', role: 'Pursuit unit', description: 'A durable tracker that closes distance and maintains steady pressure.' },
@@ -1383,6 +1417,7 @@
     standardProjectileLife,
     pyreProjectileProfile,
     enemyRankForSpawn,
+    eliteTraitProfile,
     eliteTraitProfile,
     fireDamageProfile,
     absorbHeroShield,
