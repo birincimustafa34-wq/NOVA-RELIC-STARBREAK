@@ -5,7 +5,7 @@
 
 The 3.1.0 roster audit found that Avalanche Manta was scheduled to unlock at Stage 17, but Glaciera's playable campaign contains only 15 stages. The hotfix moves its unlock to **Stage 14**, a regular stage before the Stage 15 finale. A new regression test checks that every scheduled enemy across all four worlds is reachable within that world's actual campaign length, and explicitly checks Avalanche Manta's Stage 13/14 boundary.
 
-The original 3.1.0 test run below remains the historical result for that release. The 3.1.1 hotfix has its own CI run and test count recorded in the latest changelog/QA entry.
+The original 3.1.0 test run below remains the historical result for that release. The 3.1.1 hotfix was verified by GitHub Actions [run #49663089871](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49663089871): both JavaScript syntax checks passed and **207/207** regression tests passed.
 
 
 **Date:** 2026-12-16  
