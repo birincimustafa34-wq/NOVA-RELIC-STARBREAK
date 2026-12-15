@@ -183,6 +183,51 @@
     return { ...profile, target: 3, radius: 48, reward: Math.min(120, 74 + stage * 2) };
   }
 
+  const PLANET_ARENA_INTERACTIONS = {
+    'nova-prime': {
+      id: 'rift-conduit', name: 'RIFT CONDUIT', mechanic: 'surge',
+      description: 'Discharge a wide rift pulse to break up nearby hostile groups.',
+      color: '#c5a5ff', range: 66, radius: 178, cooldown: 22,
+      effectLife: 0.72, damage: 52
+    },
+    pyraxis: {
+      id: 'caldera-vent', name: 'CALDERA VENT', mechanic: 'ember',
+      description: 'Ignite nearby hostiles with a short-lived thermal bloom.',
+      color: '#ff936b', range: 66, radius: 176, cooldown: 24,
+      effectLife: 0.82, burnDuration: 2.4, burnDamage: 3.6, burnTickInterval: 0.6
+    },
+    glaciera: {
+      id: 'cryo-lattice', name: 'CRYO LATTICE', mechanic: 'slow',
+      description: 'Disrupt nearby hostiles with a temporary cryogenic field.',
+      color: '#9ceaff', range: 66, radius: 205, cooldown: 25,
+      effectLife: 3.4, slowDuration: 3.4
+    },
+    'verdant-9': {
+      id: 'spore-ward', name: 'SPORE WARD', mechanic: 'ward',
+      description: 'Harden the pilot frame against incoming damage for a short window.',
+      color: '#a5e98e', range: 66, radius: 76, cooldown: 26,
+      effectLife: 4.1, damageMultiplier: 0.72
+    }
+  };
+
+  function planetArenaInteractionProfile(stage, planetId = 'nova-prime', campaignLength = 25) {
+    if (!Number.isInteger(stage) || !Number.isInteger(campaignLength) ||
+        campaignLength < 1 || campaignLength > 25 || stage < 2 || stage > campaignLength ||
+        bossEncounterForStage(stage, campaignLength)) return null;
+    const profile = PLANET_ARENA_INTERACTIONS[planetId];
+    if (!profile) return null;
+    return { ...profile, stage };
+  }
+
+  function arenaInteractionCanActivate(profile, state = {}) {
+    if (!profile || !state || typeof state !== 'object') return false;
+    return state.phase === 'playing' &&
+      state.waveMode === 'assault' &&
+      state.inRange === true &&
+      Number.isFinite(state.cooldownRemaining) && state.cooldownRemaining <= 0 &&
+      Number.isFinite(state.effectLife) && state.effectLife <= 0;
+  }
+
   function planetContractNodeStep(mechanic, input = {}, progress = 0, delta = 0, duration = 1) {
     const safeInput = input && typeof input === 'object' ? input : {};
     const safeProgress = Number.isFinite(progress) ? Math.max(0, progress) : 0;
@@ -1421,6 +1466,8 @@
     stageMissionProfile,
     planetContractProfile,
     planetContractNodeStep,
+    planetArenaInteractionProfile,
+    arenaInteractionCanActivate,
     stageDuration,
     magnetPullStrength,
     magnetPullSpeed,
