@@ -37,6 +37,7 @@
   const MAX_ACTIVE_ENEMIES = 24;
   const MAX_ENEMIES = 30;
   const MAX_VOLCANIC_HAZARDS = 8;
+  const MAX_ARENA_INTERACTIONS = 1;
   const GLOW_CACHE_LIMIT = 48;
   const GLOW_SPRITE_SIZE = 256;
   const FIRE_HUE_STEPS = 24;
@@ -178,6 +179,7 @@
     bossRewardTarget: null,
     mission: null,
     planetContract: null,
+    arenaInteraction: null,
     upgradeContext: 'level',
     upgradeSelectionLocked: false,
     messageTimer: 0,
@@ -641,12 +643,13 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.7.0</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.8.0</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
         <div class="controlItem"><b>PHASE DASH</b><span>Space · brief invulnerability</span></div>
         <div class="controlItem"><b>RELIC PULSE</b><span>Q · charge by dealing damage</span></div>
+        <div class="controlItem"><b>ARENA RELIC</b><span>E · interact when near a world device</span></div>
       </div>
       <div class="buttonRow"><button class="primaryBtn" id="startButton" type="button">EXPLORE WORLDS ↗</button><button class="secondaryBtn" id="howButton" type="button">MISSION BRIEF</button><button class="secondaryBtn" id="settingsButton" type="button">SETTINGS</button></div>
       <div class="buttonRow codexLaunch"><button class="secondaryBtn" id="hostileCodexButton" type="button">HOSTILE CODEX</button><button class="secondaryBtn" id="pilotArchiveButton" type="button">PILOT ARCHIVE</button></div>
@@ -722,11 +725,13 @@
         <div class="controlItem"><b>PLASMA</b><span>Hold mouse button to fire. On touch screens, hold FIRE to auto-track the nearest threat.</span></div>
         <div class="controlItem"><b>PHASE DASH</b><span>Space / DASH. A short burst of speed and temporary damage immunity.</span></div>
         <div class="controlItem"><b>RELIC PULSE</b><span>Q / PULSE. Charge it by dealing damage; detonates around your ship.</span></div>
+        <div class="controlItem"><b>ARENA RELIC</b><span>E / INTERACT or the touch INTERACT button when close to the glowing device. Each world has one tactical effect per non-boss stage; it recharges after use.</span></div>
         <div class="controlItem"><b>EVOLVE</b><span>Collect cyan motes. Every level grants one of three upgrades.</span></div>
         <div class="controlItem"><b>THREATS</b><span>Amber artillery shots, meteor warning circles, and Rift Lancer lock-ons are telegraphed. Move before they land.</span></div>
         <div class="controlItem"><b>PILOT ARCHIVE</b><span>Every completed run records its world result, mission contracts and relic build locally. Commendations track milestones but provide no combat bonuses.</span></div>
         <div class="controlItem"><b>MISSION CONTRACTS</b><span>Stage 01 teaches survival. Other non-boss stages rotate elimination targets, purple data recovery, and relay defense. For defense, hold inside the marked ring while hostiles can damage the beacon. Complete a contract for bonus score; failure never blocks campaign progress. Boss stages keep their own encounters.</span></div>
         <div class="controlItem"><b>PLANET CONTRACTS</b><span>Optional side contracts appear on non-boss stages from Stage 02: scan Nova resonators, dash through Pyraxis vents, pulse Glaciera anchors, or channel inside Verdant-9 nests. Three markers per stage; complete all three for bonus score. These objectives never block stage or boss progression.</span></div>
+        <div class="controlItem"><b>PLANETARY ARENA RELICS</b><span>From Stage 02, each non-boss stage has one optional world device: Nova's Rift Conduit damages nearby hostiles, Pyraxis' Caldera Vent ignites them, Glaciera's Cryo Lattice slows them, and Verdant-9's Spore Ward reduces incoming damage briefly. Approach and press E / INTERACT. Effects are temporary and recharge; boss stages remain clear.</span></div>
         <div class="controlItem"><b>ANOMALIES</b><span>Ion Storm lanes warn before lightning strikes. Gravity Wake slows hostiles and draws salvage. Rift Bloom rings expand around a rotating safe arc.</span></div>
         <div class="controlItem"><b>RIFT SIPHON</b><span>Stage 04 drain-beams are locked before firing. Dash out of the tether, punish its recovery window, and collect Pulse Cells.</span></div>
         <div class="controlItem"><b>RIFT HERALD</b><span>A shard commander intercepts you after Stage 03. Break its two attack patterns to continue.</span></div>
@@ -1760,7 +1765,7 @@
   function hitPlayer(amount, sourceX, sourceY) {
     const p = game.player;
     if (!p || p.invuln > 0 || game.phase !== 'playing') return;
-    let remaining = amount;
+    let remaining = amount * (p.arenaWardTimer > 0 ? (p.arenaWardMultiplier || 0.72) : 1);
     if (p.shield > 0) {
       const absorbed = Math.min(p.shield, remaining);
       p.shield -= absorbed;
@@ -1925,6 +1930,7 @@
     const p = game.player;
     if (!p) return;
     p.chillTimer = Math.max(0, (p.chillTimer || 0) - dt);
+    p.arenaWardTimer = Math.max(0, (p.arenaWardTimer || 0) - dt);
     if (p.chillTimer <= 0) p.chillStacks = 0;
     p.rootTimer = Math.max(0, (p.rootTimer || 0) - dt);
     p.fireTimer = Math.max(0, p.fireTimer - dt * Rules.chillFireRateMultiplier(p.chillStacks || 0, p.chillTimer > 0));
@@ -2040,10 +2046,159 @@
       nodes:layout.map(([x,y],index)=>({x:W*x,y:H*y,radius:profile.radius,index,progress:0,activated:false})) };
   }
 
+  function createArenaInteraction(profile) {
+    if (!profile || MAX_ARENA_INTERACTIONS < 1) return null;
+    const layouts = [[0.18, 0.30], [0.82, 0.30], [0.20, 0.72], [0.80, 0.72]];
+    const planetOffset = { 'nova-prime': 0, pyraxis: 1, glaciera: 2, 'verdant-9': 3 }[game.planetId] || 0;
+    const [x, y] = layouts[(game.wave + planetOffset) % layouts.length];
+    return {
+      ...profile,
+      x: W * x,
+      y: H * y,
+      cooldownRemaining: 0,
+      effectLife: 0,
+      effectMaxLife: profile.effectLife,
+      effectX: 0,
+      effectY: 0,
+      uses: 0
+    };
+  }
+
+  function activateArenaInteraction() {
+    const interaction = game.arenaInteraction;
+    const player = game.player;
+    if (!interaction || !player) return false;
+    const distance = Math.hypot(player.x - interaction.x, player.y - interaction.y);
+    const inRange = distance <= interaction.range + player.radius;
+    const ready = Rules.arenaInteractionCanActivate(interaction, {
+      phase: game.phase,
+      waveMode: game.waveMode,
+      inRange,
+      cooldownRemaining: interaction.cooldownRemaining,
+      effectLife: interaction.effectLife
+    });
+    if (!ready) {
+      if (game.phase === 'playing' && game.waveMode === 'assault') {
+        if (interaction.cooldownRemaining > 0) showToast(`ARENA RELIC RECHARGING · ${interaction.cooldownRemaining.toFixed(1)}s`);
+        else if (!inRange) showToast(`APPROACH ${interaction.name} TO INTERACT`);
+      }
+      return false;
+    }
+
+    interaction.cooldownRemaining = interaction.cooldown;
+    interaction.effectLife = interaction.effectLife;
+    interaction.effectMaxLife = interaction.effectLife;
+    interaction.effectLife = interaction.effectDuration || interaction.effectLife;
+    interaction.effectMaxLife = interaction.effectLife;
+    interaction.effectX = player.x;
+    interaction.effectY = player.y;
+    interaction.uses++;
+    addBurst(player.x, player.y, interaction.color, 18, 175);
+    game.rings.push({
+      x: player.x, y: player.y, radius: 12,
+      maxRadius: interaction.radius, life: 0.56, maxLife: 0.56,
+      color: interaction.color, heavy: true
+    });
+
+    if (interaction.mechanic === 'surge') {
+      for (const enemy of game.enemies) {
+        if (!enemy.dead && Math.hypot(enemy.x - player.x, enemy.y - player.y) <= interaction.radius + enemy.radius) {
+          damageEnemy(enemy, interaction.damage, true);
+        }
+      }
+      showToast('RIFT CONDUIT // HOSTILES DISRUPTED');
+    } else if (interaction.mechanic === 'ember') {
+      for (const enemy of game.enemies) {
+        if (enemy.dead || Math.hypot(enemy.x - player.x, enemy.y - player.y) > interaction.radius + enemy.radius) continue;
+        const wasBurning = enemy.burnTimer > 0;
+        enemy.burnTimer = Math.max(enemy.burnTimer || 0, interaction.burnDuration);
+        enemy.burnDamage = Math.max(enemy.burnDamage || 0, interaction.burnDamage);
+        enemy.burnTickInterval = interaction.burnTickInterval;
+        if (!wasBurning) enemy.burnTickTimer = interaction.burnTickInterval * 0.45;
+        addParticle(enemy.x, enemy.y, interaction.color, 58, 0.24, 2.8);
+      }
+      showToast('CALDERA VENT // THERMAL BLOOM');
+    } else if (interaction.mechanic === 'slow') {
+      for (const enemy of game.enemies) {
+        if (!enemy.dead && Math.hypot(enemy.x - player.x, enemy.y - player.y) <= interaction.radius + enemy.radius) {
+          enemy.slow = Math.max(enemy.slow || 0, interaction.slowDuration);
+        }
+      }
+      showToast('CRYO LATTICE // HOSTILES SLOWED');
+    } else if (interaction.mechanic === 'ward') {
+      player.arenaWardTimer = Math.max(player.arenaWardTimer || 0, interaction.effectDuration);
+      player.arenaWardMultiplier = interaction.damageMultiplier;
+      showToast('SPORE WARD // FRAME REINFORCED');
+    }
+    updateHUD(true);
+    return true;
+  }
+
+  function updateArenaInteraction(dt) {
+    const interaction = game.arenaInteraction;
+    if (!interaction) return;
+    interaction.cooldownRemaining = Math.max(0, interaction.cooldownRemaining - dt);
+    interaction.effectLife = Math.max(0, interaction.effectLife - dt);
+    if (game.player) game.player.arenaWardTimer = Math.max(0, (game.player.arenaWardTimer || 0) - dt);
+  }
+
+  function drawArenaInteraction() {
+    const interaction = game.arenaInteraction;
+    if (!interaction || game.waveMode !== 'assault') return;
+    const player = game.player;
+    const near = player && Math.hypot(player.x - interaction.x, player.y - interaction.y) <= interaction.range + player.radius;
+    const ready = interaction.cooldownRemaining <= 0 && interaction.effectLife <= 0;
+    const pulse = 1 + Math.sin(worldClock * 3.5) * 0.05;
+    glowCircle(interaction.x, interaction.y, interaction.range * 1.35, hexToRgba(interaction.color, near ? 0.32 : 0.17), 0.12);
+    ctx.save();
+    ctx.translate(interaction.x, interaction.y);
+    ctx.rotate(worldClock * 0.28);
+    ctx.strokeStyle = interaction.color;
+    ctx.fillStyle = hexToRgba(interaction.color, near ? 0.26 : 0.13);
+    ctx.lineWidth = near ? 2.8 : 1.8;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.arc(0, 0, interaction.range * pulse, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.setLineDash([]);
+    polygon(ctx, 0, 0, 21, 6, Math.PI / 6); ctx.fill(); ctx.stroke();
+    polygon(ctx, 0, 0, 10, 4, -Math.PI / 4); ctx.stroke();
+    ctx.fillStyle = '#f3ffff'; ctx.shadowColor = interaction.color; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = interaction.color;
+    ctx.font = '800 8px ui-monospace,monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(interaction.name, interaction.x, interaction.y + interaction.range + 17);
+    if (near && ready) {
+      ctx.fillStyle = '#f1fbff';
+      ctx.fillText('E / TAP', interaction.x, interaction.y + interaction.range + 29);
+    } else if (interaction.cooldownRemaining > 0) {
+      ctx.fillStyle = 'rgba(220,235,255,.72)';
+      ctx.fillText(`RECHARGE ${interaction.cooldownRemaining.toFixed(0)}s`, interaction.x, interaction.y + interaction.range + 29);
+    }
+    if (interaction.effectLife > 0) {
+      const alpha = clamp(interaction.effectLife / Math.max(0.1, interaction.effectMaxLife), 0, 1);
+      ctx.save();
+      ctx.globalAlpha = 0.18 + alpha * 0.46;
+      ctx.strokeStyle = interaction.color;
+      ctx.fillStyle = hexToRgba(interaction.color, 0.09);
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(interaction.effectX, interaction.effectY, interaction.radius * (1.08 - alpha * 0.08), 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    if (interaction.mechanic === 'ward' && player?.arenaWardTimer > 0) {
+      glowCircle(player.x, player.y, player.radius * 2.5, hexToRgba(interaction.color, 0.24), 0.12);
+      ctx.save(); ctx.strokeStyle = interaction.color; ctx.lineWidth = 2; ctx.setLineDash([4, 5]);
+      ctx.beginPath(); ctx.arc(player.x, player.y, player.radius * 2, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+  }
+
   function beginStageMission() {
     const profile = Rules.stageMissionProfile(game.wave, game.planetId, getCampaignStageCount());
     const planetaryProfile = Rules.planetContractProfile(game.wave, game.planetId, getCampaignStageCount());
+    const arenaProfile = Rules.planetArenaInteractionProfile(game.wave, game.planetId, getCampaignStageCount());
     game.planetContract = createPlanetContract(planetaryProfile);
+    game.arenaInteraction = createArenaInteraction(arenaProfile);
     if (!profile) { game.mission = null; return; }
     game.mission = { ...profile, progress: 0, cacheDrops: 0, active: true, resolved: false, success: false,
       beaconX: W * 0.5, beaconY: H * 0.5, beaconHealth: profile.beaconHp || 0, beaconDamageTimer: profile.damageInterval || 0 };
@@ -4009,6 +4164,7 @@
     if (game.phase !== 'playing') return;
     updatePlanetContract(dt);
     if (game.phase !== 'playing') return;
+    updateArenaInteraction(dt);
     updateHerald(dt);
     if (game.phase !== 'playing') return;
     updateBoss(dt);
@@ -4045,6 +4201,20 @@
       else if (mission.type === 'elimination') missionHud.textContent = `MISSION OBJECTIVE · ELIMINATE ${mission.progress} / ${mission.target}`;
       else if (mission.type === 'salvage') missionHud.textContent = `MISSION OBJECTIVE · RECOVER DATA ${mission.progress} / ${mission.target}`;
       else missionHud.textContent = `MISSION OBJECTIVE · HOLD ${Math.ceil(Math.max(0, mission.targetSeconds - mission.progress))}s · RELAY ${Math.ceil(mission.beaconHealth)}%`;
+    }
+    const arenaInteractionHud = $('arenaInteractionHud');
+    const arenaInteraction = game.arenaInteraction;
+    if (!arenaInteraction || game.waveMode !== 'assault') {
+      arenaInteractionHud.style.display = 'none';
+      arenaInteractionHud.textContent = '';
+    } else {
+      const inRange = Math.hypot(p.x - arenaInteraction.x, p.y - arenaInteraction.y) <= arenaInteraction.range + p.radius;
+      arenaInteractionHud.style.display = 'block';
+      if (arenaInteraction.effectLife > 0) arenaInteractionHud.textContent = `ARENA RELIC · ${arenaInteraction.name} · ACTIVE`;
+      else if (arenaInteraction.cooldownRemaining > 0) arenaInteractionHud.textContent = `ARENA RELIC · ${arenaInteraction.name} · RECHARGING ${arenaInteraction.cooldownRemaining.toFixed(1)}s`;
+      else arenaInteractionHud.textContent = inRange
+        ? `ARENA RELIC · ${arenaInteraction.name} · E / TAP TO ACTIVATE`
+        : `ARENA RELIC · ${arenaInteraction.name} · APPROACH DEVICE`;
     }
     const planetContractHud = $('planetContractHud');
     const contract = game.planetContract;
@@ -5077,6 +5247,7 @@
     drawBackground(frameDt);
     drawMissionBeacon();
     drawPlanetContract();
+    drawArenaInteraction();
     drawWeather();
     drawMeteors();
     for (const enemy of game.enemies) if (!enemy.dead) drawEnemy(enemy);
@@ -5167,6 +5338,7 @@
     if (game.phase === 'playing') {
       if (!event.repeat && key === 'Space') activateDash();
       if (!event.repeat && key === 'KeyQ') activatePulse();
+      if (!event.repeat && key === 'KeyE') activateArenaInteraction();
       if (!event.repeat && (key === 'KeyP' || key === 'Escape')) pauseRun();
       if (!event.repeat && key === 'KeyM') { settings.sound = !settings.sound; showToast(settings.sound ? 'AUDIO ONLINE' : 'AUDIO MUTED'); }
     } else if (game.phase === 'upgrade') {
@@ -5213,6 +5385,7 @@
     fire.addEventListener('pointerup', stopFire); fire.addEventListener('pointercancel', stopFire); fire.addEventListener('lostpointercapture', stopFire);
     $('touchDash').addEventListener('pointerdown', event => { event.preventDefault(); activateDash(); });
     $('touchPulse').addEventListener('pointerdown', event => { event.preventDefault(); activatePulse(); });
+    $('touchInteract').addEventListener('pointerdown', event => { event.preventDefault(); activateArenaInteraction(); });
   }
 
   function bindInput() {
