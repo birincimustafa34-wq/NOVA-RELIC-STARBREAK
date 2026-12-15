@@ -85,6 +85,7 @@
       palette:{sky:['#113b37','#0a201f','#050c17'],nebulaHues:[142,164,180,196,112],starHue:155,glow:'#7effc5',surface:['#8bd76d','#268d67','#103b42'],rings:true,banded:true} }
   ];
   let planetCarouselStart = 0;
+  let selectedExpeditionChallengeId = 'standard';
 
   const MID_BOSS_ROSTER = [
     { kind: 'herald', name: 'RIFT HERALD · SHARD COMMANDER', color: '#b69aff', hp: 1120 },
@@ -180,6 +181,7 @@
     mission: null,
     planetContract: null,
     arenaInteraction: null,
+    challenge: null,
     upgradeContext: 'level',
     upgradeSelectionLocked: false,
     messageTimer: 0,
@@ -223,6 +225,27 @@
   }
 
   let progressionProfileState = loadProgressionProfile();
+
+  const EXPEDITION_CHALLENGE_KEY = 'novaRelicChallenges';
+
+  function loadExpeditionChallengeRecords() {
+    try {
+      const raw = localStorage.getItem(EXPEDITION_CHALLENGE_KEY);
+      return Rules.normalizeExpeditionChallengeRecords(raw ? JSON.parse(raw) : null, PILOT_PLANET_IDS);
+    } catch (_) {
+      return Rules.emptyExpeditionChallengeRecords(PILOT_PLANET_IDS);
+    }
+  }
+
+  function saveExpeditionChallengeRecords() {
+    try {
+      localStorage.setItem(EXPEDITION_CHALLENGE_KEY, JSON.stringify(expeditionChallengeRecordsState));
+    } catch (_) {
+      /* Blocked or full storage keeps challenge records available for this session. */
+    }
+  }
+
+  let expeditionChallengeRecordsState = loadExpeditionChallengeRecords();
 
   function buildReportMarkup(build) {
     const labels = build.upgrades.slice(0, 5).map(item =>
@@ -582,7 +605,7 @@
 
 
   function showPilotArchive() {
-    modalContent.classList.remove('planetPanel', 'codexPanel');
+    modalContent.classList.remove('planetPanel', 'codexPanel', 'challengePanel');
     modalContent.classList.add('archivePanel');
     game.phase = 'title';
     overlay.classList.add('visible');
@@ -604,6 +627,15 @@
       '<span class="tag" title="' + item.description + '">' + item.name + ' · ' +
       (item.unlocked ? 'UNLOCKED' : item.progress + '/' + item.target) + '</span>'
     ).join('');
+    const challengeRecent = expeditionChallengeRecordsState.recentRuns.length
+      ? expeditionChallengeRecordsState.recentRuns.map(run => {
+        const planet = getPlanetConfig(run.planetId);
+        const challenge = Rules.expeditionChallengeProfile(run.challengeId);
+        return '<div class="controlItem"><b>' + planet.name + ' · ' + challenge.name + '</b><span>' +
+          (run.victory ? 'CAMPAIGN CLEARED' : 'RUN ENDED') + ' · STAGE ' + run.stage +
+          ' · ' + formatScore(run.score) + ' CHALLENGE SCORE · BASE ' + formatScore(run.baseScore) + '</span></div>';
+      }).join('')
+      : '<div class="controlItem"><b>NO CHALLENGE RECORDS</b><span>Complete a non-standard expedition protocol to create the first record.</span></div>';
     const recent = progressionProfileState.recentRuns.length
       ? progressionProfileState.recentRuns.map(run => {
         const planet = getPlanetConfig(run.planetId);
@@ -624,6 +656,7 @@
       '<h3 class="archiveHeading">WORLD RECORDS</h3><div class="controlGrid">' + worldCards + '</div>',
       '<h3 class="archiveHeading">COMMENDATIONS</h3><div class="tagRow archiveMedals">' + medals + '</div>',
       '<h3 class="archiveHeading">RECENT RUNS & BUILDS</h3><div class="controlGrid">' + recent + '</div>',
+      '<h3 class="archiveHeading">EXPEDITION CHALLENGE RECORDS · ' + expeditionChallengeRecordsState.totals.runs + '</h3><div class="controlGrid">' + challengeRecent + '</div>',
       '<div class="buttonRow"><button class="secondaryBtn" id="archiveBack" type="button">BACK TO TITLE</button></div>',
       '<p class="archivePrivacy">LOCAL SAVE · NO ACCOUNT · NO NETWORK UPLOAD</p>'
     ].join(''));
@@ -631,7 +664,7 @@
   }
 
   function showTitle() {
-    modalContent.classList.remove('planetPanel', 'codexPanel', 'archivePanel');
+    modalContent.classList.remove('planetPanel', 'codexPanel', 'archivePanel', 'challengePanel');
     game.phase = 'title';
     overlay.classList.add('visible');
     hud.style.display = 'none';
@@ -643,7 +676,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.8.0</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">PLANET-SPECIFIC HOSTILES</span><span class="tag">ASCENSION UPDATE 2.9.0</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button</span></div>
@@ -673,7 +706,7 @@
           <div class="planetDesignation">${planet.designation}</div>
           <h3>${planet.name}</h3><p>${planet.description}</p>
           <div class="planetStats"><span><b>${planet.stages}</b> STAGES</span><span class="planetThreat threat-${planet.threat.toLowerCase()}">${planet.threat}</span></div>
-          <button class="planetPlay" type="button" data-planet-play="${planet.id}">PLAY</button>
+          <button class="planetPlay" type="button" data-planet-play="${planet.id}">SELECT</button>
         </div>
       </article>`;
   }
@@ -687,7 +720,7 @@
     modalContent.innerHTML = `
       <div class="eyebrow">ORBITAL ATLAS // FOUR WORLDS ONLINE</div>
       <h2 class="planetTitle">Choose your destination.</h2>
-      <p class="modalSub">Every planet has its own campaign length, hostile roster, atmosphere and threat rating. Select PLAY to launch into that world's first stage.</p>
+      <p class="modalSub">Every planet has its own campaign length, hostile roster, atmosphere and threat rating. Select a world, then choose a challenge protocol or the unchanged standard campaign.</p>
       <div class="planetCarouselHead"><span>AVAILABLE CAMPAIGNS</span><b>${String(from).padStart(2, '0')}–${String(to).padStart(2, '0')} / 04</b></div>
       <div class="planetGrid">${visible.map((planet, offset) => planetCardMarkup(planet, planetCarouselStart + offset)).join('')}</div>
       <div class="planetNav">
@@ -701,12 +734,57 @@
     $('planetBack').addEventListener('click', showTitle);
     $('planetCodexButton').addEventListener('click', () => showHostileCodex('atlas'));
     modalContent.querySelectorAll('[data-planet-play]').forEach(button => {
-      button.addEventListener('click', () => startRun(button.dataset.planetPlay));
+      button.addEventListener('click', () => showChallengeSelect(button.dataset.planetPlay));
+    });
+  }
+
+
+  function showChallengeSelect(planetId) {
+    const planet = PLANETS.find(item => item.id === planetId);
+    if (!planet) {
+      showPlanetSelect();
+      return;
+    }
+    game.phase = 'title';
+    modalContent.classList.remove('planetPanel', 'archivePanel', 'codexPanel');
+    modalContent.classList.add('challengePanel');
+    setOverlay('');
+    const profiles = Rules.expeditionChallengeProfiles();
+    const cards = profiles.map(profile => {
+      const bonus = Math.round((profile.scoreMultiplier - 1) * 100);
+      const modifiers = profile.modifiers;
+      const tags = [];
+      if (modifiers.spawnRateMultiplier > 1) tags.push('16% FASTER SPAWNS');
+      if (modifiers.playerHullMultiplier < 1) tags.push('25% LESS HULL');
+      if (modifiers.playerShieldMultiplier < 1) tags.push('25% LESS SHIELD');
+      if (modifiers.incomingDamageMultiplier > 1) tags.push('18% MORE INCOMING DAMAGE');
+      if (!tags.length) tags.push('ORIGINAL CAMPAIGN RULES');
+      return `
+        <article class="challengeCard">
+          <div class="challengeMeta"><span>${profile.tier}</span><b>${bonus ? '+' + bonus + '% RECORD BONUS' : 'BASELINE SCORE'}</b></div>
+          <h3>${profile.name}</h3>
+          <p>${profile.description}</p>
+          <div class="tagRow challengeTags">${tags.map(tag => '<span class="tag">' + tag + '</span>').join('')}</div>
+          <button class="challengeStart" type="button" data-challenge-start="${profile.id}">${profile.id === 'standard' ? 'START STANDARD' : 'ACTIVATE CHALLENGE'}</button>
+        </article>`;
+    }).join('');
+    modalContent.innerHTML = `
+      <div class="eyebrow">EXPEDITION PROTOCOL // ${planet.name}</div>
+      <h2 class="modalTitle">Set the terms of survival.</h2>
+      <p class="modalSub">Choose one protocol. Modifiers are fixed and shown before launch. Challenge bonuses are tracked separately and never alter the standard campaign record.</p>
+      <div class="challengeGrid">${cards}</div>
+      <div class="buttonRow challengeFooter"><button class="secondaryBtn" id="challengeBack" type="button">BACK TO WORLDS</button></div>`;
+    $('challengeBack').addEventListener('click', showPlanetSelect);
+    modalContent.querySelectorAll('[data-challenge-start]').forEach(button => {
+      button.addEventListener('click', () => {
+        selectedExpeditionChallengeId = button.dataset.challengeStart;
+        startRun(planet.id, selectedExpeditionChallengeId);
+      });
     });
   }
 
   function showPlanetSelect() {
-    modalContent.classList.remove('codexPanel');
+    modalContent.classList.remove('codexPanel', 'archivePanel', 'challengePanel');
     game.phase = 'title';
     planetCarouselStart = 0;
     setOverlay('');
@@ -715,7 +793,7 @@
   }
 
   function showBrief() {
-    modalContent.classList.remove('planetPanel');
+    modalContent.classList.remove('planetPanel', 'challengePanel');
     game.phase = 'title';
     setOverlay(`
       <div class="eyebrow">PILOT FIELD MANUAL // 01</div>
@@ -738,6 +816,7 @@
         <div class="controlItem"><b>WARDEN</b><span>Phase II begins below 50% health. Its final cross-lattice attack pattern starts below 25%.</span></div>
         <div class="controlItem"><b>NEW RELICS</b><span>Aegis Matrix strengthens shield recovery. Phase Echo adds damage to your dash.</span></div>
         <div class="controlItem"><b>RELIC SYNERGY PATHS</b><span>Pair Overclock ×2 with Chain Arc for ARC OVERDRIVE; Phase Weave with Phase Echo for PHASE STRIKER; Prismatic Pyre with Thermal Infusion for PRISMATIC ARTILLERY; or Aegis Matrix with Aegis Orbit for AEGIS BULWARK. Each path grants one fixed, capped bonus shown in your build report and Pilot Archive. Extra ranks do not multiply synergy bonuses.</span></div>
+        <div class="controlItem"><b>EXPEDITION CHALLENGES</b><span>Choose Standard, Rift Pressure, Glass Frame or Deadly Signal before launch. Challenge modifiers are fixed and visible; their bonus scores are stored separately from normal campaign records.</span></div>
       </div>
       <div class="buttonRow"><button class="primaryBtn" id="briefStart" type="button">CHOOSE PLANET</button><button class="secondaryBtn" id="briefBack" type="button">BACK</button></div>`);
     $('briefStart').addEventListener('click', showPlanetSelect);
@@ -791,9 +870,11 @@
     };
   }
 
-  function startRun(planetId = game.planetId) {
+  function startRun(planetId = game.planetId, challengeId = selectedExpeditionChallengeId) {
     game.planetId = PLANETS.some(planet => planet.id === planetId) ? planetId : PLANETS[0].id;
-    modalContent.classList.remove('planetPanel', 'archivePanel', 'codexPanel');
+    game.challenge = Rules.expeditionChallengeProfile(challengeId);
+    selectedExpeditionChallengeId = game.challenge.id;
+    modalContent.classList.remove('planetPanel', 'archivePanel', 'codexPanel', 'challengePanel');
     makeBackdrop();
     runtimeFault = null;
     sound('level');
@@ -816,6 +897,11 @@
     game.comboTimer = 0;
     game.survivalPointsTimer = 0;
     game.player = createPlayer();
+    const challengeModifiers = game.challenge.modifiers;
+    game.player.maxHp = Math.max(1, Math.round(game.player.maxHp * challengeModifiers.playerHullMultiplier));
+    game.player.hp = game.player.maxHp;
+    game.player.maxShield = Math.max(0, Math.round(game.player.maxShield * challengeModifiers.playerShieldMultiplier));
+    game.player.shield = game.player.maxShield;
     game.mission = null;
     beginStageMission();
     game.enemies = [];
@@ -919,6 +1005,22 @@
       missionFailures: game.missionFailures, upgrades: game.player?.upgrades || {}, timestamp: Date.now()
     }, PILOT_PLANET_IDS);
     saveProgressionProfile();
+    const challengeProfile = game.challenge || Rules.expeditionChallengeProfile('standard');
+    const challengeScore = challengeProfile.id === 'standard'
+      ? null
+      : Rules.expeditionChallengeScore(challengeProfile.id, game.score);
+    if (challengeScore !== null) {
+      expeditionChallengeRecordsState = Rules.recordExpeditionChallengeRun(expeditionChallengeRecordsState, {
+        planetId: game.planetId, challengeId: challengeProfile.id, victory,
+        baseScore: game.score, stage: game.wave, timestamp: Date.now()
+      }, PILOT_PLANET_IDS);
+      saveExpeditionChallengeRecords();
+    }
+    const challengeResultMarkup = challengeScore === null ? '' : `
+      <div class="resultBuild">
+        <div class="eyebrow">EXPEDITION CHALLENGE // ${challengeProfile.name}</div>
+        <p>Challenge record score: <b>${formatScore(challengeScore)}</b> · Base campaign score: ${formatScore(game.score)} · ${Math.round((challengeProfile.scoreMultiplier - 1) * 100)}% record bonus.</p>
+      </div>`;
     const buildReport = buildReportMarkup(build);
     const contractText = game.missionClears + ' SECURED · ' + game.missionFailures + ' FAILED';
     setOverlay(`
@@ -926,6 +1028,7 @@
       <h2 class="titleLogo" style="font-size:clamp(34px,6vw,54px);color:${victory ? '#8cf8ff' : '#ff9ab2'}">${victory ? 'STARBREAK' : 'RIFTBOUND'}</h2>
       <p class="subtitle">${victory ? 'The relay wakes. Five relic shards lock into the core, and the signal finally has an answer.' : 'The frame goes dark, but the salvage log survives. Recalibrate and take another route through the rift.'}</p>
       <div class="resultStat"><div><span>FINAL SCORE</span><b>${formatScore(game.score)}</b></div><div><span>BEST SCORE</span><b>${formatScore(game.best)}</b></div><div><span>ELIMINATIONS</span><b>${game.kills}</b></div></div>
+      ${challengeResultMarkup}
       ${buildReport}
       <p class="buildFooter">MISSION CONTRACTS · ${contractText} · BOSSES DEFEATED · ${game.bossesDefeated}</p>
       <div class="buttonRow"><button class="primaryBtn" id="againButton" type="button">${victory ? 'RUN IT AGAIN ↗' : 'RETRY SEQUENCE ↗'}</button><button class="secondaryBtn" id="resultArchive" type="button">PILOT ARCHIVE</button><button class="secondaryBtn" id="resultTitle" type="button">MAIN MENU</button></div>`);
@@ -1749,7 +1852,7 @@
   function applyPlayerBurnTick(amount) {
     const p = game.player;
     if (!p || game.phase !== 'playing') return;
-    let remaining = Math.max(0, amount);
+    let remaining = Math.max(0, amount) * (game.challenge?.modifiers?.incomingDamageMultiplier || 1);
     if (p.shield > 0) {
       const absorbed = Math.min(p.shield, remaining);
       p.shield -= absorbed;
@@ -1765,7 +1868,7 @@
   function hitPlayer(amount, sourceX, sourceY) {
     const p = game.player;
     if (!p || p.invuln > 0 || game.phase !== 'playing') return;
-    let remaining = amount * (p.arenaWardTimer > 0 ? (p.arenaWardMultiplier || 0.72) : 1);
+    let remaining = amount * (game.challenge?.modifiers?.incomingDamageMultiplier || 1) * (p.arenaWardTimer > 0 ? (p.arenaWardMultiplier || 0.72) : 1);
     if (p.shield > 0) {
       const absorbed = Math.min(p.shield, remaining);
       p.shield -= absorbed;
@@ -2383,7 +2486,7 @@
       for (const enemy of game.enemies) if (!enemy.dead) activeCount++;
       if (game.spawnTimer <= 0 && activeCount < MAX_ACTIVE_ENEMIES) {
         spawnEnemy();
-        game.spawnTimer = Rules.spawnInterval(game.wave, getPlanetConfig().spawnRate) * rand(0.76, 1.28);
+        game.spawnTimer = Rules.spawnInterval(game.wave, getPlanetConfig().spawnRate * (game.challenge?.modifiers?.spawnRateMultiplier || 1)) * rand(0.76, 1.28);
       }
       if (game.waveTimer <= 0) sealStageGate();
     } else if (game.waveMode === 'clearing') {
