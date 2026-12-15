@@ -10,7 +10,7 @@
 - Challenge records use the independent, versioned `novaRelicChallenges` local-storage key, with normalized data, a per-world/per-challenge best score and up to eight recent runs. Invalid or blocked storage falls back to an in-memory session record.
 - The world selection now opens a dedicated protocol selection screen. Results and challenge best scores are visible in the Pilot Archive.
 - Automated regression coverage includes modifier values, baseline parity, score calculations, corrupt/unsupported record normalization, bounded history, and runtime/UI wiring.
-- Browser playthrough, physical-device testing and FPS/thermal benchmarking are not claimed.
+- GitHub Actions run [49648991005](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49648991005) passed both JavaScript syntax checks and **198/198** regression tests. Browser playthrough, device testing and FPS/thermal benchmarking were not performed.
 
 ## NOVA//RELIC — STARBREAK 2.8.0: PLANETARY ARENA INTERACTIONS
 
