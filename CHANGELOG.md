@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.7.0 — Relic Synergy Paths
+
+- Added four deterministic Relic combinations with fixed bonuses: ARC OVERDRIVE (6% faster primary-shot cadence), PHASE STRIKER (+12% dash-wake damage), PRISMATIC ARTILLERY (+12% burn tick damage) and AEGIS BULWARK (+0.4 shield regeneration per second after the existing recovery delay).
+- Bonus values are applied once at each combination threshold; additional ranks do not compound them.
+- Upgrade choices preview newly completed synergies, the unlock is announced once, and build reports/Pilot Archive show active synergy names.
+- Derived all effects from existing upgrade ranks; no save schema or entity/projectile budget changes.
+- GitHub Actions run 49637929066 passed both JavaScript syntax checks and 189/189 regression tests.
+- Browser playthrough, device testing and FPS/thermal benchmarking were not performed.
+
 ## 2.6.0 — Mechanically Distinct Elite Traits
 
 - Added two deterministic elite traits: Phase Step (telegraphed lateral reposition) and Arc Guard (a short frontal guard with a visible vulnerable rear).
