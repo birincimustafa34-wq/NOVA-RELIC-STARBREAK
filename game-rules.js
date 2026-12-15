@@ -31,6 +31,26 @@
     auroraLancer: { hp: 92, speed: 82, radius: 16, damage: 17, score: 250, xp: 50, color: 'aurora' },
     rootweaver: { hp: 96, speed: 52, radius: 18, damage: 11, score: 240, xp: 47, color: 'root' },
     bloomBroodmother: { hp: 132, speed: 36, radius: 22, damage: 10, score: 275, xp: 55, color: 'brood' },
+    riftReaver: { hp: 88, speed: 112, radius: 15, damage: 14, score: 220, xp: 43, color: 'riftReaver' },
+    prismSentry: { hp: 104, speed: 36, radius: 16, damage: 13, score: 245, xp: 48, color: 'prismSentry' },
+    echoStalker: { hp: 72, speed: 102, radius: 14, damage: 12, score: 230, xp: 45, color: 'echoStalker' },
+    foldMarauder: { hp: 94, speed: 88, radius: 16, damage: 18, score: 250, xp: 49, color: 'foldMarauder' },
+    voidHarrier: { hp: 84, speed: 72, radius: 16, damage: 13, score: 255, xp: 50, color: 'voidHarrier' },
+    slagBurrower: { hp: 112, speed: 72, radius: 18, damage: 17, score: 235, xp: 45, color: 'slagBurrower' },
+    emberBomber: { hp: 78, speed: 50, radius: 16, damage: 12, score: 240, xp: 47, color: 'emberBomber' },
+    obsidianReaver: { hp: 120, speed: 64, radius: 20, damage: 22, score: 255, xp: 50, color: 'obsidianReaver' },
+    ventCaller: { hp: 96, speed: 42, radius: 18, damage: 14, score: 265, xp: 53, color: 'ventCaller' },
+    ashMason: { hp: 108, speed: 52, radius: 19, damage: 13, score: 260, xp: 52, color: 'ashMason' },
+    frostHowler: { hp: 98, speed: 58, radius: 18, damage: 14, score: 245, xp: 49, color: 'frostHowler' },
+    crystalMason: { hp: 110, speed: 44, radius: 20, damage: 15, score: 255, xp: 51, color: 'crystalMason' },
+    mirrorStag: { hp: 86, speed: 92, radius: 16, damage: 16, score: 250, xp: 50, color: 'mirrorStag' },
+    snowSeer: { hp: 80, speed: 48, radius: 17, damage: 12, score: 265, xp: 54, color: 'snowSeer' },
+    avalancheManta: { hp: 118, speed: 88, radius: 18, damage: 16, score: 280, xp: 56, color: 'avalancheManta' },
+    vinePouncer: { hp: 82, speed: 98, radius: 16, damage: 16, score: 235, xp: 46, color: 'vinePouncer' },
+    pollenHexer: { hp: 88, speed: 54, radius: 17, damage: 12, score: 250, xp: 50, color: 'pollenHexer' },
+    seedMortar: { hp: 104, speed: 40, radius: 19, damage: 14, score: 255, xp: 52, color: 'seedMortar' },
+    mycelialOracle: { hp: 112, speed: 46, radius: 20, damage: 9, score: 270, xp: 55, color: 'mycelialOracle' },
+    thornTitan: { hp: 148, speed: 32, radius: 23, damage: 18, score: 285, xp: 58, color: 'thornTitan' },
     sporeling: { hp: 24, speed: 136, radius: 9, damage: 7, score: 30, xp: 7, color: 'sporeling' }
   };
 
@@ -402,10 +422,23 @@
   }
 
   const PLANET_ENEMY_TABLES = {
-    'nova-prime': [['skitter',1],['hunter',1],['artillery',2],['sentinel',3],['lancer',3],['splitter',4],['siphon',6],['sniper',7],['relay',9],['flanker',11],['riftConductor',12],['ricochet',16],['nullAnchor',19]],
-    pyraxis: [['cindermaw',1],['magmaMortar',3],['embercoil',4],['fissureSower',7],['ashwing',9],['basaltBulwark',13]],
-    glaciera: [['aegisWarden',1],['phaseWraith',3],['shardcaster',5],['cryoSapper',8],['auroraLancer',11]],
-    'verdant-9': [['skitter',1],['hunter',1],['splitter',2],['thornback',3],['flanker',4],['siphon',6],['sporeWeaver',7],['ricochet',8],['rootweaver',9],['sentinel',10],['bloomBroodmother',13],['sporeling',13],['sniper',14]]
+    'nova-prime': [
+      ['skitter',1],['hunter',1],['artillery',2],['sentinel',3],['lancer',3],['riftReaver',3],
+      ['splitter',4],['prismSentry',5],['siphon',6],['sniper',7],['echoStalker',8],['relay',9],
+      ['flanker',11],['riftConductor',12],['foldMarauder',13],['ricochet',16],['voidHarrier',18],['nullAnchor',19]
+    ],
+    pyraxis: [
+      ['cindermaw',1],['slagBurrower',1],['magmaMortar',3],['embercoil',4],['emberBomber',4],
+      ['fissureSower',7],['obsidianReaver',7],['ashwing',9],['ventCaller',11],['basaltBulwark',13],['ashMason',16]
+    ],
+    glaciera: [
+      ['aegisWarden',1],['frostHowler',1],['phaseWraith',3],['crystalMason',4],['shardcaster',5],
+      ['mirrorStag',7],['cryoSapper',8],['auroraLancer',11],['snowSeer',12],['avalancheManta',17]
+    ],
+    'verdant-9': [
+      ['vinePouncer',1],['thornback',3],['pollenHexer',4],['sporeWeaver',7],['seedMortar',8],
+      ['rootweaver',10],['mycelialOracle',12],['bloomBroodmother',14],['sporeling',14],['thornTitan',16]
+    ]
   };
 
 
@@ -439,6 +472,26 @@
     rootweaver: { name: 'Rootweaver', role: 'Vine lane controller', description: 'A Verdant-9 plant-engine that grows a temporary root wall across the pilot’s route. Crossing the living line briefly roots the frame.' },
     bloomBroodmother: { name: 'Bloom Broodmother', role: 'Brood support', description: 'A slow biological carrier that periodically releases a bounded pair of fast sporelings to pressure open space.' },
     sporeling: { name: 'Sporeling', role: 'Brood minion', description: 'A small summoned Verdant organism. It has little armour, but accelerates toward the pilot in a pack.' },
+    riftReaver: { name: 'Rift Reaver', role: 'Portal assassin', description: 'A Nova Prime hunter that marks a side aperture, vanishes from its current lane, then reappears beside the pilot. The origin flare and destination ring show where the strike can emerge.' },
+    prismSentry: { name: 'Prism Sentry', role: 'Refractive artillery', description: 'A stationary signal turret that focuses a bright centre ray before splitting its shot into two angled refractions. Break line of sight during the tell, then move through the gaps.' },
+    echoStalker: { name: 'Echo Stalker', role: 'Temporal marksman', description: 'A quick rift predator that records the pilot’s position and sends a delayed echo shot through that old lane, then corrects with a second shot at the new position.' },
+    foldMarauder: { name: 'Fold Marauder', role: 'Gate skirmisher', description: 'A spatial raider that opens paired gates and folds through the arena to a marked exit. Its arrival releases a short crossfire from both gate mouths.' },
+    voidHarrier: { name: 'Void Harrier', role: 'Gap-ring controller', description: 'A hovering anomaly that launches an expanding ring with one rotating safe gap. Read the moving aperture and pass through it rather than trying to outrun the wave.' },
+    slagBurrower: { name: 'Slag Burrower', role: 'Subsurface ambusher', description: 'A Pyraxis tunneller that dives beneath the arena, tracks the pilot while untargetable, then erupts at a marked offset. Leave the orange emergence circle before it surfaces.' },
+    emberBomber: { name: 'Ember Bomber', role: 'Cluster mine layer', description: 'A volcanic bomber that drops two timed cinder charges around the pilot’s predicted route. Their fuses are visible; leave both blast circles before ignition.' },
+    obsidianReaver: { name: 'Obsidian Reaver', role: 'Cleave duelist', description: 'A close-range blade beast that winds up a broad frontal cleave. Step behind its shoulder or create distance before the arc releases.' },
+    ventCaller: { name: 'Vent Caller', role: 'Sequential eruption controller', description: 'A Pyraxis seer marks three offset vents that erupt in sequence rather than together. Keep moving across the safe intervals between each burst.' },
+    ashMason: { name: 'Ash Mason', role: 'Thermal wall builder', description: 'A siege architect that raises a temporary burning wall across the pilot’s projected route. The line is harmless during its warning phase; cross before it hardens or wait for it to cool.' },
+    frostHowler: { name: 'Frost Howler', role: 'Expanding cryo-wave', description: 'A Glaciera beast that releases a full-radius freezing wave. The expanding edge can be dashed through, but standing still lets it catch the frame.' },
+    crystalMason: { name: 'Crystal Mason', role: 'Ice barricade builder', description: 'A crystal engineer that joins three ice segments into a short-lived triangular barricade. The lines chill on contact and break the safest route around the hostile.' },
+    mirrorStag: { name: 'Mirror Stag', role: 'Refraction duelist', description: 'A fast glacier hunter that stores incoming pressure, then side-slips and releases a mirrored pair of shards along its old and new angles.' },
+    snowSeer: { name: 'Snow Seer', role: 'Frostfield controller', description: 'A long-range oracle that seeds a drifting cold field at the pilot’s predicted position. The cloud slows and chills on contact but fades quickly.' },
+    avalancheManta: { name: 'Avalanche Manta', role: 'Glide-line attacker', description: 'A broad ice glider sweeps across a long diagonal lane, leaving a narrow freezing wake and a final crescent of shards. Move perpendicular to its marked route.' },
+    vinePouncer: { name: 'Vine Pouncer', role: 'Root-jump ambusher', description: 'A Verdant hunter crouches, leaps to the pilot’s predicted position, then roots two crossing lanes beneath its landing point. Leave the landing bloom and avoid the fresh vines.' },
+    pollenHexer: { name: 'Pollen Hexer', role: 'Spore-cloud controller', description: 'A mobile hexer releases a lingering pollen bloom around a marked point. The cloud applies repeated disorientation chill, so break away rather than fighting inside it.' },
+    seedMortar: { name: 'Seed Mortar', role: 'Pod artillery', description: 'A rooted seed launcher plants three pods around the pilot. Each pod arms slowly and bursts into a short thorn spray when approached.' },
+    mycelialOracle: { name: 'Mycelial Oracle', role: 'Regenerative support', description: 'A support organism pulses through its mycelial network, repairing nearby hostiles and briefly accelerating their movement. Focus it before a damaged pack can recover.' },
+    thornTitan: { name: 'Thorn Titan', role: 'Crosswall guardian', description: 'A massive Verdant guardian grows four thorn walls that converge on the pilot’s predicted position, leaving deliberate gaps between the roots. Read the cross and escape through a quadrant.' },
     mini: { name: 'Splitter Fragment', role: 'Swarm fragment', description: 'A small, fast fragment released when a Rift Splitter is destroyed.' }
   };
 
@@ -472,6 +525,26 @@
     rootweaver: { element: 'BIO', threat: 3, counterplay: 'Respect the projected root wall; cross only after the living line fades.' },
     bloomBroodmother: { element: 'BIO', threat: 3, counterplay: 'Prioritize the Broodmother before its minions fill the arena; clear any Sporelings that escape.' },
     sporeling: { element: 'BIO', threat: 1, counterplay: 'Remove it quickly while it is still fragile and before several can converge.' },
+    riftReaver: { element: 'RIFT', threat: 3, counterplay: 'Move out of the marked exit ring; punish the reappearance recovery before it can open another gate.' },
+    prismSentry: { element: 'RIFT', threat: 2, counterplay: 'Break its firing lane during the focus tell, then cross between the refracted bolts.' },
+    echoStalker: { element: 'RIFT', threat: 2, counterplay: 'The first shot targets the recorded lane; change direction before the delayed correction shot.' },
+    foldMarauder: { element: 'RIFT', threat: 3, counterplay: 'Track both gate markers. Leave the exit flare and do not stand in line with either gate when the crossfire opens.' },
+    voidHarrier: { element: 'GRAVITY', threat: 3, counterplay: 'Follow the rotating gap in the expanding ring and cross the wave through its open sector.' },
+    slagBurrower: { element: 'THERMAL', threat: 3, counterplay: 'The surface ripple follows its route; move away from the marked emergence point before it erupts.' },
+    emberBomber: { element: 'THERMAL', threat: 2, counterplay: 'Watch both fuse rings and leave their blast radius before either cinder charge arms.' },
+    obsidianReaver: { element: 'THERMAL', threat: 3, counterplay: 'Do not retreat straight through the cleave arc; dash behind the Reaver or break its short range.' },
+    ventCaller: { element: 'THERMAL', threat: 3, counterplay: 'The three vents erupt one after another. Move between the warning circles instead of crossing the next marked vent.' },
+    ashMason: { element: 'THERMAL', threat: 2, counterplay: 'Cross the projected wall before it hardens or wait for its short burn window to expire.' },
+    frostHowler: { element: 'CRYO', threat: 2, counterplay: 'Time a dash through the expanding wave edge; do not let it catch you while stationary.' },
+    crystalMason: { element: 'CRYO', threat: 2, counterplay: 'Break away from the triangle before it closes and cross only after its glowing segments fade.' },
+    mirrorStag: { element: 'CRYO', threat: 2, counterplay: 'Its mirror shards pass along two different angles. Move laterally after the first flash rather than following the first shot.' },
+    snowSeer: { element: 'CRYO', threat: 2, counterplay: 'Leave the drifting frost bloom; repeated contact stacks chill and reduces escape speed.' },
+    avalancheManta: { element: 'CRYO', threat: 3, counterplay: 'Evade perpendicular to the marked glide lane, then clear the thin freezing wake and final shard crescent.' },
+    vinePouncer: { element: 'BIO', threat: 2, counterplay: 'Leave the projected landing bloom, then avoid both root lines that cross beneath it.' },
+    pollenHexer: { element: 'BIO', threat: 2, counterplay: 'Do not duel inside the pollen bloom; break its radius to stop repeated chill applications.' },
+    seedMortar: { element: 'BIO', threat: 2, counterplay: 'Destroy or leave the three armed pods before their thorn bursts trigger.' },
+    mycelialOracle: { element: 'BIO', threat: 3, counterplay: 'Prioritize the Oracle before its pulse repairs and accelerates nearby hostiles.' },
+    thornTitan: { element: 'BIO', threat: 3, counterplay: 'Read the four marked roots and escape through one of the broad open quadrants before the cross closes.' },
     mini: { element: 'RIFT', threat: 1, counterplay: 'Sweep through the fragments after the Splitter breaks and avoid letting them cluster.' }
   });
 
@@ -516,6 +589,14 @@
     artillery: 'artillery', sniper: 'artillery', magmaMortar: 'artillery',
     shardcaster: 'artillery', riftConductor: 'artillery', thornback: 'artillery',
     sporeWeaver: 'artillery',
+    riftReaver: 'striker', prismSentry: 'artillery', echoStalker: 'skirmish',
+    foldMarauder: 'pressure', voidHarrier: 'control',
+    slagBurrower: 'pressure', emberBomber: 'artillery', obsidianReaver: 'striker',
+    ventCaller: 'control', ashMason: 'support',
+    frostHowler: 'control', crystalMason: 'control', mirrorStag: 'skirmish',
+    snowSeer: 'support', avalancheManta: 'striker',
+    vinePouncer: 'striker', pollenHexer: 'control', seedMortar: 'artillery',
+    mycelialOracle: 'support', thornTitan: 'tank',
     sentinel: 'tank', aegisWarden: 'tank', basaltBulwark: 'tank',
     splitter: 'swarm',
     siphon: 'control', nullAnchor: 'control', fissureSower: 'control',
@@ -526,19 +607,19 @@
   const PLANET_ENCOUNTER_DIRECTORS = Object.freeze({
     'nova-prime': {
       cycle: ['pressure', 'artillery', 'pressure', 'tank', 'striker', 'control', 'support', 'skirmish'],
-      conflicts: { siphon: ['nullAnchor'], nullAnchor: ['siphon'] }
+      conflicts: { siphon: ['nullAnchor'], nullAnchor: ['siphon'], prismSentry: ['riftConductor'], riftConductor: ['prismSentry'] }
     },
     pyraxis: {
       cycle: ['pressure', 'artillery', 'skirmish', 'control', 'striker', 'tank', 'pressure'],
-      conflicts: { fissureSower: ['ashwing'], ashwing: ['fissureSower'] }
+      conflicts: { fissureSower: ['ashwing', 'ventCaller'], ashwing: ['fissureSower'], ventCaller: ['fissureSower'] }
     },
     glaciera: {
       cycle: ['tank', 'skirmish', 'artillery', 'pressure', 'control', 'striker'],
-      conflicts: { cryoSapper: ['auroraLancer'], auroraLancer: ['cryoSapper'] }
+      conflicts: { cryoSapper: ['auroraLancer', 'crystalMason'], auroraLancer: ['cryoSapper'], crystalMason: ['cryoSapper'] }
     },
     'verdant-9': {
       cycle: ['pressure', 'swarm', 'artillery', 'skirmish', 'control', 'support', 'striker', 'pressure'],
-      conflicts: { rootweaver: ['sporeWeaver'], sporeWeaver: ['rootweaver'] }
+      conflicts: { rootweaver: ['sporeWeaver', 'thornTitan'], sporeWeaver: ['rootweaver'], thornTitan: ['rootweaver'] }
     }
   });
 
@@ -569,6 +650,38 @@
       types: roleTypes.length ? roleTypes : safeTypes,
       usedFallback: roleTypes.length === 0
     };
+  }
+
+  const PLANETARY_ENEMY_PROFILES = Object.freeze({
+    riftReaver: { planetId:'nova-prime', mechanic:'portal-flank', warning:0.72, cooldown:4.8, range:560, damageScale:0.48 },
+    prismSentry: { planetId:'nova-prime', mechanic:'refraction-volley', warning:0.7, cooldown:3.25, range:620, damageScale:0.29 },
+    echoStalker: { planetId:'nova-prime', mechanic:'temporal-double-shot', warning:0.78, cooldown:3.9, range:590, damageScale:0.28 },
+    foldMarauder: { planetId:'nova-prime', mechanic:'paired-gate-crossfire', warning:0.82, cooldown:5.1, range:610, damageScale:0.34 },
+    voidHarrier: { planetId:'nova-prime', mechanic:'rotating-gap-wave', warning:0.88, cooldown:5.4, range:560, damageScale:0.32 },
+    slagBurrower: { planetId:'pyraxis', mechanic:'subsurface-eruption', warning:0.82, cooldown:5.2, range:520, damageScale:0.58 },
+    emberBomber: { planetId:'pyraxis', mechanic:'twin-cinder-charges', warning:0.92, cooldown:5.4, range:560, damageScale:0.42 },
+    obsidianReaver: { planetId:'pyraxis', mechanic:'frontal-cleave', warning:0.68, cooldown:3.7, range:232, damageScale:0.72 },
+    ventCaller: { planetId:'pyraxis', mechanic:'staggered-vent-chain', warning:0.94, cooldown:6.0, range:600, damageScale:0.34 },
+    ashMason: { planetId:'pyraxis', mechanic:'thermal-wall', warning:1.02, cooldown:6.2, range:610, damageScale:0.38 },
+    frostHowler: { planetId:'glaciera', mechanic:'expanding-cryo-wave', warning:0.8, cooldown:5.0, range:360, damageScale:0.38 },
+    crystalMason: { planetId:'glaciera', mechanic:'triangular-ice-barricade', warning:0.9, cooldown:5.5, range:400, damageScale:0.3 },
+    mirrorStag: { planetId:'glaciera', mechanic:'mirrored-shard-feint', warning:0.72, cooldown:4.1, range:560, damageScale:0.32 },
+    snowSeer: { planetId:'glaciera', mechanic:'drifting-frostfield', warning:0.92, cooldown:5.8, range:620, damageScale:0.25 },
+    avalancheManta: { planetId:'glaciera', mechanic:'diagonal-glide-wake', warning:0.86, cooldown:5.2, range:660, damageScale:0.34 },
+    vinePouncer: { planetId:'verdant-9', mechanic:'cross-root-pounce', warning:0.78, cooldown:4.7, range:540, damageScale:0.48 },
+    pollenHexer: { planetId:'verdant-9', mechanic:'lingering-pollen-bloom', warning:0.9, cooldown:5.5, range:590, damageScale:0.24 },
+    seedMortar: { planetId:'verdant-9', mechanic:'three-pod-burst', warning:1.0, cooldown:5.9, range:640, damageScale:0.3 },
+    mycelialOracle: { planetId:'verdant-9', mechanic:'mycelial-repair-pulse', warning:0.84, cooldown:6.4, range:420, damageScale:0 },
+    thornTitan: { planetId:'verdant-9', mechanic:'four-lane-root-cross', warning:1.04, cooldown:6.2, range:620, damageScale:0.38 }
+  });
+
+  function planetaryEnemyProfile(type) {
+    const profile = PLANETARY_ENEMY_PROFILES[type];
+    return profile ? { ...profile } : null;
+  }
+
+  function planetaryEnemyTypes() {
+    return Object.keys(PLANETARY_ENEMY_PROFILES);
   }
 
   function planetEnemyTypes(planetId, stage) {
@@ -1578,6 +1691,8 @@
     normalizeVector,
     campaignProgression,
     planetEnemyTypes,
+    planetaryEnemyProfile,
+    planetaryEnemyTypes,
     planetEncounterPlan,
     planetEnemyCatalog,
     relayShieldProfile,
