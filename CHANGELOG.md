@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.5.0 — Boss Combat Readability
+
+- Added complete per-world boss Codex intelligence, including signatures, descriptions and phase-specific counterplay.
+- Named boss attacks and added live HUD prompts for the active tell, the real danger lane and the safest response.
+- Rebuilt warning geometry to match each attack: projectile fans, radial spokes, charge corridors, crossfire fans, rotating beams/lattices and the gravity-pull boundary.
+- Preserved boss HP, damage, projectile counts, cooldowns, stage progression and save data.
+- Added deterministic profile, attack mapping, Codex, HUD and warning-shape regression tests.
+- Browser playthrough, device testing and FPS/thermal benchmarking were not performed.
+
+
 ## 2.4.0 — Planet Contracts 2.0
 
 - Added four optional planet-specific side contracts with distinct interaction mechanics and world markers.
