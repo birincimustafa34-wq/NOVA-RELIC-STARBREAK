@@ -4850,6 +4850,14 @@
             if (canRoot && game.phase === 'playing') applyPlayerRoot(hazard.rootDuration);
             hazard.hitCooldown = hazard.hitCooldownMax || 1.05;
           }
+        } else if (hazard.kind === 'ice') {
+          hazard.hitCooldown = Math.max(0, (hazard.hitCooldown || 0) - dt);
+          if (withinSegment && game.phase === 'playing' && hazard.hitCooldown <= 0) {
+            const canChill = pilot.invuln <= 0;
+            hitPlayer(hazard.damage, (hazard.x1 + hazard.x2) * 0.5, (hazard.y1 + hazard.y2) * 0.5);
+            if (canChill && game.phase === 'playing') applyPlayerChill(1, 1.0);
+            hazard.hitCooldown = hazard.hitCooldownMax || 0.72;
+          }
         } else if (withinSegment && game.phase === 'playing' && pilot.fireHazardCooldown <= 0) {
           const sourceX = (hazard.x1 + hazard.x2) * 0.5;
           const sourceY = (hazard.y1 + hazard.y2) * 0.5;
@@ -5847,6 +5855,41 @@
     for (const bullet of game.enemyBullets) {
       const color = bullet.color || '#ff89b7';
       glowCircle(bullet.x, bullet.y, bullet.radius * 3.5, bullet.glowColor, 0.18);
+      if (bullet.shape === 'planetRing') {
+        ctx.save();
+        const gap = bullet.gapAngle === null ? null : bullet.gapAngle + worldClock * bullet.gapRotation;
+        ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.globalAlpha = 0.86;
+        ctx.shadowColor = color; ctx.shadowBlur = 12;
+        ctx.beginPath();
+        if (gap === null) ctx.arc(bullet.x, bullet.y, bullet.ringRadius, 0, Math.PI * 2);
+        else ctx.arc(bullet.x, bullet.y, bullet.ringRadius, gap + bullet.gapHalfAngle, gap + Math.PI * 2 - bullet.gapHalfAngle);
+        ctx.stroke(); ctx.shadowBlur = 0;
+        ctx.strokeStyle = 'rgba(239,247,255,.8)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(bullet.x, bullet.y, bullet.ringRadius - 4, gap === null ? 0 : gap + bullet.gapHalfAngle + 0.05, gap === null ? Math.PI * 2 : gap + Math.PI * 2 - bullet.gapHalfAngle - 0.05); ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+      if (bullet.shape === 'planetField') {
+        ctx.save(); ctx.fillStyle = color; ctx.globalAlpha = 0.08;
+        ctx.beginPath(); ctx.arc(bullet.x, bullet.y, bullet.fieldRadius, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.7; ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash([6, 7]);
+        ctx.beginPath(); ctx.arc(bullet.x, bullet.y, bullet.fieldRadius, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.restore();
+        continue;
+      }
+      if (bullet.shape === 'planetMine') {
+        ctx.save();
+        const pulse = bullet.armed ? 0.62 + Math.sin(worldClock * 18) * 0.18 : 0.38 + Math.sin(worldClock * 9) * 0.12;
+        ctx.strokeStyle = color; ctx.fillStyle = color; ctx.globalAlpha = 0.12;
+        ctx.beginPath(); ctx.arc(bullet.x, bullet.y, bullet.triggerRadius || bullet.blastRadius, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = pulse; ctx.lineWidth = 2; ctx.setLineDash(bullet.armed ? [4, 4] : [7, 6]);
+        ctx.beginPath(); ctx.arc(bullet.x, bullet.y, bullet.triggerRadius || bullet.blastRadius, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.translate(bullet.x, bullet.y); ctx.rotate(worldClock * 0.7);
+        polygon(ctx, 0, 0, 9, bullet.effect === 'thorn' ? 5 : 4, Math.PI / 4);
+        ctx.fillStyle = color; ctx.strokeStyle = '#fff3d5'; ctx.lineWidth = 1.4; ctx.fill(); ctx.stroke();
+        ctx.restore();
+        continue;
+      }
       if (bullet.shape === 'cryoMine') {
         const pulse = bullet.armed ? 0.52 + Math.sin(worldClock * 19) * 0.22 : 0.34 + Math.sin(worldClock * 11) * 0.12;
         ctx.save(); ctx.strokeStyle = `rgba(157,234,255,${pulse})`; ctx.fillStyle = 'rgba(96,198,255,.13)'; ctx.lineWidth = 2; ctx.setLineDash(bullet.armed ? [4, 4] : [7, 6]);
@@ -5955,6 +5998,11 @@
         ctx.strokeStyle = '#75c96d'; ctx.lineWidth = hazard.radius * 1.65; ctx.lineCap = 'round'; ctx.shadowColor = '#72e47e'; ctx.shadowBlur = 12; ctx.setLineDash([10, 6]);
         ctx.beginPath(); ctx.moveTo(hazard.x1, hazard.y1); ctx.lineTo(hazard.x2, hazard.y2); ctx.stroke(); ctx.setLineDash([]);
         ctx.strokeStyle = 'rgba(222,255,188,.9)'; ctx.lineWidth = Math.max(2, hazard.radius * 0.35); ctx.shadowBlur = 4;
+        ctx.beginPath(); ctx.moveTo(hazard.x1, hazard.y1); ctx.lineTo(hazard.x2, hazard.y2); ctx.stroke();
+      } else if (hazard.kind === 'ice') {
+        ctx.strokeStyle = '#8ce8ff'; ctx.lineWidth = hazard.radius * 1.7; ctx.lineCap = 'round'; ctx.shadowColor = '#62d9ff'; ctx.shadowBlur = 13; ctx.setLineDash([8, 5]);
+        ctx.beginPath(); ctx.moveTo(hazard.x1, hazard.y1); ctx.lineTo(hazard.x2, hazard.y2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(232,252,255,.92)'; ctx.lineWidth = Math.max(2, hazard.radius * 0.32); ctx.shadowBlur = 4;
         ctx.beginPath(); ctx.moveTo(hazard.x1, hazard.y1); ctx.lineTo(hazard.x2, hazard.y2); ctx.stroke();
       } else {
         ctx.strokeStyle = '#ff874e'; ctx.lineWidth = hazard.radius * 1.5; ctx.lineCap = 'round'; ctx.shadowColor = '#ff633e'; ctx.shadowBlur = 13;
