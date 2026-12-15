@@ -2043,6 +2043,49 @@ test('Stage 12 keeps a fallback for future enemy IDs and leaves unknown planets 
   assert.match(gameSource, /Rules\.planetEncounterPlan\(game\.planetId, wave, game\.spawnedThisWave, types, activeTypes\)/);
 });
 
+test('planet encounter planning skips roles until their native species unlock', () => {
+  const opening = [
+    Rules.planetEncounterPlan('nova-prime', 1, 0, Rules.planetEnemyTypes('nova-prime', 1)),
+    Rules.planetEncounterPlan('pyraxis', 1, 0, Rules.planetEnemyTypes('pyraxis', 1)),
+    Rules.planetEncounterPlan('glaciera', 1, 0, Rules.planetEnemyTypes('glaciera', 1)),
+    Rules.planetEncounterPlan('verdant-9', 1, 0, Rules.planetEnemyTypes('verdant-9', 1))
+  ];
+  assert.deepEqual(opening.map(plan => plan.role), ['pressure', 'pressure', 'tank', 'striker']);
+  assert.deepEqual(opening.map(plan => plan.types), [
+    ['skitter', 'hunter'],
+    ['cindermaw', 'slagBurrower'],
+    ['aegisWarden'],
+    ['vinePouncer']
+  ]);
+  assert.ok(opening.every(plan => plan.usedFallback === false));
+
+  const verdantBrood = Rules.planetEncounterPlan(
+    'verdant-9', 14, 4, Rules.planetEnemyTypes('verdant-9', 14)
+  );
+  assert.equal(verdantBrood.role, 'swarm');
+  assert.deepEqual(verdantBrood.types, ['bloomBroodmother']);
+});
+
+test('every playable planet-stage encounter resolves to an unlocked, role-matched roster', () => {
+  const campaigns = {
+    'nova-prime': 25,
+    pyraxis: 18,
+    glaciera: 15,
+    'verdant-9': 20
+  };
+  for (const [planetId, stageLimit] of Object.entries(campaigns)) {
+    for (let stage = 1; stage <= stageLimit; stage++) {
+      const unlocked = Rules.planetEnemyTypes(planetId, stage).filter(type => type !== 'sporeling');
+      for (let spawnIndex = 0; spawnIndex < 16; spawnIndex++) {
+        const plan = Rules.planetEncounterPlan(planetId, stage, spawnIndex, unlocked);
+        assert.ok(plan && plan.types.length > 0, planetId + ' stage ' + stage + ' spawn ' + spawnIndex);
+        assert.equal(plan.usedFallback, false, planetId + ' stage ' + stage + ' spawn ' + spawnIndex);
+        assert.ok(plan.types.every(type => unlocked.includes(type)), planetId + ' stage ' + stage);
+      }
+    }
+  }
+});
+
 
 
 // Stage 14 — Boss combat readability and per-world tactical intelligence.
