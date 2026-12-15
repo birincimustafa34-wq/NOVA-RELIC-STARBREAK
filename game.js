@@ -1337,6 +1337,9 @@
   }
 
   const PLANETARY_ENEMY_RENDER_TYPES = new Set(Rules.planetaryEnemyTypes());
+  const PLANETARY_ENEMY_RUNTIME_PROFILES = Object.freeze(Object.fromEntries(
+    Rules.planetaryEnemyTypes().map(type => [type, Rules.planetaryEnemyProfile(type)])
+  ));
   const PLANETARY_ENEMY_ACTIVE_CAPS = Object.freeze({
     riftReaver: 1, prismSentry: 1, echoStalker: 2, foldMarauder: 1, voidHarrier: 1,
     slagBurrower: 1, emberBomber: 2, obsidianReaver: 1, ventCaller: 1, ashMason: 1,
@@ -2764,7 +2767,7 @@
   }
 
   function updatePlanetaryEnemy(enemy, pilot, dt, distanceToPilot, direction, speed) {
-    const profile = Rules.planetaryEnemyProfile(enemy.type);
+    const profile = PLANETARY_ENEMY_RUNTIME_PROFILES[enemy.type];
     if (!profile) return false;
     const dx = direction.x, dy = direction.y;
     const perpendicularX = -dy * enemy.orbitDirection;
@@ -2881,8 +2884,8 @@
       moveToward(340, 0.48, 0.12, 0.3);
       enemy.planetaryTimer -= dt;
       if (enemy.planetaryTimer <= 0 && inRange) {
-        addPlanetaryRing(enemy, '#b5a0ff', 142, Math.min(470, Math.hypot(W, H) * 0.47), damage(), enemy.planetaryAngle, 0);
         enemy.planetaryAngle = Math.atan2(pilot.y - enemy.y, pilot.x - enemy.x) + worldClock * 0.18;
+        addPlanetaryRing(enemy, '#b5a0ff', 142, Math.min(470, Math.hypot(W, H) * 0.47), damage(), enemy.planetaryAngle, 0);
         finish();
         addBurst(enemy.x, enemy.y, '#ad9cff', 15, 148);
       }
@@ -5339,7 +5342,7 @@
         const angle = enemy.planetaryAngle + Math.PI / 2, length = Math.hypot(W, H) * 0.52;
         line(tx - Math.cos(angle) * length, ty - Math.sin(angle) * length, tx + Math.cos(angle) * length, ty + Math.sin(angle) * length);
       } else if (enemy.type === 'frostHowler') {
-        circle(enemy.x, enemy.y, 86 + (1 - enemy.planetaryTell / Math.max(0.01, Rules.planetaryEnemyProfile(enemy.type).warning)) * 50);
+        circle(enemy.x, enemy.y, 86 + (1 - enemy.planetaryTell / Math.max(0.01, PLANETARY_ENEMY_RUNTIME_PROFILES[enemy.type].warning)) * 50);
       } else if (enemy.type === 'crystalMason') {
         const radius = 82; const p = [];
         for (let i = 0; i < 3; i++) p.push({ x: tx + Math.cos(enemy.planetaryAngle + i * Math.PI * 2 / 3) * radius, y: ty + Math.sin(enemy.planetaryAngle + i * Math.PI * 2 / 3) * radius });
