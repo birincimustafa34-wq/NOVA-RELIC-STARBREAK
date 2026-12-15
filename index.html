@@ -27,7 +27,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
 .vitals,.xpPanel,.abilityPanel{background:linear-gradient(135deg,rgba(7,13,31,.66),rgba(12,21,48,.35));border:1px solid rgba(130,160,230,.16);border-radius:11px;padding:9px 11px;backdrop-filter:blur(5px)}
 .barHead{display:flex;justify-content:space-between;gap:10px;font-size:9px;letter-spacing:.16em;color:#a2b4d5;margin-bottom:6px}.barHead b{font-variant-numeric:tabular-nums;color:#e8f5ff;letter-spacing:.08em}.barTrack{height:6px;background:rgba(156,180,230,.13);border-radius:8px;overflow:hidden;margin-bottom:6px}.barTrack:last-child{margin-bottom:0}.barFill{height:100%;width:100%;border-radius:8px;transition:width .16s}.hpFill{background:linear-gradient(90deg,#ff667e,#ff9d9d);box-shadow:0 0 12px rgba(255,102,126,.35)}.shieldFill{background:linear-gradient(90deg,#687fff,#78e7ff);box-shadow:0 0 12px rgba(120,220,255,.35)}.xpFill{background:linear-gradient(90deg,#9b7bff,#75efff);box-shadow:0 0 12px rgba(145,117,255,.45)}
 .xpPanel{align-self:end}.xpPanel .barHead{margin-bottom:7px}.abilityPanel{display:flex;justify-content:flex-end;gap:9px;align-items:center}.abilityChip{min-width:76px;text-align:center;border:1px solid rgba(125,190,255,.2);border-radius:8px;padding:7px 8px;background:rgba(10,20,45,.55)}.abilityChip span{display:block;color:#8fa6d3;font-size:8px;letter-spacing:.18em}.abilityChip b{display:block;font-size:12px;margin-top:3px;color:#e9f7ff}.abilityChip.ready{border-color:rgba(118,245,255,.6);box-shadow:0 0 18px rgba(118,245,255,.1)}.abilityChip.ready b{color:var(--cyan)}
-#bossHud{display:none;position:absolute;z-index:3;top:clamp(88px,12vh,112px);left:50%;transform:translateX(-50%);width:min(430px,72vw);text-align:center;pointer-events:none}.bossTitle{font-size:9px;letter-spacing:.25em;color:#ff9db2;margin-bottom:6px}.bossTrack{height:8px;background:rgba(60,15,40,.55);border:1px solid rgba(255,133,177,.35);border-radius:9px;overflow:hidden}.bossFill{height:100%;width:100%;background:linear-gradient(90deg,#a33175,#ff759f);box-shadow:0 0 14px rgba(255,117,159,.6);transition:width .12s}
+#bossHud{display:none;position:absolute;z-index:3;top:clamp(88px,12vh,112px);left:50%;transform:translateX(-50%);width:min(520px,84vw);text-align:center;pointer-events:none}.bossTitle{font-size:9px;letter-spacing:.25em;color:#ff9db2;margin-bottom:6px}.bossTrack{height:8px;background:rgba(60,15,40,.55);border:1px solid rgba(255,133,177,.35);border-radius:9px;overflow:hidden}.bossFill{height:100%;width:100%;background:linear-gradient(90deg,#a33175,#ff759f);box-shadow:0 0 14px rgba(255,117,159,.6);transition:width .12s}#bossIntel{max-width:100%;margin:6px auto 0;padding:5px 8px;border:1px solid rgba(145,190,255,.22);border-radius:6px;background:rgba(5,12,30,.76);color:#d6eaff;font-size:8px;font-weight:800;line-height:1.45;letter-spacing:.08em;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 #toast{position:absolute;z-index:6;top:30%;left:50%;transform:translate(-50%,-10px);opacity:0;pointer-events:none;color:#eafcff;text-align:center;letter-spacing:.22em;font-size:10px;text-shadow:0 0 16px rgba(118,245,255,.6);transition:opacity .25s,transform .25s;white-space:nowrap}#toast.show{opacity:1;transform:translate(-50%,0)}
 #overlay{position:absolute;z-index:10;inset:0;display:none;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 48%,rgba(11,17,43,.32),rgba(3,6,18,.79) 76%);backdrop-filter:blur(5px)}#overlay.visible{display:flex}
 .panel{width:min(660px,94vw);max-height:min(90vh,760px);overflow:auto;border:1px solid rgba(130,170,255,.25);border-radius:22px;padding:clamp(22px,4vw,38px);background:linear-gradient(145deg,rgba(13,22,50,.95),rgba(7,12,30,.96));box-shadow:0 24px 100px rgba(0,0,0,.55),0 0 55px rgba(89,118,255,.12);position:relative}
@@ -116,6 +116,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
 .codexEntryCounter{margin-top:6px;padding:6px 7px;border-left:2px solid rgba(118,245,255,.35);background:rgba(80,139,175,.06);color:#aebfdb;font-size:7px;line-height:1.5}
 .codexEntryCounter b{display:block;margin-bottom:2px;color:#8fe7f7;font-size:6px;letter-spacing:.15em}
 .codexEntryState{color:#83a1c9;font-size:6px;font-weight:900;letter-spacing:.1em;white-space:nowrap}
+.codexBossBlock{margin-top:11px;padding-top:9px;border-top:1px solid rgba(150,175,230,.16)}.codexBossBlockTitle{margin-bottom:7px;color:#ffb4ce;font-size:7px;font-weight:900;letter-spacing:.18em}.codexBossGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.codexBossEntry{min-width:0;padding:8px;border:1px solid rgba(255,151,191,.16);border-radius:8px;background:rgba(115,55,103,.07)}.codexBossName{color:#ffe5f0;font-size:8px;font-weight:900;letter-spacing:.06em}.codexBossSignature{margin-top:3px;color:#ffb4ce;font-size:6px;font-weight:900;letter-spacing:.1em}.codexBossEntry p{margin:5px 0;color:#a9b9d7;font-size:7px;line-height:1.45}.codexBossPhase{margin-top:4px;padding:4px 5px;border-left:2px solid rgba(255,166,198,.35);background:rgba(125,69,111,.07);color:#c8d4e9;font-size:6px;line-height:1.45}.codexBossPhase b{display:block;margin-bottom:2px;color:#ffbed5;font-size:6px;letter-spacing:.12em}
 .codexEntry.isUnknown{opacity:.68}
 .codexEntry.isUnknown .codexEntryMark{background:rgba(120,140,180,.12);color:#8294b8}
 .codexEntry.isDiscovered .codexEntryState{color:#8deaff}
@@ -123,7 +124,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
 
 
 @media(max-width:760px){
-  .codexPanel{width:min(96vw,720px);padding:15px 12px}.codexPlanetGrid{grid-template-columns:1fr;gap:8px}.codexPlanet{padding:9px}.codexEntry{grid-template-columns:25px minmax(0,1fr);gap:7px}.codexEntryMark{width:24px;height:24px}.codexEntryState{grid-column:2;justify-self:start;margin-top:-2px}.codexEntryCopy p{font-size:8px}.codexProgress{font-size:7px;padding:9px}
+  .codexPanel{width:min(96vw,720px);padding:15px 12px}.codexPlanetGrid{grid-template-columns:1fr;gap:8px}.codexPlanet{padding:9px}.codexEntry{grid-template-columns:25px minmax(0,1fr);gap:7px}.codexEntryMark{width:24px;height:24px}.codexEntryState{grid-column:2;justify-self:start;margin-top:-2px}.codexEntryCopy p{font-size:8px}.codexProgress{font-size:7px;padding:9px}.codexBossGrid{grid-template-columns:1fr}#bossHud{width:min(94vw,520px)}#bossIntel{font-size:7px;padding:5px 6px}
 
   .planetPanel{width:min(96vw,720px);max-height:94vh;padding:15px 12px}.planetGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.planetScene{height:116px}.planetBody{width:82px;height:82px}.planetOrbit{width:150px;height:50px}.planetOrbitB{width:164px;height:64px}.planetInfo{padding:0 9px 9px}.planetInfo h3{font-size:14px}.planetInfo p{min-height:58px;font-size:8px}.planetPlay{padding:9px}.planetNav span{font-size:6px}
   #gameShell{min-height:0}#toast{top:33%}#bossHud{top:275px}#touchControls{height:122px;padding:0 12px}#joyZone{width:110px;height:110px}#joyKnob{width:44px;height:44px;left:32px;top:32px}.touchActions{gap:6px}.touchBtn{width:56px;height:56px}.touchBtn.fire{width:68px;height:68px}.hudTop{grid-template-columns:1fr 1fr;gap:7px}.hudCenter{grid-column:1/-1;grid-row:2;order:3}.brandWords b{font-size:10px}.brandWords span{font-size:8px}.scoreBox strong{font-size:18px}.hudBottom{grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}.vitals{grid-column:1}.xpPanel{grid-column:2}.abilityPanel{grid-column:1/-1;justify-content:center;padding:6px}.abilityChip{min-width:70px;padding:5px 7px}.abilityChip span{font-size:7px}.abilityChip b{font-size:10px}.upgradeGrid{grid-template-columns:1fr}.upgradeCard{min-height:116px;display:grid;grid-template-columns:42px 1fr;column-gap:12px;align-items:center}.upgradeCard .upgradeIcon{grid-row:1/3}.upgradeCard strong{margin:0}.upgradeCard p{margin:5px 0 0}.upgradeCard small{grid-column:2;margin-top:5px}.panel{padding:22px 18px;border-radius:18px}.controlGrid{gap:6px}.controlItem{padding:8px}.controlItem span{font-size:10px}.buttonRow button{flex:1}.titleLogo{font-size:38px}#footerHint{display:none}
@@ -165,7 +166,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
       <div class="abilityPanel"><div class="abilityChip" id="dashChip"><span>SPACE / DASH</span><b id="dashText">READY</b></div><div class="abilityChip" id="pulseChip"><span>Q / PULSE</span><b id="pulseText">0%</b></div></div>
     </div>
   </div>
-  <div id="bossHud"><div class="bossTitle" id="bossTitle">RIFT WARDEN · ANOMALY CLASS Ω</div><div class="bossTrack"><div class="bossFill" id="bossFill"></div></div></div>
+  <div id="bossHud"><div class="bossTitle" id="bossTitle">RIFT WARDEN · ANOMALY CLASS Ω</div><div class="bossTrack"><div class="bossFill" id="bossFill"></div></div><div id="bossIntel" aria-live="polite"></div></div>
   <div id="pauseMini"><button id="pauseButton" type="button" aria-label="Pause the current run">Ⅱ PAUSE</button></div>
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="touchControls" role="group" aria-label="Touch movement and combat controls">
@@ -179,7 +180,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Pilot the last salvage frame through a collapsing starway, harvest relic energy, and silence the thing waiting at the rift's heart.</p>
-      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">25 RIFT STAGES</span><span class="tag">OFFLINE READY</span><span class="tag">ASCENSION UPDATE 2.4.0</span></div>
+      <div class="tagRow"><span class="tag">ARENA SURVIVAL</span><span class="tag">ROGUELITE UPGRADES</span><span class="tag">25 RIFT STAGES</span><span class="tag">OFFLINE READY</span><span class="tag">ASCENSION UPDATE 2.5.0</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse or pen · hold primary input</span></div>
@@ -190,7 +191,7 @@ button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:2
     </section>
   </div>
 </div>
-<script src="game-rules.js?v=planet-contracts-20261215"></script>
-<script src="game.js?v=planet-contracts-20261215"></script>
+<script src="game-rules.js?v=boss-combat-readability-20261215"></script>
+<script src="game.js?v=boss-combat-readability-20261215"></script>
 </body>
 </html>
