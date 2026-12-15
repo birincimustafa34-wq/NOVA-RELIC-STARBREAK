@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.8.0 — Planetary Arena Interactions
+
+- Added one optional arena device to eligible non-boss stages from Stage 02, with a single-object cap and no collision barrier.
+- Nova Prime's Rift Conduit deals a radial pulse; Pyraxis' Caldera Vent applies a bounded burn; Glaciera's Cryo Lattice slows nearby hostiles; Verdant-9's Spore Ward temporarily reduces incoming damage.
+- Added approach-range activation through E or a touch button, clear world markers/HUD prompts, active-effect lifetimes and 22–26 second cooldowns.
+- Preserved boss encounters, Stage 01 tutorial flow, save schema, enemy/projectile budgets and runtime dependencies.
+- GitHub Actions run 49641110793 passed both syntax checks and 193/193 regression tests. Browser/device playthrough and FPS/thermal testing were not performed.
+
 ## 2.7.0 — Relic Synergy Paths
 
 - Added four deterministic Relic combinations with fixed bonuses: ARC OVERDRIVE (6% faster primary-shot cadence), PHASE STRIKER (+12% dash-wake damage), PRISMATIC ARTILLERY (+12% burn tick damage) and AEGIS BULWARK (+0.4 shield regeneration per second after the existing recovery delay).
