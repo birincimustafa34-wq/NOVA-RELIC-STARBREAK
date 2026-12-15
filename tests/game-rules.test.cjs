@@ -407,11 +407,11 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=expedition-challenges-20261216',
-    'game.js?v=expedition-challenges-20261216'
+    'game-rules.js?v=input-accessibility-20261216',
+    'game.js?v=input-accessibility-20261216'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
-  assert.match(indexSource, /ASCENSION UPDATE 2\.9\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.0\.0/);
 });
 
 
@@ -1204,8 +1204,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 12 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=expedition-challenges-20261216'));
-  assert.ok(indexSource.includes('game.js?v=expedition-challenges-20261216'));
+  assert.ok(indexSource.includes('game-rules.js?v=input-accessibility-20261216'));
+  assert.ok(indexSource.includes('game.js?v=input-accessibility-20261216'));
 });
 
 
@@ -1584,8 +1584,8 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /function drawMissionBeacon\(/);
   assert.match(gameSource, /MISSION OBJECTIVE/);
   assert.match(indexSource, /id="missionHud"/);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.9\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.9\.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.0\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.0\.0/);
 });
 
 
@@ -1662,8 +1662,8 @@ test('planet contracts are optional side objectives with distinct HUD, world mar
   assert.match(gameSource, /game\.waveMode === 'clearing'/);
   assert.match(indexSource, /id="planetContractHud"/);
   assert.match(gameSource, /never block stage or boss progression/i);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.9\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.9\.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.0\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.0\.0/);
 });
 
 
@@ -1807,7 +1807,7 @@ test('Stage 9 stores progression locally and exposes the archive and build repor
   assert.match(gameSource, /function showPilotArchive\(/);
   assert.match(gameSource, /id="pilotArchiveButton"/);
   assert.match(gameSource, /BUILD PROFILE/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.9\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.0\.0/);
 });
 
 
@@ -1853,9 +1853,9 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /expedition-challenges-20261216/);
+  assert.match(indexSource, /input-accessibility-20261216/);
   assert.match(indexSource, /archivePanel/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.9\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.0\.0/);
 });
 
 test('mouse and pen hold-fire clears when the browser cancels the pointer', () => {
@@ -2126,9 +2126,9 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /PREDICTIVE CROSSFIRE \/\/ LEAVE BOTH FANS/);
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
-  assert.match(indexSource, /expedition-challenges-20261216/);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.9\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.9\.0/);
+  assert.match(indexSource, /input-accessibility-20261216/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.0\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.0\.0/);
 
   const unchanged = [
     ['pyraxis', 'midboss', 1420],
@@ -2292,9 +2292,9 @@ test('Stage 17 runtime keeps one world device, bounds its effect lifetime and ex
   assert.match(gameSource, /player\.arenaWardTimer/);
   assert.match(indexSource, /id="arenaInteractionHud"/);
   assert.match(indexSource, /id="touchInteract"/);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.9\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.9\.0/);
-  assert.match(indexSource, /expedition-challenges-20261216/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.0\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.0\.0/);
+  assert.match(indexSource, /input-accessibility-20261216/);
 });
 
   
@@ -2539,7 +2539,79 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   assert.match(gameSource, /CHALLENGE BEST SCORES/);
   assert.match(indexSource, /\.challengeGrid/);
   assert.match(indexSource, /\.challengePanel/);
-  assert.match(indexSource, /expedition-challenges-20261216/);
-  assert.match(gameSource, /ASCENSION UPDATE 2\.9\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 2\.9\.0/);
+  assert.match(indexSource, /input-accessibility-20261216/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.0\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.0\.0/);
+});
+
+
+// Stage 19 — input and accessibility pass.
+test('Stage 19 routes keyboard controls only to active gameplay and navigates modal menus', () => {
+  const keyHandler = gameSource.slice(gameSource.indexOf('function handleKeyDown('), gameSource.indexOf('function readGamepadButton('));
+  const overlayNavigation = gameSource.slice(gameSource.indexOf('function overlayFocusableControls('), gameSource.indexOf('function setOverlay('));
+  assert.match(keyHandler, /overlay\.classList\.contains\('visible'\)/);
+  assert.match(keyHandler, /handleOverlayKeyDown\(event\)/);
+  assert.match(keyHandler, /KeyF/);
+  assert.match(keyHandler, /Digit1/);
+  assert.match(overlayNavigation, /ArrowDown/);
+  assert.match(overlayNavigation, /focusNextOverlayControl/);
+  assert.match(overlayNavigation, /event\.code === 'Escape'/);
+  assert.match(overlayNavigation, /event\.code === 'Tab'/);
+  assert.match(overlayNavigation, /aria-modal/);
+  assert.match(gameSource, /function focusOverlayControls/);
+  assert.match(gameSource, /function handleOverlayEscape/);
+  assert.match(gameSource, /canvas\.focus/);
+});
+
+test('Stage 19 supports standard gamepad movement, aiming, firing and contextual buttons', () => {
+  const gamepad = gameSource.slice(gameSource.indexOf('function readGamepadButton('), gameSource.indexOf('function bindInput('));
+  const move = gameSource.slice(gameSource.indexOf('function getMoveVector('), gameSource.indexOf('function nearestEnemy('));
+  const aim = gameSource.slice(gameSource.indexOf('function shoot('), gameSource.indexOf('function launchPyreVolley('));
+  const player = gameSource.slice(gameSource.indexOf('function updatePlayer('), gameSource.indexOf('function createPlanetContract('));
+  assert.match(gamepad, /navigator\.getGamepads/);
+  assert.match(gamepad, /state\.moveX = axis\(0\)/);
+  assert.match(gamepad, /state\.aimX = axis\(2\)/);
+  assert.match(gamepad, /state\.fire = Boolean\(pad\.buttons\?\.\[7\]/);
+  assert.match(gamepad, /pressedNow\(0\).*activateDash/);
+  assert.match(gamepad, /pressedNow\(1\).*activatePulse/);
+  assert.match(gamepad, /pressedNow\(2\).*activateArenaInteraction/);
+  assert.match(gamepad, /pressedNow\(9\).*pauseRun/);
+  assert.match(move, /input\.gamepad\.moveX/);
+  assert.match(move, /input\.gamepad\.moveY/);
+  assert.match(aim, /input\.gamepad\.aimActive/);
+  assert.match(player, /input\.keys\.has\('KeyF'\)/);
+  assert.match(player, /input\.gamepad\.fire/);
+});
+
+test('Stage 19 makes touch actions keyboard activatable and mouse/pen input focusable', () => {
+  const touch = gameSource.slice(gameSource.indexOf('function bindTouchControls('), gameSource.indexOf('function readGamepadButton('));
+  const pointer = gameSource.slice(gameSource.indexOf('function bindInput('), gameSource.indexOf('function init('));
+  assert.match(touch, /touchDash.*addEventListener\('click'/);
+  assert.match(touch, /touchPulse.*addEventListener\('click'/);
+  assert.match(touch, /touchInteract.*addEventListener\('click'/);
+  assert.match(touch, /fire\.addEventListener\('click'/);
+  assert.match(pointer, /canvas\.focus\(\)/);
+  assert.match(pointer, /pointercancel/);
+  assert.match(pointer, /motionPreference\?\.addEventListener/);
+  assert.match(indexSource, /aria-keyshortcuts="Space"/);
+  assert.match(indexSource, /aria-keyshortcuts="Q"/);
+  assert.match(indexSource, /aria-keyshortcuts="E"/);
+  assert.match(indexSource, /aria-keyshortcuts="F"/);
+});
+
+test('Stage 19 exposes reduced-motion controls, accessible labels and minimum button targets', () => {
+  const settings = gameSource.slice(gameSource.indexOf('function showSettings('), gameSource.indexOf('function formatScore('));
+  assert.match(settings, /REDUCED MOTION/);
+  assert.match(settings, /aria-pressed=/);
+  assert.match(gameSource, /function applyMotionSettings/);
+  assert.match(gameSource, /!settings\.reduceMotion/);
+  assert.match(indexSource, /button\{font:inherit;color:inherit;cursor:pointer;min-height:44px\}/);
+  assert.match(indexSource, /body\.reduce-motion/);
+  assert.match(indexSource, /@media\(forced-colors:active\)/);
+  assert.match(indexSource, /id="gameControlHelp"/);
+  assert.match(indexSource, /tabindex="0" role="img"/);
+  assert.match(indexSource, /aria-hidden="false"/);
+  assert.match(indexSource, /input-accessibility-20261216/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.0\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.0\.0/);
 });
