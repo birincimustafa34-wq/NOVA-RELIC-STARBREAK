@@ -957,7 +957,7 @@ test('all four planets have separate staged rosters and distinct enemy identitie
   const rosters = Object.fromEntries(['nova-prime','pyraxis','glaciera','verdant-9'].map(id => [id, Rules.planetEnemyTypes(id, 25)]));
   assert.ok(rosters.pyraxis.includes('slagBurrower'));
   assert.ok(rosters.glaciera.includes('frostHowler'));
-  assert.ok(rosters.verdant.includes('vinePouncer'));
+  assert.ok(rosters['verdant-9'].includes('vinePouncer'));
   assert.ok(rosters['nova-prime'].includes('riftReaver') && rosters['nova-prime'].includes('voidHarrier'));
   for (const [planetA, rosterA] of Object.entries(rosters)) {
     for (const [planetB, rosterB] of Object.entries(rosters)) {
@@ -965,7 +965,7 @@ test('all four planets have separate staged rosters and distinct enemy identitie
       assert.equal(rosterA.some(type => rosterB.includes(type)), false, `${planetA} shares an enemy with ${planetB}`);
     }
   }
-  assert.ok(rosters.pyraxis.length >= 10 && rosters.glaciera.length >= 9 && rosters.verdant.length >= 9);
+  assert.ok(rosters.pyraxis.length >= 10 && rosters.glaciera.length >= 9 && rosters['verdant-9'].length >= 9);
   assert.equal(Rules.planetEnemyTypes('pyraxis', 1).includes('slagBurrower'), true);
   assert.equal(Rules.planetEnemyTypes('glaciera', 3).includes('crystalMason'), false);
   assert.equal(Rules.planetEnemyTypes('glaciera', 4).includes('crystalMason'), true);
