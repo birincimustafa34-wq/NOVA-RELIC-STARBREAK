@@ -3056,7 +3056,8 @@ test('3.3.2 Verdant Colossus deploys a destructible Mycelial Network anchor and 
 
   const verdantMajor = Rules.bossCodexIntel('verdant-9').find(entry => entry.encounter === 'major');
   assert.match(verdantMajor.description, /Destroy the glowing seed anchor/);
-  assert.match(verdantMajor.attacks.verdantNetwork.counterplay, /collapses both structures/);
+  assert.match(verdantMajor.attacks.verdantNetwork.counterplay, /collapses the linked root and bloom/);
+  assert.match(verdantMajor.attacks.verdantNetwork.counterplay, /fully charged Relic Pulse within 170 units/);
   assert.equal(verdantMajor.phaseCounterplay.length, 3);
 });
 
