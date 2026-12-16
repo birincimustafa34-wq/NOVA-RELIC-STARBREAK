@@ -777,7 +777,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.2</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.3</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button. Press F to auto-aim and fire at the nearest target.</span></div>
@@ -1673,33 +1673,49 @@
     return true;
   }
 
-  function fireBossVerdantNetwork(boss, attack) {
-    if (!boss || boss.planetId !== 'verdant-9' || !attack) return false;
-    const serial = boss.verdantNetworkSerial = (boss.verdantNetworkSerial || 0) + 1;
-    const networkId = 'verdant-boss-' + game.wave + '-' + serial;
+  function fireVerdantNetwork(source, attack, encounter) {
+    const profile = Rules.verdantNetworkProfile(encounter);
+    if (!source || source.planetId !== 'verdant-9' || !attack || !profile) return false;
+    const serial = source.verdantNetworkSerial = (source.verdantNetworkSerial || 0) + 1;
+    const prefix = encounter === 'major' ? 'boss' : 'midboss';
+    const networkId = 'verdant-' + prefix + '-' + game.wave + '-' + serial;
     const centerX = clamp(attack.networkX, 92, W - 92);
     const centerY = clamp(attack.networkY, 92, H - 92);
-    const halfLength = 154;
-    const axisX = Math.cos(attack.networkAngle) * halfLength;
-    const axisY = Math.sin(attack.networkAngle) * halfLength;
+    const axisX = Math.cos(attack.networkAngle) * profile.halfLength;
+    const axisY = Math.sin(attack.networkAngle) * profile.halfLength;
     if (!addRootVine(
       clamp(centerX - axisX, 8, W - 8), clamp(centerY - axisY, 8, H - 8),
       clamp(centerX + axisX, 8, W - 8), clamp(centerY + axisY, 8, H - 8),
-      { radius: 9, damage: 7, duration: 5.2, rootDuration: 0.48, hitCooldown: 0.95 }
+      {
+        radius: profile.rootRadius, damage: profile.rootDamage,
+        duration: profile.duration, rootDuration: profile.rootDuration,
+        hitCooldown: profile.hitCooldown
+      }
     )) return false;
     game.enemyHazards[game.enemyHazards.length - 1].bossNetworkId = networkId;
-    addPlanetaryField(centerX, centerY, 78, 5.2, 5, '#a5eb83', 'mycelium', 0, 78);
+    addPlanetaryField(
+      centerX, centerY, profile.fieldRadius, profile.fieldDuration,
+      profile.fieldDamage, '#a5eb83', 'mycelium', 0, profile.fieldRadius
+    );
     const anchor = game.enemyBullets[game.enemyBullets.length - 1];
     Object.assign(anchor, {
       bossNetworkId: networkId,
-      networkAnchorHp: 48,
-      networkAnchorMaxHp: 48,
-      networkAnchorRadius: 14
+      networkAnchorHp: profile.anchorHp,
+      networkAnchorMaxHp: profile.anchorHp,
+      networkAnchorRadius: profile.anchorRadius
     });
-    spawnSporeling(boss);
-    spawnSporeling(boss);
+    for (let i = 0; i < profile.sporelings; i++) spawnSporeling(source);
     addBurst(centerX, centerY, '#a9ed91', 16, 150);
     return true;
+  }
+
+  function fireBossVerdantNetwork(boss, attack) {
+    return fireVerdantNetwork(boss, attack, 'major');
+  }
+
+  function fireRootboundStalkerNetwork(herald, attack) {
+    if (!herald || herald.kind !== 'rootboundStalker') return false;
+    return fireVerdantNetwork(herald, attack, 'midboss');
   }
 
   function spawnSporeling(parent) {
