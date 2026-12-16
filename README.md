@@ -1,3 +1,13 @@
+## NOVA//RELIC — STARBREAK 3.3.3: ROOTBOUND TETHER
+
+**Verdant-9's Mycelial Network now links its mid-boss and final-boss encounters through two balanced, destructible tether variants.**
+
+- In phase two, Rootbound Stalker telegraphs a short root-and-bloom tether on every third attack cycle, with a **1.02-second warning**.
+- The mid-boss tether forms a **32-HP seed anchor**, one capped Sporeling, a 112-unit root half-length and a 4.15-second lifetime. Shooting the anchor collapses both linked hazards; leaving the marked lane during the warning is the dodge option.
+- Verdant Colossus retains the established major-boss variant: **48-HP anchor**, two Sporelings, 154-unit root half-length and a 5.2-second lifetime.
+- Global enemy, projectile and hazard caps, boss HP, campaign length, upgrades and save data are unchanged.
+- The Codex and boss HUD identify the tether and its counterplay. Manual browser combat, physical-device and FPS/thermal testing have not been claimed by this source-level change.
+
 ## NOVA//RELIC — STARBREAK 3.3.1: VERDANT-9 MYCELIAL NETWORK
 
 **Verdant-9's root lanes and expanding Mycelial Bloom fields now form a connected combat network that changes how the Broodmother's Sporelings move.**

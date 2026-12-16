@@ -127,8 +127,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 3.3.2', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 3.3.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.3.2/);
+  assert.match(gameSource, /ASCENSION UPDATE 3.3.3/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.3.3/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -408,11 +408,11 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=nova-verdant-boss-anchor-20261216e',
-    'game.js?v=nova-verdant-boss-anchor-20261216e'
+    'game-rules.js?v=nova-verdant-midboss-tether-20261216f',
+    'game.js?v=nova-verdant-midboss-tether-20261216f'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.2/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
 });
 
 
@@ -745,8 +745,8 @@ test('3.3.2 release labels the campaign and 24 planet-specific enemies in both e
   assert.match(gameSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.match(indexSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.doesNotMatch(gameSource, /20 NEW PLANETARY ENEMIES/);
-  assert.match(gameSource, /ASCENSION UPDATE 3.3.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.3.2/);
+  assert.match(gameSource, /ASCENSION UPDATE 3.3.3/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.3.3/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1204,8 +1204,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 24 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=nova-verdant-boss-anchor-20261216e'));
-  assert.ok(indexSource.includes('game.js?v=nova-verdant-boss-anchor-20261216e'));
+  assert.ok(indexSource.includes('game-rules.js?v=nova-verdant-midboss-tether-20261216f'));
+  assert.ok(indexSource.includes('game.js?v=nova-verdant-midboss-tether-20261216f'));
 });
 
 
@@ -1612,8 +1612,8 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /function drawMissionBeacon\(/);
   assert.match(gameSource, /MISSION OBJECTIVE/);
   assert.match(indexSource, /id="missionHud"/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.2/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
 });
 
 
@@ -1690,8 +1690,8 @@ test('planet contracts are optional side objectives with distinct HUD, world mar
   assert.match(gameSource, /game\.waveMode === 'clearing'/);
   assert.match(indexSource, /id="planetContractHud"/);
   assert.match(gameSource, /never block stage or boss progression/i);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.2/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
 });
 
 
@@ -1835,7 +1835,7 @@ test('Stage 9 stores progression locally and exposes the archive and build repor
   assert.match(gameSource, /function showPilotArchive\(/);
   assert.match(gameSource, /id="pilotArchiveButton"/);
   assert.match(gameSource, /BUILD PROFILE/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.2/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
 });
 
 
@@ -1881,9 +1881,9 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /nova-verdant-boss-anchor-20261216e/);
+  assert.match(indexSource, /nova-verdant-midboss-tether-20261216f/);
   assert.match(indexSource, /archivePanel/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.2/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
 });
 
 test('mouse and pen hold-fire clears when the browser cancels the pointer', () => {
@@ -2226,7 +2226,8 @@ test('boss attack readouts name real attack branches and give matching safe-lane
     ['pyraxis', 'major', 'pyraxis', 'planetary', 'IMPERIAL EMBER FAN'],
     ['glaciera', 'midboss', 'auroraSentinel', 'planetary', 'RIME FAN'],
     ['verdant-9', 'major', 'verdant', 'planetary', 'COLOSSAL SPORE FAN'],
-    ['verdant-9', 'major', 'verdant', 'verdantNetwork', 'MYCELIAL NETWORK']
+    ['verdant-9', 'major', 'verdant', 'verdantNetwork', 'MYCELIAL NETWORK'],
+    ['verdant-9', 'midboss', 'rootboundStalker', 'rootboundNetwork', 'ROOTBOUND TETHER']
   ];
   for (const [planet, encounter, kind, attack, name] of expected) {
     const readout = Rules.bossAttackReadout(planet, encounter, kind, attack, 2);
@@ -2264,9 +2265,9 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /PREDICTIVE CROSSFIRE \/\/ LEAVE BOTH FANS/);
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
-  assert.match(indexSource, /nova-verdant-boss-anchor-20261216e/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.2/);
+  assert.match(indexSource, /nova-verdant-midboss-tether-20261216f/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
 
   const unchanged = [
     ['pyraxis', 'midboss', 1420],
@@ -2430,9 +2431,9 @@ test('Stage 17 runtime keeps one world device, bounds its effect lifetime and ex
   assert.match(gameSource, /player\.arenaWardTimer/);
   assert.match(indexSource, /id="arenaInteractionHud"/);
   assert.match(indexSource, /id="touchInteract"/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.2/);
-  assert.match(indexSource, /nova-verdant-boss-anchor-20261216e/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(indexSource, /nova-verdant-midboss-tether-20261216f/);
 });
 
   
@@ -2677,9 +2678,9 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   assert.match(gameSource, /CHALLENGE BEST SCORES/);
   assert.match(indexSource, /\.challengeGrid/);
   assert.match(indexSource, /\.challengePanel/);
-  assert.match(indexSource, /nova-verdant-boss-anchor-20261216e/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.2/);
+  assert.match(indexSource, /nova-verdant-midboss-tether-20261216f/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
 });
 
 
@@ -2750,9 +2751,9 @@ test('Stage 19 exposes reduced-motion controls, accessible labels and minimum bu
   assert.match(indexSource, /aria-describedby="gameControlHelp"/);
   assert.match(indexSource, /tabindex="0" role="img"/);
   assert.match(indexSource, /aria-hidden="false"/);
-  assert.match(indexSource, /nova-verdant-boss-anchor-20261216e/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.2/);
+  assert.match(indexSource, /nova-verdant-midboss-tether-20261216f/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
 });
 
 
@@ -3037,9 +3038,9 @@ test('3.3.2 Verdant Colossus deploys a destructible Mycelial Network anchor and 
   assert.match(gameSource, /boss\.phase >= 2 && boss\.verdantNetworkCycle/);
   assert.match(gameSource, /type: 'verdantNetwork', state: 'tell', timer: 1\.16/);
   assert.match(gameSource, /function fireBossVerdantNetwork\(boss, attack\)/);
-  assert.match(gameSource, /networkAnchorHp: 48/);
-  assert.match(gameSource, /networkAnchorMaxHp: 48/);
-  assert.match(gameSource, /spawnSporeling\(boss\);\s*spawnSporeling\(boss\)/);
+  assert.match(gameSource, /networkAnchorHp: profile\.anchorHp/);
+  assert.match(gameSource, /networkAnchorMaxHp: profile\.anchorHp/);
+  assert.match(gameSource, /for \(let i = 0; i < profile\.sporelings; i\+\+\) spawnSporeling\(source\)/);
   assert.match(gameSource, /function severBossVerdantNetwork\(networkId\)/);
   assert.match(gameSource, /hazard\.bossNetworkId === networkId/);
   assert.match(gameSource, /field\.bossNetworkId === networkId/);
@@ -3058,4 +3059,39 @@ test('3.3.2 Verdant Colossus deploys a destructible Mycelial Network anchor and 
   assert.match(verdantMajor.description, /Destroy the glowing seed anchor/);
   assert.match(verdantMajor.attacks.verdantNetwork.counterplay, /collapses both structures/);
   assert.equal(verdantMajor.phaseCounterplay.length, 3);
+});
+
+test('3.3.3 Rootbound Stalker deploys a shorter destructible Mycelial Tether in phase two', () => {
+  const midboss = Rules.verdantNetworkProfile('midboss');
+  const major = Rules.verdantNetworkProfile('major');
+  assert.equal(midboss.warning, 1.02);
+  assert.equal(midboss.anchorHp, 32);
+  assert.equal(midboss.anchorRadius, 12);
+  assert.equal(midboss.sporelings, 1);
+  assert.ok(midboss.duration < major.duration);
+  assert.ok(midboss.halfLength < major.halfLength);
+  assert.ok(midboss.fieldRadius < major.fieldRadius);
+  assert.equal(major.anchorHp, 48);
+  assert.equal(major.sporelings, 2);
+  assert.equal(Rules.verdantNetworkProfile('unknown'), null);
+
+  const rootbound = Rules.bossCodexIntel('verdant-9').find(entry => entry.encounter === 'midboss' && entry.kind === 'rootboundStalker');
+  assert.match(rootbound.signature, /ROOTBOUND TETHER/);
+  assert.match(rootbound.description, /short root-and-bloom tether/);
+  assert.match(rootbound.attacks.rootboundNetwork.counterplay, /32-HP seed anchor/);
+  const readout = Rules.bossAttackReadout('verdant-9', 'midboss', 'rootboundStalker', 'rootboundNetwork', 2);
+  assert.equal(readout.attackName, 'ROOTBOUND TETHER');
+  assert.match(readout.counterplay, /seed anchor/);
+
+  assert.match(gameSource, /herald\.phase >= 2 && herald\.verdantNetworkCycle % 3 === 0/);
+  assert.match(gameSource, /type: 'rootboundNetwork', state: 'tell'/);
+  assert.match(gameSource, /function fireRootboundStalkerNetwork\(herald, attack\)/);
+  assert.match(gameSource, /fireRootboundStalkerNetwork\(herald,a\)/);
+  assert.match(gameSource, /ROOTBOUND TETHER \/\/ EXIT THE LANE BEFORE IT FORMS/);
+  assert.match(gameSource, /networkAnchorHp: profile\.anchorHp/);
+  assert.match(gameSource, /for \(let i = 0; i < profile\.sporelings; i\+\+\) spawnSporeling\(source\)/);
+  assert.match(gameSource, /const MAX_ACTIVE_ENEMIES = 24;/);
+  assert.match(gameSource, /const MAX_ENEMIES = 30/);
+  assert.match(gameSource, /game\.enemyBullets\.length >= 150/);
+  assert.match(gameSource, /game\.enemyHazards\.length >= 110/);
 });
