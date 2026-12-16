@@ -473,9 +473,9 @@
     basaltBulwark: { name: 'Basalt Bulwark', role: 'Directional guard', description: 'A plated volcanic carrier that periodically braces behind a forward shield. Flank it while its guard is raised.' },
     cryoSapper: { name: 'Cryo Sapper', role: 'Proximity mine layer', description: 'A Glaciera trapper that leaves armed frost mines near predicted routes. The expanding warning ring gives time to move clear.' },
     auroraLancer: { name: 'Aurora Lancer', role: 'Cryo dash attacker', description: 'A high-mobility ice hunter that commits to a marked dash and releases a chilling shard fan at the end of its charge.' },
-    rootweaver: { name: 'Rootweaver', role: 'Vine lane controller', description: 'A Verdant-9 plant-engine that grows a temporary root wall across the pilot’s route. Crossing the living line briefly roots the frame.' },
-    bloomBroodmother: { name: 'Bloom Broodmother', role: 'Brood support', description: 'A slow biological carrier that periodically releases a bounded pair of fast sporelings to pressure open space.' },
-    sporeling: { name: 'Sporeling', role: 'Brood minion', description: 'A small summoned Verdant organism. It has little armour, but accelerates toward the pilot in a pack.' },
+    rootweaver: { name: 'Rootweaver', role: 'Vine lane controller', description: 'A Verdant-9 plant-engine that grows a temporary root wall across the pilot’s route. Where the living wall crosses a Mycelial Bloom, it anchors a network lane that accelerates nearby Sporelings.' }, '
+    bloomBroodmother: { name: 'Bloom Broodmother', role: 'Brood support', description: 'A slow biological carrier that periodically releases a bounded pair of fast Sporelings. Its brood accelerates through the linked lanes formed where living roots cross Mycelial Bloom fields.' },
+    sporeling: { name: 'Sporeling', role: 'Brood minion', description: 'A small summoned Verdant organism with little armour. It briefly accelerates while moving through a Mycelial Network formed by an active root wall and bloom field.' },
     riftReaver: { name: 'Rift Reaver', role: 'Portal assassin', description: 'A Nova Prime hunter that marks a side aperture, vanishes from its current lane, then reappears beside the pilot. The origin flare and destination ring show where the strike can emerge.' },
     prismSentry: { name: 'Prism Sentry', role: 'Refractive artillery', description: 'A stationary signal turret that focuses a bright centre ray before splitting its shot into two angled refractions. Break line of sight during the tell, then move through the gaps.' },
     echoStalker: { name: 'Echo Stalker', role: 'Temporal marksman', description: 'A quick rift predator that records the pilot’s position and sends a delayed echo shot through that old lane, then corrects with a second shot at the new position.' },
@@ -500,7 +500,7 @@
     riftArchivist: { name: 'Rift Archivist', role: 'Route-control anomaly', description: 'A Nova Prime anomaly records the pilot’s recent route, then replays the trace as short-lived rift seams. Keep changing direction while it records; once the path is marked, leave the violet seams before they collapse.' },
     pyroclastCourier: { name: 'Pyroclast Courier', role: 'Zigzag assault predator', description: 'A Pyraxis runner commits to two consecutive magma dashes at offset angles, leaving a brief burning trail behind each leg. Break its first line, then dash across the second instead of retreating along the same route.' },
     hailScribe: { name: 'Hail Scribe', role: 'Lane-denial artillery', description: 'A Glaciera crystal marks four falling hail lanes before sending a staggered curtain of ice bolts through the arena. Read the gaps early and shift laterally before the next lane arrives.' },
-    mycelialBloom: { name: 'Mycelial Bloom', role: 'Expanding field controller', description: 'A Verdant-9 colony seeds a small bloom that expands into a wide slowing field. Leave the marked centre immediately; the safe edge moves outward and becomes harder to escape as the colony grows.' }
+    mycelialBloom: { name: 'Mycelial Bloom', role: 'Expanding field controller', description: 'A Verdant-9 colony seeds a small bloom that expands into a wide slowing field. When it intersects a living root wall, the overlap becomes a Mycelial Network that accelerates nearby Sporelings.' }
   };
 
   const HOSTILE_TACTICS = Object.freeze({
@@ -530,9 +530,9 @@
     basaltBulwark: { element: 'THERMAL', threat: 3, counterplay: 'Do not waste shots on its guarded front; circle behind it or wait for the guard to drop.' },
     cryoSapper: { element: 'CRYO', threat: 2, counterplay: 'Leave the mine warning circle and avoid the armed frost field until it expires.' },
     auroraLancer: { element: 'CRYO', threat: 2, counterplay: 'Evade its marked dash line, then move away from the shard fan at the end of the charge.' },
-    rootweaver: { element: 'BIO', threat: 3, counterplay: 'Respect the projected root wall; cross only after the living line fades.' },
-    bloomBroodmother: { element: 'BIO', threat: 3, counterplay: 'Prioritize the Broodmother before its minions fill the arena; clear any Sporelings that escape.' },
-    sporeling: { element: 'BIO', threat: 1, counterplay: 'Remove it quickly while it is still fragile and before several can converge.' },
+    rootweaver: { element: 'BIO', threat: 3, counterplay: 'Respect the projected root wall. When it crosses a Mycelial Bloom, leave the linked lane or destroy its brood support before Sporelings gain speed.' },
+    bloomBroodmother: { element: 'BIO', threat: 3, counterplay: 'Prioritize the Broodmother before its minions fill the arena. Sporelings move faster only inside linked root-and-bloom lanes, so break away from those overlaps.' },
+    sporeling: { element: 'BIO', threat: 1, counterplay: 'Its speed boost is local and temporary: lure it away from the visible root-and-bloom overlap, then remove it while it is fragile.' },
     riftReaver: { element: 'RIFT', threat: 3, counterplay: 'Move out of the marked exit ring; punish the reappearance recovery before it can open another gate.' },
     prismSentry: { element: 'RIFT', threat: 2, counterplay: 'Break its firing lane during the focus tell, then cross between the refracted bolts.' },
     echoStalker: { element: 'RIFT', threat: 2, counterplay: 'The first shot targets the recorded lane; change direction before the delayed correction shot.' },
@@ -557,7 +557,7 @@
     riftArchivist: { element: 'RIFT', threat: 3, counterplay: 'Keep changing direction while it records. When the route is projected, cross away from the marked seams instead of following your previous path.' },
     pyroclastCourier: { element: 'THERMAL', threat: 3, counterplay: 'Evade the first marked dash sideways, then break the second leg at a right angle and avoid the short burning trail.' },
     hailScribe: { element: 'CRYO', threat: 2, counterplay: 'Stand in the visible gaps between the four lanes and move laterally before the staggered bolts reach your row.' },
-    mycelialBloom: { element: 'BIO', threat: 3, counterplay: 'Leave the small seed circle before it expands. Waiting until the outer ring forms makes the escape route much longer.' }
+    mycelialBloom: { element: 'BIO', threat: 3, counterplay: 'Leave the seed circle before it expands. The network exists only where the field overlaps an active root line; break that link or wait for either structure to fade.' }
   });
 
   const PLANET_NAMES = {
@@ -1251,6 +1251,37 @@
     return offsetX * offsetX + offsetY * offsetY <= radius * radius;
   }
 
+  function verdantNetworkActiveAt(x, y, rootHazards, fields, margin = 24) {
+    if (![x, y, margin].every(Number.isFinite) || margin < 0 ||
+        !Array.isArray(rootHazards) || !Array.isArray(fields)) return false;
+
+    for (const root of rootHazards) {
+      if (!root || root.kind !== 'root' || !Number.isFinite(root.life) || root.life <= 0 ||
+          ![root.x1, root.y1, root.x2, root.y2].every(Number.isFinite)) continue;
+      const rootRadius = Number.isFinite(root.radius) ? Math.max(0, root.radius) : 0;
+
+      for (const field of fields) {
+        if (!field || field.shape !== 'planetField' || field.fieldEffect !== 'mycelium' ||
+            !Number.isFinite(field.life) || field.life <= 0 ||
+            ![field.x, field.y, field.fieldRadius].every(Number.isFinite) || field.fieldRadius < 0) continue;
+
+        const fieldRadius = field.fieldRadius;
+        const connected = segmentCircleHit(
+          root.x1, root.y1, root.x2, root.y2,
+          field.x, field.y, fieldRadius + rootRadius
+        );
+        if (!connected) continue;
+
+        const insideBloom = Math.hypot(x - field.x, y - field.y) <= fieldRadius + margin;
+        const besideRoot = segmentCircleHit(
+          x, y, x, y, root.x1, root.y1, root.x2, root.y2, rootRadius + margin
+        );
+        if (insideBloom && besideRoot) return true;
+      }
+    }
+    return false;
+  }
+
   function registerHit(hitTargets, targetId) {
     if (!Array.isArray(hitTargets)) throw new TypeError('hitTargets must be an array');
     if (hitTargets.includes(targetId)) return false;
@@ -1866,6 +1897,7 @@
     bossPhase,
     contactDamage,
     segmentCircleHit,
+    verdantNetworkActiveAt,
     sweptRingHit,
     sweptRingContactTime,
     findReadyGuardIntercept,
