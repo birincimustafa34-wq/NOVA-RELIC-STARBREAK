@@ -205,8 +205,9 @@ test('transient ring effects are capped to prevent unbounded visual-state growth
 
 
 test('Rift Siphon is limited to Sector 4 and capped at two active units', () => {
-  assert.match(gameSource, /wave >= 6 && game\.spawnedThisWave % 9 === 6 && activeSiphons < 2/);
-  assert.match(gameSource, /const activeSiphons = activeTypes\.siphon \|\| 0/);
+  assert.match(gameSource, /Rules\.planetarySpecialSpawnTypes\(game\.planetId, types, wave, game\.spawnedThisWave, activeTypes\)/);
+  assert.match(Rules.planetarySpecialSpawnTypes.toString(), /resolvedStage >= 6 && resolvedSpawnIndex % 9 === 6/);
+  assert.match(Rules.planetarySpecialSpawnTypes.toString(), /Number\(active\.siphon \|\| 0\) < 2/);
 });
 
 test('a defeated Rift Siphon guarantees a Pulse Cell and collecting it restores pulse', () => {
@@ -411,7 +412,7 @@ test('release page keeps runtime scripts local and updates both cache keys', () 
     'game.js?v=siphon-spawn-recovery-20261216a'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.2/);
 });
 
 
@@ -1582,8 +1583,8 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /function drawMissionBeacon\(/);
   assert.match(gameSource, /MISSION OBJECTIVE/);
   assert.match(indexSource, /id="missionHud"/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.1/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.2/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.2/);
 });
 
 
@@ -1660,8 +1661,8 @@ test('planet contracts are optional side objectives with distinct HUD, world mar
   assert.match(gameSource, /game\.waveMode === 'clearing'/);
   assert.match(indexSource, /id="planetContractHud"/);
   assert.match(gameSource, /never block stage or boss progression/i);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.1/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.2/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.2/);
 });
 
 
@@ -1805,7 +1806,7 @@ test('Stage 9 stores progression locally and exposes the archive and build repor
   assert.match(gameSource, /function showPilotArchive\(/);
   assert.match(gameSource, /id="pilotArchiveButton"/);
   assert.match(gameSource, /BUILD PROFILE/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.2/);
 });
 
 
@@ -1853,7 +1854,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
   assert.match(indexSource, /siphon-spawn-recovery-20261216a/);
   assert.match(indexSource, /archivePanel/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.2/);
 });
 
 test('mouse and pen hold-fire clears when the browser cancels the pointer', () => {
@@ -2234,8 +2235,8 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
   assert.match(indexSource, /siphon-spawn-recovery-20261216a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.1/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.2/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.2/);
 
   const unchanged = [
     ['pyraxis', 'midboss', 1420],
@@ -2399,8 +2400,8 @@ test('Stage 17 runtime keeps one world device, bounds its effect lifetime and ex
   assert.match(gameSource, /player\.arenaWardTimer/);
   assert.match(indexSource, /id="arenaInteractionHud"/);
   assert.match(indexSource, /id="touchInteract"/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.1/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.2/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.2/);
   assert.match(indexSource, /siphon-spawn-recovery-20261216a/);
 });
 
@@ -2647,8 +2648,8 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   assert.match(indexSource, /\.challengeGrid/);
   assert.match(indexSource, /\.challengePanel/);
   assert.match(indexSource, /siphon-spawn-recovery-20261216a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.1/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.2/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.2/);
 });
 
 
@@ -2720,8 +2721,8 @@ test('Stage 19 exposes reduced-motion controls, accessible labels and minimum bu
   assert.match(indexSource, /tabindex="0" role="img"/);
   assert.match(indexSource, /aria-hidden="false"/);
   assert.match(indexSource, /siphon-spawn-recovery-20261216a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.1/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.2/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.2/);
 });
 
 
