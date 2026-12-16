@@ -964,9 +964,9 @@
         } }
       ],
       major: [
-        { kind: 'verdant', name: 'VERDANT COLOSSUS', signature: 'COLOSSAL SPORE FAN / MYCELIAL NETWORK', description: 'A colossal plant-engine that expands its spore fan and rooting payload as its phase rises. In later phases it grows a root-and-bloom network, then sends Sporelings through the linked corridor. Destroy the glowing seed anchor to collapse both structures.', phaseCounterplay: ['Leave the marked spore fan before the volley.', 'When the root lane crosses a Mycelial Bloom, shoot the bright seed anchor at the centre or leave both marked structures.', 'The network releases Sporelings into its corridor. Break the anchor quickly to end the slow field and root wall, then clear the remaining brood.'], attacks: {
+        { kind: 'verdant', name: 'VERDANT COLOSSUS', signature: 'COLOSSAL SPORE FAN / MYCELIAL NETWORK', description: 'A colossal plant-engine that expands its spore fan and rooting payload as its phase rises. In later phases it grows a root-and-bloom network, then sends Sporelings through the linked corridor. Destroy the glowing seed anchor or disrupt it with a charged Relic Pulse to collapse both structures.', phaseCounterplay: ['Leave the marked spore fan before the volley.', 'When the root lane crosses a Mycelial Bloom, shoot the bright seed anchor at the centre or unleash a charged Relic Pulse within its 170-unit reach.', 'The network releases Sporelings into its corridor. Break the anchor with weapon fire or a charged pulse to end the slow field and root wall, then clear the remaining brood.'], attacks: {
           planetary: { name: 'COLOSSAL SPORE FAN', counterplay: 'Exit the marked spore wedge before launch; avoid getting rooted inside the projectile corridor.' },
-          verdantNetwork: { name: 'MYCELIAL NETWORK', counterplay: 'Shoot the glowing seed anchor at the centre of the root-and-bloom link. Destroying it collapses both structures.' }
+          verdantNetwork: { name: 'MYCELIAL NETWORK', counterplay: 'Shoot the glowing seed anchor at the centre or use a fully charged Relic Pulse within 170 units. Either method collapses the linked root and bloom.' }
         } }
       ]
     }
