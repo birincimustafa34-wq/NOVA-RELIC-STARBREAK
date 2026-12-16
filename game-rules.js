@@ -905,7 +905,7 @@
         { kind: 'prism', name: 'PRISM REAVER', signature: 'NINE-RAY PRISM BURST', description: 'Releases nine evenly spaced projectiles from its core, creating a radial pattern with repeating gaps.', phaseCounterplay: ['Watch the nine radial spokes and move through the widest visible gap.', 'Keep moving between adjacent gaps as the spinning pattern advances.', 'Follow the pattern rotation and change gaps before the next ray reaches your lane.'], attacks: {
           prism: { name: 'NINE-RAY PRISM BURST', counterplay: 'Move through a gap between the nine rays, then keep clear as the pattern rotates.' }
         } },
-        { kind: 'riftRegulator', name: 'RIFT REGULATOR', signature: 'ROTATING APERTURE / RIFT WAVE', description: 'A relay-world sentinel projects a widening rift ring with one broad moving aperture.', phaseCounterplay: ['Keep the bright opening aligned with your escape lane as the first ring expands.', 'The aperture rotates faster in the second phase; follow its movement instead of crossing the closed arc.'], attacks: {
+        { kind: 'riftRegulator', name: 'RIFT REGULATOR', signature: 'ROTATING APERTURE / RIFT WAVE', description: 'A relay-world sentinel projects a widening rift ring with one broad moving aperture.', phaseCounterplay: ['Keep the bright opening aligned with your escape lane as the first ring expands.', 'The aperture rotates faster in the second phase; follow its movement instead of crossing the closed arc.', 'After the wave passes, reset your position before the Regulator launches its next ring.'], attacks: {
           planetary: { name: 'ROTATING RIFT WAVE', counterplay: 'Stay inside the moving open sector. The rest of the expanding ring is dangerous.' }
         } }
       ],
