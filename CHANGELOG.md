@@ -1,3 +1,14 @@
+## 3.3.0 — Nova Prime Rift Boss Identity
+
+- Added the **Rift Regulator** as Nova Prime's dedicated planetary mid-boss.
+- Added **Nova Primarch · Fracture Core** as Nova Prime's dedicated finale boss.
+- Introduced the expanding rift-ring attack with a clearly telegraphed safe aperture. The mid-boss uses a broad rotating gap; the three finale phases progressively narrow the opening and increase its rotation rate.
+- Added phase-specific counterplay to the boss HUD and Hostile Codex, plus a dedicated Primarch silhouette.
+- Routed boss ring attacks through the existing bounded planetRing projectile system. No increase to the 150 hostile-projectile cap.
+- Pyraxis, Glaciera and Verdant-9 boss profiles remain unchanged. Enemy, hazard, campaign, upgrade and save limits remain unchanged.
+- GitHub Actions run [#49776379159](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49776379159) passed syntax checks and **219/219** regression tests.
+- Manual browser playtesting and device FPS/thermal benchmarking were not performed. See the [3.3.0 QA report](docs/testing/2026-12-16-starbreak-3-3-0-nova-prime-rift-bosses.md).
+
 ## 3.2.2 — Siphon Special-Spawn Recovery
 
 - Fixed a Nova Prime spawn lock: when Null Anchor was active, a scheduled Rift Siphon could be removed by the conflict guard, leave no spawn candidate and cause the same spawn slot to be retried indefinitely.
