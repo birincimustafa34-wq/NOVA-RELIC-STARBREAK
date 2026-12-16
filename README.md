@@ -1,3 +1,16 @@
+## NOVA//RELIC — STARBREAK 3.3.3: VERDANT BOSS PULSE COUNTERPLAY
+
+**Verdant Colossus' Mycelial Network now has a second, close-range counter: a fully charged Relic Pulse can sever the seed anchor without weapon aim.**
+
+- Retains the 3.3.2 boss network attack: a root lane crosses a Mycelial Bloom, the centre seed anchor links both structures, and capped Sporelings support the corridor.
+- Adds an alternate counterplay route. When the player triggers a fully charged Relic Pulse within **170 game units** of a live Verdant boss anchor (plus the anchor's collision radius), the Pulse destroys that anchor and immediately collapses its linked root and Bloom.
+- Weapon fire remains the precise, longer-range option. Players can choose between shooting the visible node or moving into Pulse range and spending the full charge.
+- The Pulse check runs once per activation, not every frame. It reuses the existing anchor-damage and network-sever path and introduces no new entities, projectiles, hazards or particles.
+- The HUD and boss Codex identify both options. Pulse counterplay is restricted to Verdant-9 and does not affect other planetary bosses or regular Mycelial Networks.
+- Existing bounds remain **24 active enemies, 30 total enemies, 150 hostile projectiles and 110 hazards**. No campaign progression, enemy roster, save data or player upgrade values are changed.
+- Automated verification: two JavaScript syntax checks and **226/226 regression tests**. Manual combat playtesting, physical-device testing and FPS/thermal benchmarking are not claimed.
+- Detailed verification: [3.3.3 Verdant Boss Pulse Counterplay QA report](docs/testing/2026-12-16-starbreak-3-3-3-verdant-pulse-counterplay.md).
+
 ## NOVA//RELIC — STARBREAK 3.3.1: VERDANT-9 MYCELIAL NETWORK
 
 **Verdant-9's root lanes and expanding Mycelial Bloom fields now form a connected combat network that changes how the Broodmother's Sporelings move.**
