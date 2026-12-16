@@ -127,8 +127,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 3.3.1', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 3.3.1/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.3.1/);
+  assert.match(gameSource, /ASCENSION UPDATE 3.3.2/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.3.2/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -408,8 +408,8 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=nova-verdant-network-roots-20261216d',
-    'game.js?v=nova-verdant-network-roots-20261216d'
+    'game-rules.js?v=nova-verdant-boss-anchor-20261216e',
+    'game.js?v=nova-verdant-boss-anchor-20261216e'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.1/);
@@ -745,8 +745,8 @@ test('3.3.1 release labels the campaign and 24 planet-specific enemies in both e
   assert.match(gameSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.match(indexSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.doesNotMatch(gameSource, /20 NEW PLANETARY ENEMIES/);
-  assert.match(gameSource, /ASCENSION UPDATE 3.3.1/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.3.1/);
+  assert.match(gameSource, /ASCENSION UPDATE 3.3.2/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.3.2/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1204,8 +1204,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 24 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=nova-verdant-network-roots-20261216d'));
-  assert.ok(indexSource.includes('game.js?v=nova-verdant-network-roots-20261216d'));
+  assert.ok(indexSource.includes('game-rules.js?v=nova-verdant-boss-anchor-20261216e'));
+  assert.ok(indexSource.includes('game.js?v=nova-verdant-boss-anchor-20261216e'));
 });
 
 
@@ -1881,7 +1881,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /nova-verdant-network-roots-20261216d/);
+  assert.match(indexSource, /nova-verdant-boss-anchor-20261216e/);
   assert.match(indexSource, /archivePanel/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.1/);
 });
@@ -2225,7 +2225,8 @@ test('boss attack readouts name real attack branches and give matching safe-lane
     ['nova-prime', 'major', 'starbreaker', 'charge', 'STARBREAKER IMPACT'],
     ['pyraxis', 'major', 'pyraxis', 'planetary', 'IMPERIAL EMBER FAN'],
     ['glaciera', 'midboss', 'auroraSentinel', 'planetary', 'RIME FAN'],
-    ['verdant-9', 'major', 'verdant', 'planetary', 'COLOSSAL SPORE FAN']
+    ['verdant-9', 'major', 'verdant', 'planetary', 'COLOSSAL SPORE FAN'],
+    ['verdant-9', 'major', 'verdant', 'verdantNetwork', 'MYCELIAL NETWORK']
   ];
   for (const [planet, encounter, kind, attack, name] of expected) {
     const readout = Rules.bossAttackReadout(planet, encounter, kind, attack, 2);
@@ -2263,7 +2264,7 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /PREDICTIVE CROSSFIRE \/\/ LEAVE BOTH FANS/);
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
-  assert.match(indexSource, /nova-verdant-network-roots-20261216d/);
+  assert.match(indexSource, /nova-verdant-boss-anchor-20261216e/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.1/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.1/);
 
@@ -2431,7 +2432,7 @@ test('Stage 17 runtime keeps one world device, bounds its effect lifetime and ex
   assert.match(indexSource, /id="touchInteract"/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.1/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.1/);
-  assert.match(indexSource, /nova-verdant-network-roots-20261216d/);
+  assert.match(indexSource, /nova-verdant-boss-anchor-20261216e/);
 });
 
   
@@ -2676,7 +2677,7 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   assert.match(gameSource, /CHALLENGE BEST SCORES/);
   assert.match(indexSource, /\.challengeGrid/);
   assert.match(indexSource, /\.challengePanel/);
-  assert.match(indexSource, /nova-verdant-network-roots-20261216d/);
+  assert.match(indexSource, /nova-verdant-boss-anchor-20261216e/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.1/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.1/);
 });
@@ -2749,7 +2750,7 @@ test('Stage 19 exposes reduced-motion controls, accessible labels and minimum bu
   assert.match(indexSource, /aria-describedby="gameControlHelp"/);
   assert.match(indexSource, /tabindex="0" role="img"/);
   assert.match(indexSource, /aria-hidden="false"/);
-  assert.match(indexSource, /nova-verdant-network-roots-20261216d/);
+  assert.match(indexSource, /nova-verdant-boss-anchor-20261216e/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.1/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.1/);
 });
@@ -3022,4 +3023,39 @@ test('3.3.1 applies the Verdant Network speed window only to Sporelings and visu
   assert.match(gameSource, /const MAX_ENEMIES = 30/);
   assert.match(gameSource, /game\.enemyBullets\.length >= 150/);
   assert.match(gameSource, /game\.enemyHazards\.length >= 110/);
+});
+
+
+test('3.3.2 Verdant Colossus deploys a destructible Mycelial Network anchor and capped Sporeling support', () => {
+  assert.deepEqual(Rules.verdantNetworkAnchorHit(48, 14), { hp: 34, damage: 14, destroyed: false });
+  assert.deepEqual(Rules.verdantNetworkAnchorHit(8, 14), { hp: 0, damage: 8, destroyed: true });
+  assert.deepEqual(Rules.verdantNetworkAnchorHit(0, 14), { hp: 0, damage: 0, destroyed: false });
+  assert.deepEqual(Rules.verdantNetworkAnchorHit(48, -9), { hp: 48, damage: 0, destroyed: false });
+  assert.deepEqual(Rules.verdantNetworkAnchorHit(NaN, 14), { hp: 0, damage: 0, destroyed: false });
+
+  assert.match(gameSource, /boss\.verdantNetworkCycle % 3 === 0/);
+  assert.match(gameSource, /boss\.phase >= 2 && boss\.verdantNetworkCycle/);
+  assert.match(gameSource, /type: 'verdantNetwork', state: 'tell', timer: 1\.16/);
+  assert.match(gameSource, /function fireBossVerdantNetwork\(boss, attack\)/);
+  assert.match(gameSource, /networkAnchorHp: 48/);
+  assert.match(gameSource, /networkAnchorMaxHp: 48/);
+  assert.match(gameSource, /spawnSporeling\(boss\);\s*spawnSporeling\(boss\)/);
+  assert.match(gameSource, /function severBossVerdantNetwork\(networkId\)/);
+  assert.match(gameSource, /hazard\.bossNetworkId === networkId/);
+  assert.match(gameSource, /field\.bossNetworkId === networkId/);
+  assert.match(gameSource, /function damageBossVerdantNetworkAnchor\(anchor, amount\)/);
+  assert.match(gameSource, /damageBossVerdantNetworkAnchor\(anchor, bullet\.damage\)/);
+  assert.match(gameSource, /activeBrood >= 4/);
+  assert.match(gameSource, /MYCELIAL NETWORK SEVERED/);
+  assert.match(gameSource, /SHOOT THE SEED ANCHOR/);
+  assert.match(gameSource, /SHOOT NODE/);
+  assert.match(gameSource, /const MAX_ACTIVE_ENEMIES = 24;/);
+  assert.match(gameSource, /const MAX_ENEMIES = 30/);
+  assert.match(gameSource, /game\.enemyBullets\.length >= 150/);
+  assert.match(gameSource, /game\.enemyHazards\.length >= 110/);
+
+  const verdantMajor = Rules.bossCodexIntel('verdant-9').find(entry => entry.encounter === 'major');
+  assert.match(verdantMajor.description, /Destroy the glowing seed anchor/);
+  assert.match(verdantMajor.attacks.verdantNetwork.counterplay, /collapses both structures/);
+  assert.equal(verdantMajor.phaseCounterplay.length, 3);
 });
