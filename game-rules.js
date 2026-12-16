@@ -621,19 +621,46 @@
   const PLANET_ENCOUNTER_DIRECTORS = Object.freeze({
     'nova-prime': {
       cycle: ['pressure', 'artillery', 'pressure', 'tank', 'striker', 'control', 'support', 'skirmish'],
-      conflicts: { siphon: ['nullAnchor'], nullAnchor: ['siphon'], prismSentry: ['riftConductor'], riftConductor: ['prismSentry'] }
+      conflicts: {
+        siphon: ['nullAnchor'],
+        nullAnchor: ['siphon', 'riftArchivist', 'voidHarrier'],
+        prismSentry: ['riftConductor'],
+        riftConductor: ['prismSentry', 'riftArchivist'],
+        riftArchivist: ['nullAnchor', 'voidHarrier', 'riftConductor'],
+        voidHarrier: ['nullAnchor', 'riftArchivist']
+      }
     },
     pyraxis: {
       cycle: ['pressure', 'artillery', 'skirmish', 'control', 'striker', 'tank', 'pressure'],
-      conflicts: { fissureSower: ['ashwing', 'ventCaller'], ashwing: ['fissureSower'], ventCaller: ['fissureSower'] }
+      conflicts: {
+        fissureSower: ['ashwing', 'ventCaller', 'pyroclastCourier'],
+        ashwing: ['fissureSower', 'pyroclastCourier'],
+        ventCaller: ['fissureSower', 'pyroclastCourier'],
+        ashMason: ['pyroclastCourier'],
+        pyroclastCourier: ['ashwing', 'fissureSower', 'ventCaller', 'ashMason']
+      }
     },
     glaciera: {
       cycle: ['tank', 'skirmish', 'artillery', 'support', 'control', 'striker'],
-      conflicts: { cryoSapper: ['auroraLancer', 'crystalMason'], auroraLancer: ['cryoSapper'], crystalMason: ['cryoSapper'] }
+      conflicts: {
+        cryoSapper: ['auroraLancer', 'crystalMason', 'hailScribe'],
+        auroraLancer: ['cryoSapper'],
+        crystalMason: ['cryoSapper', 'hailScribe'],
+        frostHowler: ['hailScribe'],
+        hailScribe: ['cryoSapper', 'crystalMason', 'frostHowler', 'avalancheManta'],
+        avalancheManta: ['hailScribe']
+      }
     },
     'verdant-9': {
       cycle: ['striker', 'swarm', 'artillery', 'control', 'support', 'tank', 'striker', 'artillery'],
-      conflicts: { rootweaver: ['sporeWeaver', 'thornTitan'], sporeWeaver: ['rootweaver'], thornTitan: ['rootweaver'] }
+      conflicts: {
+        rootweaver: ['sporeWeaver', 'thornTitan', 'pollenHexer', 'mycelialBloom'],
+        sporeWeaver: ['rootweaver'],
+        thornTitan: ['rootweaver', 'pollenHexer', 'mycelialBloom'],
+        pollenHexer: ['rootweaver', 'thornTitan', 'mycelialBloom'],
+        mycelialBloom: ['pollenHexer', 'rootweaver', 'thornTitan', 'seedMortar'],
+        seedMortar: ['mycelialBloom']
+      }
     }
   });
 
