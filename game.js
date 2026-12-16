@@ -777,7 +777,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.0</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.1</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button. Press F to auto-aim and fire at the nearest target.</span></div>
@@ -1633,6 +1633,11 @@
     return true;
   }
 
+  function isVerdantNetworkActiveAt(x, y, margin = 24) {
+    if (game.planetId !== 'verdant-9') return false;
+    return Rules.verdantNetworkActiveAt(x, y, game.enemyHazards, game.enemyBullets, margin);
+  }
+
   function spawnSporeling(parent) {
     if (game.enemies.length >= MAX_ENEMIES) return false;
     const stats = Rules.enemyStats('sporeling', game.wave, 'normal', getPlanetConfig().difficulty);
@@ -1640,6 +1645,7 @@
     const x = clamp(parent.x + Math.cos(angle) * (stats.radius + 14), stats.radius + 4, W - stats.radius - 4);
     const y = clamp(parent.y + Math.sin(angle) * (stats.radius + 14), stats.radius + 4, H - stats.radius - 4);
     const renderStyle = createEnemyRenderStyle('sporeling');
+    const networked = isVerdantNetworkActiveAt(x, y);
     game.enemies.push({
       id: 'sporeling-' + Math.random().toString(36).slice(2), type: 'sporeling', x, y,
       previousX: x, previousY: y, vx: 0, vy: 0,
@@ -1652,7 +1658,9 @@
       phase: Math.random() * 6.28, attackTimer: 1, tell: 0,
       phaseInvuln: 0, evadeTimer: 0, evadeCooldown: 1.2,
       flash: 0, slow: 0, contactTimer: 0, dead: false,
-      spin: Math.random() * Math.PI * 2, orbitDirection: Math.random() < 0.5 ? -1 : 1
+      spin: Math.random() * Math.PI * 2, orbitDirection: Math.random() < 0.5 ? -1 : 1,
+      verdantNetworkTimer: networked ? 0.42 : 0,
+      verdantNetworkScanTimer: 0.12
     });
     return true;
   }
@@ -3362,8 +3370,17 @@
       const dx = p.x - enemy.x, dy = p.y - enemy.y;
       const dist = Math.max(1, Math.hypot(dx, dy));
       const dir = { x: dx / dist, y: dy / dist };
+      if (game.planetId === 'verdant-9' && enemy.type === 'sporeling') {
+        enemy.verdantNetworkScanTimer = Math.max(0, (enemy.verdantNetworkScanTimer || 0) - dt);
+        enemy.verdantNetworkTimer = Math.max(0, (enemy.verdantNetworkTimer || 0) - dt);
+        if (enemy.verdantNetworkScanTimer <= 0) {
+          enemy.verdantNetworkScanTimer = 0.24;
+          if (isVerdantNetworkActiveAt(enemy.x, enemy.y)) enemy.verdantNetworkTimer = 0.42;
+        }
+      }
       const inGravityWake = game.weather?.type === 'gravity' && Math.hypot(enemy.x - game.weather.x, enemy.y - game.weather.y) < game.weather.radius;
-      const speed = enemy.speed * (enemy.slow > 0 ? 0.48 : 1) * (inGravityWake ? 0.74 : 1) * ((enemy.mycelialSpeedTimer || 0) > 0 ? 1.18 : 1);
+      const speed = enemy.speed * (enemy.slow > 0 ? 0.48 : 1) * (inGravityWake ? 0.74 : 1) *
+        ((enemy.mycelialSpeedTimer || 0) > 0 ? 1.18 : 1) * ((enemy.verdantNetworkTimer || 0) > 0 ? 1.1 : 1);
       enemy.mycelialSpeedTimer = Math.max(0, (enemy.mycelialSpeedTimer || 0) - dt);
       if (updatePlanetaryEnemy(enemy, p, dt, dist, dir, speed)) {
         // Planet-exclusive enemies use their own bounded behavior profile.
@@ -5710,6 +5727,12 @@
     } else if (enemy.type === 'sporeling') {
       ctx.fillStyle = '#77b96d'; ctx.strokeStyle = '#e1ffd0'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(0, 0, enemy.radius * 1.18, enemy.radius * 0.82, Math.sin(worldClock * 4) * 0.12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#eaffd6'; ctx.beginPath(); ctx.arc(enemy.radius * 0.28, -enemy.radius * 0.1, 2.2, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.moveTo(-enemy.radius * 0.3, -enemy.radius * 0.6); ctx.lineTo(0, -enemy.radius * 1.2); ctx.lineTo(enemy.radius * 0.25, -enemy.radius * 0.55); ctx.fill();
+      if ((enemy.verdantNetworkTimer || 0) > 0) {
+        const pulse = 1 + Math.sin(worldClock * 14) * 0.08;
+        ctx.strokeStyle = 'rgba(207,255,184,.92)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.arc(0, 0, enemy.radius * 1.72 * pulse, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
     } else if (enemy.type === 'thornback') {
       ctx.fillStyle = '#427b3c'; ctx.strokeStyle = '#d4f5a5'; ctx.lineWidth = 1.8;
       ctx.beginPath();
