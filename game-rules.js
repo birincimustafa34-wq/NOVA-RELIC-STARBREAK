@@ -1290,6 +1290,28 @@
     return { hp: nextHp, damage: hp - nextHp, destroyed: hp > 0 && nextHp === 0 };
   }
 
+  const VERDANT_NETWORK_PROFILES = Object.freeze({
+    midboss: Object.freeze({
+      warning: 1.02, cooldown: 4.85, halfLength: 112,
+      rootRadius: 7, rootDamage: 5, duration: 4.15,
+      rootDuration: 0.36, hitCooldown: 1.05,
+      fieldRadius: 56, fieldDuration: 4.15, fieldDamage: 4,
+      anchorHp: 32, anchorRadius: 12, sporelings: 1
+    }),
+    major: Object.freeze({
+      warning: 1.16, cooldown: 5.8, halfLength: 154,
+      rootRadius: 9, rootDamage: 7, duration: 5.2,
+      rootDuration: 0.48, hitCooldown: 0.95,
+      fieldRadius: 78, fieldDuration: 5.2, fieldDamage: 5,
+      anchorHp: 48, anchorRadius: 14, sporelings: 2
+    })
+  });
+
+  function verdantNetworkProfile(encounter = 'major') {
+    const profile = VERDANT_NETWORK_PROFILES[encounter];
+    return profile ? { ...profile } : null;
+  }
+
   function registerHit(hitTargets, targetId) {
     if (!Array.isArray(hitTargets)) throw new TypeError('hitTargets must be an array');
     if (hitTargets.includes(targetId)) return false;
@@ -1907,6 +1929,7 @@
     segmentCircleHit,
     verdantNetworkActiveAt,
     verdantNetworkAnchorHit,
+    verdantNetworkProfile,
     sweptRingHit,
     sweptRingContactTime,
     findReadyGuardIntercept,
