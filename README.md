@@ -1,3 +1,18 @@
+## NOVA//RELIC — STARBREAK 3.3.0: NOVA PRIME RIFT BOSSES
+
+**Nova Prime now has its own planetary mid-boss and finale, built around a moving safe aperture through an expanding rift wave.**
+
+- Added **RIFT REGULATOR**, a two-phase mid-boss whose expanding ring has a broad rotating opening.
+- Added **NOVA PRIMARCH · FRACTURE CORE**, a three-phase finale. Its safe aperture narrows from 0.56 to 0.40 radians while its rotation rate increases from 0.30 to 0.56 radians per second; the final ring reaches a radius of 800 game units.
+- Both encounters display the safe opening in the attack telegraph and provide matching phase counterplay in the HUD and Hostile Codex.
+- Rift waves use the existing expanding-ring projectile path: one bounded projectile object per launch, rather than a new high-count bullet pattern.
+- Pyraxis, Glaciera and Verdant-9 retain their existing planetary boss attacks. Enemy rosters, campaign lengths, player upgrades and save data are unchanged.
+- Global bounds remain 24 active enemies, 30 total enemies, 150 hostile projectiles and 110 hazards.
+- GitHub Actions run [#49776379159](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49776379159) passed both JavaScript syntax checks and **219/219** regression tests.
+- Manual browser combat, physical-device playtesting and FPS/thermal measurements were not performed.
+
+Detailed verification: [3.3.0 Nova Prime Rift Bosses QA report](docs/testing/2026-12-16-starbreak-3-3-0-nova-prime-rift-bosses.md).
+
 ## NOVA//RELIC — STARBREAK 3.2.2: SPAWN RECOVERY FIX
 
 **Nova Prime's Siphon priority can no longer stall the wave when Null Anchor blocks that spawn.**
