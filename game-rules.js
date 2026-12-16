@@ -664,6 +664,32 @@
     }
   });
 
+  function planetarySpecialSpawnTypes(planetId, availableTypes, stage, spawnIndex, activeTypes = {}) {
+    if (!Array.isArray(availableTypes)) return [];
+
+    const profile = PLANET_ENCOUNTER_DIRECTORS[planetId];
+    const active = activeTypes && typeof activeTypes === 'object' ? activeTypes : {};
+    const resolvedStage = Number.isFinite(stage) ? Math.max(1, Math.floor(stage)) : 1;
+    const resolvedSpawnIndex = Number.isFinite(spawnIndex) ? Math.max(0, Math.floor(spawnIndex)) : 0;
+    const siphonConflicts = profile && profile.conflicts && Array.isArray(profile.conflicts.siphon)
+      ? profile.conflicts.siphon
+      : [];
+    const siphonConflictActive = siphonConflicts.some(type => Number(active[type]) > 0);
+
+    // Keep the Siphon priority only when the active roster permits it. If it is
+    // blocked, continue to the Splitter priority or the normal encounter director.
+    if (profile && availableTypes.includes('siphon') &&
+        resolvedStage >= 6 && resolvedSpawnIndex % 9 === 6 &&
+        Number(active.siphon || 0) < 2 && !siphonConflictActive) {
+      return ['siphon'];
+    }
+    if (availableTypes.includes('splitter') &&
+        resolvedStage >= 4 && resolvedSpawnIndex % 5 === 4) {
+      return ['splitter'];
+    }
+    return availableTypes.slice();
+  }
+
   function planetEncounterPlan(planetId, stage, spawnIndex, availableTypes, activeTypes = {}) {
     const profile = PLANET_ENCOUNTER_DIRECTORS[planetId];
     if (!profile || !Array.isArray(availableTypes)) return null;
@@ -1744,6 +1770,7 @@
     planetaryEnemyProfile,
     planetaryEnemyTypes,
     planetEncounterPlan,
+    planetarySpecialSpawnTypes,
     planetEnemyCatalog,
     relayShieldProfile,
     relayCanShieldTarget,

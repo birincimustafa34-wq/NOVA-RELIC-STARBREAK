@@ -127,8 +127,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 3.2.1', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 3.2.1/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.2.1/);
+  assert.match(gameSource, /ASCENSION UPDATE 3.2.2/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.2.2/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -407,8 +407,8 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=planetary-encounter-overlap-20261216f',
-    'game.js?v=planetary-encounter-overlap-20261216f'
+    'game-rules.js?v=siphon-spawn-recovery-20261216a',
+    'game.js?v=siphon-spawn-recovery-20261216a'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
   assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
@@ -740,12 +740,12 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 });
 
 
-test('3.2.1 release labels the campaign and 24 planet-specific enemies in both entry screens', () => {
+test('3.2.2 release labels the campaign and 24 planet-specific enemies in both entry screens', () => {
   assert.match(gameSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.match(indexSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.doesNotMatch(gameSource, /20 NEW PLANETARY ENEMIES/);
-  assert.match(gameSource, /ASCENSION UPDATE 3.2.1/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.2.1/);
+  assert.match(gameSource, /ASCENSION UPDATE 3.2.2/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.2.2/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1202,9 +1202,9 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 });
 
 
-test('Stage 23 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=planetary-encounter-overlap-20261216f'));
-  assert.ok(indexSource.includes('game.js?v=planetary-encounter-overlap-20261216f'));
+test('Stage 24 deployment uses fresh cache keys for the gameplay scripts', () => {
+  assert.ok(indexSource.includes('game-rules.js?v=siphon-spawn-recovery-20261216a'));
+  assert.ok(indexSource.includes('game.js?v=siphon-spawn-recovery-20261216a'));
 });
 
 
@@ -1851,7 +1851,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /planetary-encounter-overlap-20261216f/);
+  assert.match(indexSource, /siphon-spawn-recovery-20261216a/);
   assert.match(indexSource, /archivePanel/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
 });
@@ -2036,6 +2036,38 @@ test('Stage 12 avoids paired control effects across the four planetary ecosystem
   assert.equal(verdant.types.includes('sporeWeaver'), false);
 });
 
+test('Stage 24 falls back from a blocked Siphon slot instead of repeating an empty spawn attempt', () => {
+  const availableTypes = ['siphon', 'artillery'];
+  const prioritized = Rules.planetarySpecialSpawnTypes('nova-prime', availableTypes, 20, 6, { nullAnchor: 1 });
+  assert.deepEqual(prioritized, availableTypes);
+  assert.notEqual(prioritized, availableTypes);
+
+  const plan = Rules.planetEncounterPlan('nova-prime', 20, 6, prioritized, { nullAnchor: 1 });
+  assert.equal(plan.role, 'artillery');
+  assert.deepEqual(plan.types, ['artillery']);
+  assert.match(gameSource, /Rules\\.planetarySpecialSpawnTypes\\(game\\.planetId, types, wave, game\\.spawnedThisWave, activeTypes\\)/);
+});
+
+test('Stage 24 preserves Siphon priority and lets Splitter use a shared special-spawn tick when Siphon is blocked', () => {
+  const availableTypes = ['siphon', 'splitter', 'hunter'];
+  assert.deepEqual(
+    Rules.planetarySpecialSpawnTypes('nova-prime', availableTypes, 20, 24, {}),
+    ['siphon']
+  );
+  assert.deepEqual(
+    Rules.planetarySpecialSpawnTypes('nova-prime', availableTypes, 20, 24, { nullAnchor: 1 }),
+    ['splitter']
+  );
+  assert.deepEqual(
+    Rules.planetarySpecialSpawnTypes('nova-prime', availableTypes, 20, 24, { siphon: 2 }),
+    ['splitter']
+  );
+  const ordinary = Rules.planetarySpecialSpawnTypes('nova-prime', availableTypes, 20, 3, {});
+  assert.deepEqual(ordinary, availableTypes);
+  assert.notEqual(ordinary, availableTypes);
+  assert.deepEqual(availableTypes, ['siphon', 'splitter', 'hunter']);
+});
+
 test('Stage 23 blocks mutually incompatible planetary area-denial pairings', () => {
   const conflictPairs = [
     ['nova-prime', 25, 'riftArchivist', 'nullAnchor'],
@@ -2201,7 +2233,7 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /PREDICTIVE CROSSFIRE \/\/ LEAVE BOTH FANS/);
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
-  assert.match(indexSource, /planetary-encounter-overlap-20261216f/);
+  assert.match(indexSource, /siphon-spawn-recovery-20261216a/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.2\.1/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
 
@@ -2369,7 +2401,7 @@ test('Stage 17 runtime keeps one world device, bounds its effect lifetime and ex
   assert.match(indexSource, /id="touchInteract"/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.2\.1/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
-  assert.match(indexSource, /planetary-encounter-overlap-20261216f/);
+  assert.match(indexSource, /siphon-spawn-recovery-20261216a/);
 });
 
   
@@ -2614,7 +2646,7 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   assert.match(gameSource, /CHALLENGE BEST SCORES/);
   assert.match(indexSource, /\.challengeGrid/);
   assert.match(indexSource, /\.challengePanel/);
-  assert.match(indexSource, /planetary-encounter-overlap-20261216f/);
+  assert.match(indexSource, /siphon-spawn-recovery-20261216a/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.2\.1/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
 });
@@ -2687,7 +2719,7 @@ test('Stage 19 exposes reduced-motion controls, accessible labels and minimum bu
   assert.match(indexSource, /aria-describedby="gameControlHelp"/);
   assert.match(indexSource, /tabindex="0" role="img"/);
   assert.match(indexSource, /aria-hidden="false"/);
-  assert.match(indexSource, /planetary-encounter-overlap-20261216f/);
+  assert.match(indexSource, /siphon-spawn-recovery-20261216a/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.2\.1/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
 });
