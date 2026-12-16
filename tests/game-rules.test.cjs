@@ -127,8 +127,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 3.1.3', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 3.2.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.2.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 3.2.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.2.1/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -741,8 +741,8 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 
 
 test('3.1.3 release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 3.2.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.2.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 3.2.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.2.1/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -2934,3 +2934,12 @@ test('Stage 21 preserves enemy, projectile and hazard budgets for low-power hard
   assert.ok(capEntries.every(([, , value]) => Number(value) >= 1 && Number(value) <= 2));
 });
 
+
+
+test('3.2.1 keeps runtime and static release markers aligned with the full planetary profile count', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 3.2.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.2.1/);
+  assert.match(gameSource, /24 NEW PLANETARY ENEMIES/);
+  assert.match(indexSource, /24 NEW PLANETARY ENEMIES/);
+  assert.doesNotMatch(gameSource, /20 NEW PLANETARY ENEMIES/);
+});
