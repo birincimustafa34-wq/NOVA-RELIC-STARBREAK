@@ -1290,6 +1290,12 @@
     return { hp: nextHp, damage: hp - nextHp, destroyed: hp > 0 && nextHp === 0 };
   }
 
+  function verdantNetworkPulseReachesAnchor(pilotX, pilotY, anchorX, anchorY, pulseRadius, anchorRadius) {
+    const values = [pilotX, pilotY, anchorX, anchorY, pulseRadius, anchorRadius];
+    if (!values.every(Number.isFinite) || pulseRadius < 0 || anchorRadius < 0) return false;
+    return Math.hypot(anchorX - pilotX, anchorY - pilotY) <= pulseRadius + anchorRadius;
+  }
+
   function registerHit(hitTargets, targetId) {
     if (!Array.isArray(hitTargets)) throw new TypeError('hitTargets must be an array');
     if (hitTargets.includes(targetId)) return false;
@@ -1907,6 +1913,7 @@
     segmentCircleHit,
     verdantNetworkActiveAt,
     verdantNetworkAnchorHit,
+    verdantNetworkPulseReachesAnchor,
     sweptRingHit,
     sweptRingContactTime,
     findReadyGuardIntercept,
