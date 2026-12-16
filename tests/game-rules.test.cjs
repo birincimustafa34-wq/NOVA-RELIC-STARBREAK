@@ -126,9 +126,9 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 3.1.3', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 3.2.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.2.0/);
+test('runtime title and stage HUD describe Ascension Update 3.2.1', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 3.2.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.2.1/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -407,11 +407,11 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=planetary-species-expansion-20261216e',
-    'game.js?v=planetary-species-expansion-20261216e'
+    'game-rules.js?v=planetary-encounter-overlap-20261216f',
+    'game.js?v=planetary-encounter-overlap-20261216f'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
 });
 
 
@@ -740,9 +740,12 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 });
 
 
-test('3.1.3 release labels the 25-stage campaign in both runtime and static shell', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 3.2.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.2.0/);
+test('3.2.1 release labels the campaign and 24 planet-specific enemies in both entry screens', () => {
+  assert.match(gameSource, /24 PLANET-SPECIFIC ENEMIES/);
+  assert.match(indexSource, /24 PLANET-SPECIFIC ENEMIES/);
+  assert.doesNotMatch(gameSource, /20 NEW PLANETARY ENEMIES/);
+  assert.match(gameSource, /ASCENSION UPDATE 3.2.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.2.1/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1199,9 +1202,9 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 });
 
 
-test('Stage 12 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=planetary-species-expansion-20261216e'));
-  assert.ok(indexSource.includes('game.js?v=planetary-species-expansion-20261216e'));
+test('Stage 23 deployment uses fresh cache keys for the gameplay scripts', () => {
+  assert.ok(indexSource.includes('game-rules.js?v=planetary-encounter-overlap-20261216f'));
+  assert.ok(indexSource.includes('game.js?v=planetary-encounter-overlap-20261216f'));
 });
 
 
@@ -1579,8 +1582,8 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /function drawMissionBeacon\(/);
   assert.match(gameSource, /MISSION OBJECTIVE/);
   assert.match(indexSource, /id="missionHud"/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
 });
 
 
@@ -1657,8 +1660,8 @@ test('planet contracts are optional side objectives with distinct HUD, world mar
   assert.match(gameSource, /game\.waveMode === 'clearing'/);
   assert.match(indexSource, /id="planetContractHud"/);
   assert.match(gameSource, /never block stage or boss progression/i);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
 });
 
 
@@ -1802,7 +1805,7 @@ test('Stage 9 stores progression locally and exposes the archive and build repor
   assert.match(gameSource, /function showPilotArchive\(/);
   assert.match(gameSource, /id="pilotArchiveButton"/);
   assert.match(gameSource, /BUILD PROFILE/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
 });
 
 
@@ -1848,9 +1851,9 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /planetary-species-expansion-20261216e/);
+  assert.match(indexSource, /planetary-encounter-overlap-20261216f/);
   assert.match(indexSource, /archivePanel/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
 });
 
 test('mouse and pen hold-fire clears when the browser cancels the pointer', () => {
@@ -2033,6 +2036,40 @@ test('Stage 12 avoids paired control effects across the four planetary ecosystem
   assert.equal(verdant.types.includes('sporeWeaver'), false);
 });
 
+test('Stage 23 blocks mutually incompatible planetary area-denial pairings', () => {
+  const conflictPairs = [
+    ['nova-prime', 25, 'riftArchivist', 'nullAnchor'],
+    ['nova-prime', 25, 'riftArchivist', 'voidHarrier'],
+    ['nova-prime', 25, 'riftArchivist', 'riftConductor'],
+    ['nova-prime', 25, 'nullAnchor', 'voidHarrier'],
+    ['pyraxis', 18, 'pyroclastCourier', 'ashwing'],
+    ['pyraxis', 18, 'pyroclastCourier', 'fissureSower'],
+    ['pyraxis', 18, 'pyroclastCourier', 'ventCaller'],
+    ['pyraxis', 18, 'pyroclastCourier', 'ashMason'],
+    ['glaciera', 15, 'hailScribe', 'cryoSapper'],
+    ['glaciera', 15, 'hailScribe', 'crystalMason'],
+    ['glaciera', 15, 'hailScribe', 'frostHowler'],
+    ['glaciera', 15, 'hailScribe', 'avalancheManta'],
+    ['verdant-9', 20, 'mycelialBloom', 'pollenHexer'],
+    ['verdant-9', 20, 'mycelialBloom', 'rootweaver'],
+    ['verdant-9', 20, 'mycelialBloom', 'thornTitan'],
+    ['verdant-9', 20, 'mycelialBloom', 'seedMortar'],
+    ['verdant-9', 20, 'pollenHexer', 'rootweaver']
+  ];
+
+  for (const [planetId, campaignLength, first, second] of conflictPairs) {
+    const firstPlan = Rules.planetEncounterPlan(planetId, campaignLength, 0, [first]);
+    const secondPlan = Rules.planetEncounterPlan(planetId, campaignLength, 0, [second]);
+    assert.deepEqual(firstPlan.types, [first], planetId + ' must recognize ' + first);
+    assert.deepEqual(secondPlan.types, [second], planetId + ' must recognize ' + second);
+
+    const firstBlocked = Rules.planetEncounterPlan(planetId, campaignLength, 0, [first], { [second]: 1 });
+    const secondBlocked = Rules.planetEncounterPlan(planetId, campaignLength, 0, [second], { [first]: 1 });
+    assert.deepEqual(firstBlocked.types, [], planetId + ' should block ' + first + ' beside ' + second);
+    assert.deepEqual(secondBlocked.types, [], planetId + ' should block ' + second + ' beside ' + first);
+  }
+});
+
 test('Stage 12 keeps a fallback for future enemy IDs and leaves unknown planets untouched', () => {
   const futureRoster = ['futureChaser'];
   const plan = Rules.planetEncounterPlan('nova-prime', 1, 1, futureRoster);
@@ -2164,9 +2201,9 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /PREDICTIVE CROSSFIRE \/\/ LEAVE BOTH FANS/);
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
-  assert.match(indexSource, /planetary-species-expansion-20261216e/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.0/);
+  assert.match(indexSource, /planetary-encounter-overlap-20261216f/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
 
   const unchanged = [
     ['pyraxis', 'midboss', 1420],
@@ -2330,9 +2367,9 @@ test('Stage 17 runtime keeps one world device, bounds its effect lifetime and ex
   assert.match(gameSource, /player\.arenaWardTimer/);
   assert.match(indexSource, /id="arenaInteractionHud"/);
   assert.match(indexSource, /id="touchInteract"/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.0/);
-  assert.match(indexSource, /planetary-species-expansion-20261216e/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
+  assert.match(indexSource, /planetary-encounter-overlap-20261216f/);
 });
 
   
@@ -2577,9 +2614,9 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   assert.match(gameSource, /CHALLENGE BEST SCORES/);
   assert.match(indexSource, /\.challengeGrid/);
   assert.match(indexSource, /\.challengePanel/);
-  assert.match(indexSource, /planetary-species-expansion-20261216e/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.0/);
+  assert.match(indexSource, /planetary-encounter-overlap-20261216f/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
 });
 
 
@@ -2650,9 +2687,9 @@ test('Stage 19 exposes reduced-motion controls, accessible labels and minimum bu
   assert.match(indexSource, /aria-describedby="gameControlHelp"/);
   assert.match(indexSource, /tabindex="0" role="img"/);
   assert.match(indexSource, /aria-hidden="false"/);
-  assert.match(indexSource, /planetary-species-expansion-20261216e/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.0/);
+  assert.match(indexSource, /planetary-encounter-overlap-20261216f/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.1/);
 });
 
 
