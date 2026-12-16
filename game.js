@@ -1464,7 +1464,8 @@
   function spawnHerald() {
     const stage = game.wave;
     const index = Math.max(0, Math.min(4, Math.floor((stage - 3) / 5)));
-    const planetaryTemplate = Rules.planetBossProfile(game.planetId, 'midboss');
+    const useNovaSignatureMidboss = game.planetId !== 'nova-prime' || stage === getCampaignStageCount() - 2;
+    const planetaryTemplate = useNovaSignatureMidboss ? Rules.planetBossProfile(game.planetId, 'midboss') : null;
     const template = planetaryTemplate || MID_BOSS_ROSTER[index];
     const hp = Math.round(template.hp * Rules.campaignProgression(stage, getPlanetConfig().difficulty).hp);
     game.herald = {
@@ -1488,10 +1489,11 @@
   function spawnBoss() {
     game.bossWasSpawned = true;
     const sectorIndex = Math.max(0, Math.min(4, Math.floor(game.wave / 5) - 1));
-    const planetaryTemplate = Rules.planetBossProfile(game.planetId, 'major');
+    const useNovaSignatureFinale = game.planetId !== 'nova-prime' || game.wave === getCampaignStageCount();
+    const planetaryTemplate = useNovaSignatureFinale ? Rules.planetBossProfile(game.planetId, 'major') : null;
     const template = planetaryTemplate || MAJOR_BOSS_ROSTER[sectorIndex];
     const stageScale = 1 + Math.max(0, game.wave - 1) * 0.025;
-    const sectorScale = planetaryTemplate ? 1 : (1 + sectorIndex * 0.08);
+    const sectorScale = planetaryTemplate && game.planetId !== 'nova-prime' ? 1 : (1 + sectorIndex * 0.08);
     const hp = Math.round(template.hp * stageScale * sectorScale * getPlanetConfig().difficulty);
     game.boss = {
       kind: template.kind, name: template.name, color: template.color,
