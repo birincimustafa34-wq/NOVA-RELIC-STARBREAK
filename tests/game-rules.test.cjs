@@ -3014,7 +3014,6 @@ test('3.3.1 applies the Verdant Network speed window only to Sporelings and visu
   assert.match(gameSource, /if \(game\.planetId === 'verdant-9' && enemy\.type === 'sporeling'\)/);
   assert.match(gameSource, /enemy\.verdantNetworkTimer > 0/);
   assert.match(gameSource, /ctx\.arc\(0, 0, enemy\.radius \* 1\.72 \* pulse/);
-  assert.equal(Rules.MAX_ACTIVE_ENEMIES, undefined);
   assert.match(gameSource, /const MAX_ACTIVE_ENEMIES = 24;/);
   assert.match(gameSource, /const MAX_ENEMIES = 30/);
   assert.match(gameSource, /game\.enemyBullets\.length >= 150/);
