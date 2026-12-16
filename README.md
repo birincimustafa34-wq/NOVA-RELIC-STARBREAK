@@ -1,3 +1,19 @@
+## NOVA//RELIC — STARBREAK 3.2.1: ENCOUNTER OVERLAP BALANCE
+
+**The planetary encounter director now avoids selected attack combinations that would compress the same escape space at once.**
+
+- **Nova Prime:** Rift Archivist's replay seams are separated from Null Anchor, Void Harrier and Rift Conductor; Null Anchor and Void Harrier are also kept apart.
+- **Pyraxis:** Pyroclast Courier is not paired with Ashwing, Fissure Sower, Vent Caller or Ash Mason.
+- **Glaciera:** Hail Scribe is not paired with Cryo Sapper, Crystal Mason, Frost Howler or Avalanche Manta.
+- **Verdant-9:** Mycelial Bloom is separated from Pollen Hexer, Rootweaver, Thorn Titan and Seed Mortar. Pollen Hexer and Rootweaver are also kept apart.
+- The 17 conflict pairs are symmetric. When one member is already active, the director skips the conflicting selection and continues to another unlocked native role where possible.
+- Global limits remain 24 active enemies, 30 total enemies, 150 enemy projectiles and 110 hazards. No enemy health, damage, movement speed, attack cooldown, campaign length or save schema changed.
+- Both title screens now display **24 PLANET-SPECIFIC ENEMIES** and the release marker is **3.2.1**. Runtime cache keys were refreshed.
+- GitHub Actions run [#49761954339](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49761954339) passed syntax checks and **217/217** regression tests.
+- Manual browser combat testing and physical-device FPS/thermal measurements were not performed.
+
+Detailed verification: [3.2.1 Encounter Overlap Balance QA report](docs/testing/2026-12-16-starbreak-3-2-1-encounter-overlap-balance.md).
+
 ## NOVA//RELIC — STARBREAK 3.2.0: PLANETARY SPECIES EXPANSION
 
 **Four additional planet-locked enemies bring the exclusive planetary roster to 24: six new species per world. Each arrives with its own attack loop, counterplay, telegraph and silhouette.**
