@@ -126,9 +126,9 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 3.2.1', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 3.3.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.3.0/);
+test('runtime title and stage HUD describe Ascension Update 3.3.1', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 3.3.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.3.1/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -745,8 +745,8 @@ test('3.3.1 release labels the campaign and 24 planet-specific enemies in both e
   assert.match(gameSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.match(indexSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.doesNotMatch(gameSource, /20 NEW PLANETARY ENEMIES/);
-  assert.match(gameSource, /ASCENSION UPDATE 3.3.0/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.3.0/);
+  assert.match(gameSource, /ASCENSION UPDATE 3.3.1/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.3.1/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
