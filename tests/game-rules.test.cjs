@@ -741,7 +741,7 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 });
 
 
-test('3.2.2 release labels the campaign and 24 planet-specific enemies in both entry screens', () => {
+test('3.3.0 release labels the campaign and 24 planet-specific enemies in both entry screens', () => {
   assert.match(gameSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.match(indexSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.doesNotMatch(gameSource, /20 NEW PLANETARY ENEMIES/);
