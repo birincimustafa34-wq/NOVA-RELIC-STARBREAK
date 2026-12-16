@@ -1475,7 +1475,8 @@
       hp, maxHp: hp, radius: template.radius || (40 + index * 1.2), phase: 1, attackTimer: 1.35,
       attack: null, attackCycle: 0, spin: 0, hurtFlash: 0, defeated: false,
       splitTriggered: false, fragments: [], dashTimer: 0, dashVX: 0, dashVY: 0,
-      contactTimer: 0, contactDamage: 24, moveOffset: rand(0, Math.PI * 2)
+      contactTimer: 0, contactDamage: 24, moveOffset: rand(0, Math.PI * 2),
+      verdantNetworkCycle: 0, verdantNetworkSerial: 0
     };
     game.waveMode = 'herald';
     $('bossHud').style.display = 'block';
@@ -4180,11 +4181,33 @@
     else if(herald.kind==='lancer'){herald.chargeTimer=Math.max(0,(herald.chargeTimer||0)-dt);if(!herald.attack&&herald.chargeTimer<=0){const tx=p.x+(p.vx||0)*0.4,ty=p.y+(p.vy||0)*0.4;herald.attack={type:'charge',state:'tell',timer:0.78,angle:angleTo(herald,{x:tx,y:ty})};herald.chargeTimer=2.9;}if(herald.attack?.type==='charge'){const a=herald.attack;a.timer-=dt;if(a.state==='tell'&&a.timer<=0){a.state='active';a.timer=0.34;herald.dashVX=Math.cos(a.angle)*700;herald.dashVY=Math.sin(a.angle)*700;sound('boss');}else if(a.state==='active'){herald.x=clamp(herald.x+herald.dashVX*dt,herald.radius,W-herald.radius);herald.y=clamp(herald.y+herald.dashVY*dt,herald.radius,H-herald.radius);if(Math.hypot(p.x-herald.x,p.y-herald.y)<herald.radius+p.radius+4)hitPlayer(18,herald.x,herald.y);if(a.timer<=0){fireLancerCrossBurst({x:herald.x,y:herald.y});herald.attack=null;}}}else{const dx=p.x-herald.x,dy=p.y-herald.y,d=Math.max(1,Math.hypot(dx,dy));if(d>215){herald.x+=dx/d*82*dt;herald.y+=dy/d*82*dt;}const lateral=Math.sin(worldClock*1.45+(herald.moveOffset||0))*34*dt;herald.x+=-dy/d*lateral;herald.y+=dx/d*lateral;}}
     else{const tx=W*0.5+Math.sin(worldClock*(herald.phase===1?0.92:1.28)+(herald.moveOffset||0))*Math.min(W*0.3,310);const ty=Math.max(104,H*0.21+Math.sin(worldClock*1.38+(herald.moveOffset||0)*0.68)*Math.min(H*0.11,68));herald.x+=(tx-herald.x)*Math.min(1,dt*2.25);herald.y+=(ty-herald.y)*Math.min(1,dt*1.9);}
     herald.attackTimer-=dt;if(herald.kind!=='lancer'&&!herald.attack&&herald.attackTimer<=0){
-      if(herald.planetId){const profile=Rules.planetBossAttackProfile(herald.planetId,'midboss',herald.phase);herald.attack={type:'planetary',state:'tell',timer:profile.warning,angle:angleTo(herald,p)};herald.attackTimer=profile.cooldown;}
+      if(herald.planetId === 'verdant-9' && herald.kind === 'rootboundStalker') {
+        herald.verdantNetworkCycle = (herald.verdantNetworkCycle || 0) + 1;
+        const networkProfile = Rules.verdantNetworkProfile('midboss');
+        if (herald.phase >= 2 && herald.verdantNetworkCycle % 3 === 0) {
+          const predicted = predictPlanetaryPilot(p, 0.42);
+          const approach = Rules.normalizeVector(predicted.x - herald.x, predicted.y - herald.y);
+          herald.attack = {
+            type: 'rootboundNetwork', state: 'tell', timer: networkProfile.warning,
+            networkX: clamp(predicted.x + approach.x * 48, 92, W - 92),
+            networkY: clamp(predicted.y + approach.y * 48, 92, H - 92),
+            networkAngle: Math.atan2(approach.y, approach.x) + Math.PI / 2
+          };
+          herald.attackTimer = networkProfile.cooldown;
+        } else {
+          const profile = Rules.planetBossAttackProfile(herald.planetId, 'midboss', herald.phase);
+          herald.attack = { type: 'planetary', state: 'tell', timer: profile.warning, angle: angleTo(herald, p) };
+          herald.attackTimer = profile.cooldown;
+        }
+      } else if(herald.planetId) {
+        const profile=Rules.planetBossAttackProfile(herald.planetId,'midboss',herald.phase);
+        herald.attack={type:'planetary',state:'tell',timer:profile.warning,angle:angleTo(herald,p)};
+        herald.attackTimer=profile.cooldown;
+      }
       else{const shard=herald.phase===2&&herald.attackCycle%2===1;herald.attack={type:herald.kind==='prism'?'prism':(herald.kind==='stalker'?'stalker':(shard?'shards':'fan')),state:'tell',timer:herald.kind==='stalker'?0.5:(herald.kind==='prism'?0.76:(shard?0.82:0.64)),angle:angleTo(herald,p)};herald.attackCycle++;herald.attackTimer=herald.kind==='stalker'?1.35:(herald.phase===1?2.0:1.62);}
     }
     if(herald.attack&&herald.kind!=='lancer'){const a=herald.attack;a.timer-=dt;if(a.state==='tell'&&a.timer<=0){
-      if(a.type==='planetary'){const profile=Rules.planetBossAttackProfile(herald.planetId,'midboss',herald.phase);firePlanetBossAttack(herald,profile,a.angle);} else if(a.type==='fan'){const count=herald.phase===1?3:5;for(let i=0;i<count;i++){const angle=a.angle+(i-(count-1)/2)*0.18,speed=herald.phase===1?220:260;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,damage:12,radius:5,life:3.4,color:'#c5a4ff'});}}
+      if(a.type==='rootboundNetwork'){if(fireRootboundStalkerNetwork(herald,a))showToast('ROOTBOUND TETHER FORMED · SHOOT THE SEED ANCHOR OR LEAVE THE LANE');}else if(a.type==='planetary'){const profile=Rules.planetBossAttackProfile(herald.planetId,'midboss',herald.phase);firePlanetBossAttack(herald,profile,a.angle);} else if(a.type==='fan'){const count=herald.phase===1?3:5;for(let i=0;i<count;i++){const angle=a.angle+(i-(count-1)/2)*0.18,speed=herald.phase===1?220:260;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,damage:12,radius:5,life:3.4,color:'#c5a4ff'});}}
       else if(a.type==='stalker'){for(let i=-1;i<=1;i++){const angle=a.angle+i*0.11;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*300,vy:Math.sin(angle)*300,damage:13,radius:4.5,life:3,color:'#df92ff'});}}
       else if(a.type==='prism'){for(let i=0;i<9;i++){const angle=i*Math.PI*2/9+worldClock*0.18;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*220,vy:Math.sin(angle)*220,damage:12,radius:5,life:3.3,color:'#81eaff'});}}
       else{for(let i=0;i<12;i++){const angle=i/12*Math.PI*2+worldClock*0.22;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*195,vy:Math.sin(angle)*195,damage:11,radius:5,life:3.8,color:'#9e8aff'});}}herald.attack=null;sound('boss');}}
@@ -4340,7 +4363,33 @@
       const readout=Rules.bossAttackReadout(game.planetId||'nova-prime','midboss',herald.kind,attack.type,herald.phase);
       const label=readout?readout.attackName.toUpperCase():'BOSS ATTACK';
       const tint=herald.color||'#c7b2ff';
-      if(attack.type==='planetary'){
+      if(attack.type==='rootboundNetwork'){
+        const profile = Rules.verdantNetworkProfile('midboss');
+        const axisX = Math.cos(attack.networkAngle) * profile.halfLength;
+        const axisY = Math.sin(attack.networkAngle) * profile.halfLength;
+        ctx.save();
+        ctx.fillStyle = 'rgba(159,231,129,.07)';
+        ctx.strokeStyle = 'rgba(176,255,145,.82)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([7, 7]);
+        ctx.beginPath();
+        ctx.arc(attack.networkX, attack.networkY, profile.fieldRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(attack.networkX - axisX, attack.networkY - axisY);
+        ctx.lineTo(attack.networkX + axisX, attack.networkY + axisY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#e7ffc9';
+        ctx.beginPath();
+        ctx.arc(attack.networkX, attack.networkY, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '800 8px ui-monospace,monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('ROOTBOUND TETHER // EXIT THE LANE BEFORE IT FORMS', attack.networkX, attack.networkY - profile.fieldRadius - 14);
+        ctx.restore();
+      }else if(attack.type==='planetary'){
         const profile=Rules.planetBossAttackProfile(herald.planetId,'midboss',herald.phase);
         if (profile.shape === 'planetRing') {
           drawBossRingTelegraph(herald, attack.angle, profile.gapHalfAngle, profile.color, label + ' // FOLLOW THE OPENING', profile.maxRadius);
