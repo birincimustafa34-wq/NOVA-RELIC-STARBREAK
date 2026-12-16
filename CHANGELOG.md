@@ -1,3 +1,12 @@
+## 3.3.1 — Verdant-9 Mycelial Network
+
+- Added a connected Verdant-9 combat mechanic: active root segments from Rootweaver and Thorn Titan link with Mycelial Bloom fields where their geometry overlaps.
+- Sporelings inside the linked corridor gain 10% movement speed, refreshed on a bounded 0.24-second scan and shown with a dashed green halo.
+- The rule reuses existing hazards and fields; no new projectile, hazard, particle or enemy objects are created.
+- Preserved all global caps: 24 active enemies, 30 total enemies, 150 hostile projectiles and 110 hazards.
+- Updated Hostile Codex descriptions and counterplay for Rootweaver, Bloom Broodmother, Sporeling and Mycelial Bloom.
+- GitHub Actions passed both syntax checks and **223/223** regression tests. Manual device/FPS/thermal testing was not performed.
+
 ## 3.3.0 — Nova Prime Rift Boss Identity
 
 - Added the **Rift Regulator** as Nova Prime's Stage 23 mid-boss; earlier Nova Prime mid-boss stages keep the shared roster rotation.
