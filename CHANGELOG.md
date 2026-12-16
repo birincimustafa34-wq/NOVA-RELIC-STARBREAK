@@ -1,3 +1,13 @@
+## 3.2.1 — Planetary Encounter Overlap Balance
+
+- Expanded the symmetric encounter conflict map across all four planets to keep selected area-denial and route-control attacks from overlapping excessively.
+- Added 17 tested incompatible pairings: four for Nova Prime, four for Pyraxis, four for Glaciera and five for Verdant-9.
+- The encounter director skips conflicting active pairings and can continue to another unlocked native role; global enemy and projectile/hazard limits are unchanged.
+- Corrected both opening-screen badges to say **24 PLANET-SPECIFIC ENEMIES** and aligned the runtime/static release markers to 3.2.1.
+- Refreshed both local script cache keys.
+- GitHub Actions run [#49761954339](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49761954339) passed both JavaScript syntax checks and **217/217** regression tests.
+- Manual browser combat playthrough and physical-device FPS/thermal benchmarking remain outstanding. See the [3.2.1 QA report](docs/testing/2026-12-16-starbreak-3-2-1-encounter-overlap-balance.md).
+
 ## 3.2.0 — Planetary Species Expansion
 
 - Added four additional planet-exclusive enemies, taking the profile-backed roster to 24 unique planetary species (six per world).
