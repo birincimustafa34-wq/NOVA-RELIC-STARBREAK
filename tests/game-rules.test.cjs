@@ -2180,9 +2180,9 @@ test('every playable planet-stage encounter resolves to an unlocked, role-matche
 // Stage 14 — Boss combat readability and per-world tactical intelligence.
 test('boss Codex provides named phase counterplay for every boss on all four worlds', () => {
   const nova = Rules.bossCodexIntel('nova-prime');
-  assert.equal(nova.length, 10);
-  assert.equal(nova.filter(entry => entry.encounter === 'midboss').length, 5);
-  assert.equal(nova.filter(entry => entry.encounter === 'major').length, 5);
+  assert.equal(nova.length, 12);
+  assert.equal(nova.filter(entry => entry.encounter === 'midboss').length, 6);
+  assert.equal(nova.filter(entry => entry.encounter === 'major').length, 6);
   for (const planetId of ['pyraxis', 'glaciera', 'verdant-9']) {
     const entries = Rules.bossCodexIntel(planetId);
     assert.equal(entries.length, 2, planetId);
