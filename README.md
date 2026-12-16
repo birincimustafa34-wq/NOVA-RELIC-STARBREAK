@@ -1,3 +1,15 @@
+## NOVA//RELIC — STARBREAK 3.2.1: PLANETARY COMBAT READABILITY
+
+**A corrective combat-balance update that stops high-overlap terrain specialists from crowding the same encounter.**
+
+- Tightened symmetric encounter conflict guards for overlapping hazard combinations on Pyraxis, Glaciera and Verdant-9.
+- Preserved the unique 24 profile-backed planetary specialists, six assigned to each world, and added regression checks that every profile belongs only to its native world and uses a unique mechanic ID.
+- Aligned the runtime title badge with the static page: both now report **24 NEW PLANETARY ENEMIES** and **ASCENSION UPDATE 3.2.1**.
+- No enemy stats, spawn cadence, save format, projectile limits, hazard limits or global entity budgets were increased.
+- The broader full-roster count is still uneven: Nova Prime 19, Pyraxis 12, Glaciera 11, Verdant-9 11. This patch improves encounter readability; it does **not** complete the larger roster-expansion goal. The next content wave should prioritize lower-count worlds, especially Verdant-9.
+
+## NOVA//RELIC — STARBREAK 3.2.0: PLANETARY SPECIES EXPANSION
+
 ## NOVA//RELIC — STARBREAK 3.2.0: PLANETARY SPECIES EXPANSION
 
 **Four additional planet-locked enemies bring the exclusive planetary roster to 24: six new species per world. Each arrives with its own attack loop, counterplay, telegraph and silhouette.**

@@ -625,15 +625,34 @@
     },
     pyraxis: {
       cycle: ['pressure', 'artillery', 'skirmish', 'control', 'striker', 'tank', 'pressure'],
-      conflicts: { fissureSower: ['ashwing', 'ventCaller'], ashwing: ['fissureSower'], ventCaller: ['fissureSower'] }
+      conflicts: {
+        fissureSower: ['ashwing', 'ventCaller', 'ashMason'],
+        ashwing: ['fissureSower'],
+        ventCaller: ['fissureSower', 'ashMason'],
+        ashMason: ['fissureSower', 'ventCaller', 'emberBomber'],
+        emberBomber: ['ashMason']
+      }
     },
     glaciera: {
       cycle: ['tank', 'skirmish', 'artillery', 'support', 'control', 'striker'],
-      conflicts: { cryoSapper: ['auroraLancer', 'crystalMason'], auroraLancer: ['cryoSapper'], crystalMason: ['cryoSapper'] }
+      conflicts: {
+        cryoSapper: ['auroraLancer', 'crystalMason', 'snowSeer', 'hailScribe'],
+        auroraLancer: ['cryoSapper'],
+        crystalMason: ['cryoSapper', 'hailScribe'],
+        snowSeer: ['cryoSapper', 'hailScribe'],
+        hailScribe: ['cryoSapper', 'crystalMason', 'snowSeer']
+      }
     },
     'verdant-9': {
       cycle: ['striker', 'swarm', 'artillery', 'control', 'support', 'tank', 'striker', 'artillery'],
-      conflicts: { rootweaver: ['sporeWeaver', 'thornTitan'], sporeWeaver: ['rootweaver'], thornTitan: ['rootweaver'] }
+      conflicts: {
+        rootweaver: ['sporeWeaver', 'thornTitan', 'pollenHexer', 'mycelialBloom', 'seedMortar'],
+        sporeWeaver: ['rootweaver'],
+        thornTitan: ['rootweaver', 'seedMortar', 'mycelialBloom'],
+        pollenHexer: ['rootweaver', 'mycelialBloom'],
+        mycelialBloom: ['rootweaver', 'pollenHexer', 'thornTitan'],
+        seedMortar: ['rootweaver', 'thornTitan']
+      }
     }
   });
 

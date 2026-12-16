@@ -1,3 +1,11 @@
+## 3.2.1 — Planetary Combat Readability
+
+- Added symmetric encounter conflict guardrails for overlapping Pyraxis thermal hazards, Glaciera cryo fields/barricades and Verdant-9 root/spore control zones.
+- Added regression tests for both directions of every protected pair and for native-world ownership/unique mechanic IDs across the 24 profile-backed planetary specialists.
+- Corrected the runtime title badge to report 24 planetary enemies, matching the static shell and the actual profile-backed count.
+- Preserved the 24 active-enemy, 30 total-enemy, 150 enemy-projectile and 110 hazard limits; no combat stats, cadence, campaign unlocks or save formats changed.
+- Manual combat playthrough and device FPS/thermal benchmarking remain outstanding.
+
 ## 3.2.0 — Planetary Species Expansion
 
 - Added four additional planet-exclusive enemies, taking the profile-backed roster to 24 unique planetary species (six per world).
