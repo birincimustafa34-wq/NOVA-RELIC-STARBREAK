@@ -1,3 +1,14 @@
+## 3.2.2 — Siphon Special-Spawn Recovery
+
+- Fixed a Nova Prime spawn lock: when Null Anchor was active, a scheduled Rift Siphon could be removed by the conflict guard, leave no spawn candidate and cause the same spawn slot to be retried indefinitely.
+- Added a shared special-spawn rule. Siphon retains priority when compatible; a blocked Siphon now yields to the normal planetary encounter cycle.
+- Preserved Splitter priority when its spawn slot coincides with a blocked Siphon priority.
+- Added two regression tests for the conflict fallback and special-spawn priority behavior.
+- Updated runtime/static release markers and both local script cache keys.
+- GitHub Actions run [#49772190961](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49772190961) passed syntax checks and **219/219** regression tests.
+- Global enemy, projectile and hazard limits, enemy stats, campaign lengths, planet rosters, upgrades and save schema remain unchanged.
+- Manual browser combat, physical-device testing and FPS/thermal benchmarking were not performed. See the [3.2.2 QA report](docs/testing/2026-12-16-starbreak-3-2-2-siphon-spawn-recovery.md).
+
 ## 3.2.1 — Planetary Encounter Overlap Balance
 
 - Expanded the symmetric encounter conflict map across all four planets to keep selected area-denial and route-control attacks from overlapping excessively.
