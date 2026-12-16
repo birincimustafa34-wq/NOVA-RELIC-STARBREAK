@@ -50,8 +50,8 @@ New regression coverage checks linked root/Bloom geometry, expired and unrelated
 
 The public [GitHub Pages game](https://birincimustafa34-wq.github.io/NOVA-RELIC-STARBREAK/) returned the 3.3.1 release marker and the Stage 01/25 start HUD. Both versioned runtime assets returned HTTP 200:
 
-- game-rules.js?v=nova-verdant-mycelial-network-20261216c
-- game.js?v=nova-verdant-mycelial-network-20261216c
+- game-rules.js?v=nova-verdant-network-roots-20261216d
+- game.js?v=nova-verdant-network-roots-20261216d
 
 This confirms publication and asset delivery, not a manual Mycelial Network combat playthrough.
 
