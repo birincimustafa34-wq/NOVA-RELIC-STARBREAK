@@ -1,3 +1,16 @@
+## NOVA//RELIC — STARBREAK 3.3.1: VERDANT-9 MYCELIAL NETWORK
+
+**Verdant-9's root lanes and expanding Mycelial Bloom fields now form a connected combat network that changes how the Broodmother's Sporelings move.**
+
+- Added the **Mycelial Network** interaction: an active Rootweaver or Thorn Titan root segment links with an active Mycelial Bloom field only where their geometry overlaps.
+- Sporelings inside the linked root-and-bloom corridor receive a **10% movement-speed boost**. Their network state is checked every 0.24 seconds, lasts up to 0.42 seconds between checks, and is marked by a thin dashed halo.
+- The network is restricted to Verdant-9 and to Sporelings. It reuses existing root hazards and Mycelial Bloom fields; it creates no extra enemy, projectile, hazard or particle objects.
+- Existing limits remain unchanged: 24 active enemies, 30 total enemies, 150 hostile projectiles and 110 hazards. Campaign length, enemy spawn caps, player upgrades and save data are unchanged.
+- GitHub Actions run [#49782729688](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49782729688) passed both JavaScript syntax checks and **223/223** regression tests.
+- Manual combat playtesting, physical-device testing and FPS/thermal benchmarking have not been performed.
+
+Detailed verification: [3.3.1 Verdant-9 Mycelial Network QA report](docs/testing/2026-12-16-starbreak-3-3-1-verdant-mycelial-network.md).
+
 ## NOVA//RELIC — STARBREAK 3.3.0: NOVA PRIME RIFT BOSSES
 
 **Nova Prime reserves its new rift bosses for the final mid-boss and the campaign finale, preserving its earlier shared boss rotations.**
