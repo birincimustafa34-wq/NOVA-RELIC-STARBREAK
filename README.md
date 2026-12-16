@@ -8,7 +8,7 @@
 - The Pulse check runs once per activation, not every frame. It reuses the existing anchor-damage and network-sever path and introduces no new entities, projectiles, hazards or particles.
 - The HUD and boss Codex identify both options. Pulse counterplay is restricted to Verdant-9 and does not affect other planetary bosses or regular Mycelial Networks.
 - Existing bounds remain **24 active enemies, 30 total enemies, 150 hostile projectiles and 110 hazards**. No campaign progression, enemy roster, save data or player upgrade values are changed.
-- [GitHub Actions run #472](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49896809698) passed both JavaScript syntax checks and **226/226 regression tests**. Manual combat playtesting, physical-device testing and FPS/thermal benchmarking are not claimed.
+- [GitHub Actions run #472](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49896809698) passed both JavaScript syntax checks and **226/226 regression tests**. [GitHub Pages deployment #8612485541](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/deployments/8612485541) succeeded, and the live page reports **ASCENSION UPDATE 3.3.3**. Manual combat playtesting, physical-device testing and FPS/thermal benchmarking are not claimed.
 - Detailed verification: [3.3.3 Verdant Boss Pulse Counterplay QA report](docs/testing/2026-12-16-starbreak-3-3-3-verdant-pulse-counterplay.md).
 
 ## NOVA//RELIC — STARBREAK 3.3.1: VERDANT-9 MYCELIAL NETWORK
