@@ -1,3 +1,19 @@
+## NOVA//RELIC — STARBREAK 3.2.2: SPAWN RECOVERY FIX
+
+**Nova Prime's Siphon priority can no longer stall the wave when Null Anchor blocks that spawn.**
+
+- Moved planetary special-spawn selection into a shared, testable rule helper.
+- Rift Siphon keeps its scheduled priority when no active conflict exists.
+- When Null Anchor is active, the blocked Siphon slot now falls through to the normal encounter director rather than returning an empty spawn plan and retrying the same slot indefinitely.
+- If the Siphon and Splitter priorities coincide, Splitter can still take the slot when Siphon is blocked.
+- Added regression coverage for the blocked-Siphon fallback and the Siphon/Splitter priority interaction.
+- The 3.2.2 release marker and both local script cache keys were refreshed.
+- Global bounds remain 24 active enemies, 30 total enemies, 150 hostile projectiles and 110 hazards. Enemy combat stats, campaign lengths, roster sizes, save data and upgrade balance are unchanged.
+- GitHub Actions run [#49772190961](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49772190961) passed syntax checks and **219/219** regression tests.
+- Manual browser combat playthrough, physical-device testing and FPS/thermal measurements were not performed.
+
+Detailed verification: [3.2.2 Siphon Spawn Recovery QA report](docs/testing/2026-12-16-starbreak-3-2-2-siphon-spawn-recovery.md).
+
 ## NOVA//RELIC — STARBREAK 3.2.1: ENCOUNTER OVERLAP BALANCE
 
 **The planetary encounter director now avoids selected attack combinations that would compress the same escape space at once.**
