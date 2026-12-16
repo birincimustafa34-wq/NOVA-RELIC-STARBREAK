@@ -812,6 +812,10 @@
 
 
   const PLANETARY_BOSSES = {
+    'nova-prime': {
+      midboss: { kind: 'riftRegulator', name: 'RIFT REGULATOR', color: '#bca2ff', hp: 1500, radius: 45 },
+      major: { kind: 'novaPrimarch', name: 'NOVA PRIMARCH · FRACTURE CORE', color: '#c5a5ff', hp: 2550, radius: 59 }
+    },
     pyraxis: {
       midboss: { kind: 'calderaWarden', name: 'CALDERA WARDEN', color: '#ff8755', hp: 1420, radius: 44 },
       major: { kind: 'pyraxis', name: 'CALDERA EMPEROR', color: '#ff7146', hp: 2500, radius: 58 }
@@ -827,6 +831,20 @@
   };
 
   const PLANET_BOSS_ATTACKS = {
+    'nova-prime': {
+      midboss: {
+        count: [1, 1], damage: [8, 9], speed: [210, 225], radius: [8, 8],
+        life: [3.0, 2.95], warning: [1.08, 1.0], cooldown: [3.25, 2.95],
+        spread: [0, 0], color: '#c5a5ff', shape: 'planetRing',
+        maxRadius: [620, 660], gapHalfAngle: [0.62, 0.56], gapRotation: [0.24, 0.3]
+      },
+      major: {
+        count: [1, 1, 1], damage: [11, 13, 15], speed: [225, 245, 265], radius: [8, 8.5, 9],
+        life: [3.1, 3.0, 2.95], warning: [1.08, 1.0, 0.92], cooldown: [3.2, 2.9, 2.62],
+        spread: [0, 0, 0], color: '#c5a5ff', shape: 'planetRing',
+        maxRadius: [680, 740, 800], gapHalfAngle: [0.56, 0.48, 0.4], gapRotation: [0.3, 0.42, 0.56]
+      }
+    },
     pyraxis: {
       midboss: {
         count: [3, 5], damage: [8.5, 10], speed: [188, 206], radius: [4.5, 4.8],
@@ -886,6 +904,9 @@
         } },
         { kind: 'prism', name: 'PRISM REAVER', signature: 'NINE-RAY PRISM BURST', description: 'Releases nine evenly spaced projectiles from its core, creating a radial pattern with repeating gaps.', phaseCounterplay: ['Watch the nine radial spokes and move through the widest visible gap.', 'Keep moving between adjacent gaps as the spinning pattern advances.', 'Follow the pattern rotation and change gaps before the next ray reaches your lane.'], attacks: {
           prism: { name: 'NINE-RAY PRISM BURST', counterplay: 'Move through a gap between the nine rays, then keep clear as the pattern rotates.' }
+        } },
+        { kind: 'riftRegulator', name: 'RIFT REGULATOR', signature: 'ROTATING APERTURE / RIFT WAVE', description: 'A relay-world sentinel projects a widening rift ring with one broad moving aperture.', phaseCounterplay: ['Keep the bright opening aligned with your escape lane as the first ring expands.', 'The aperture rotates faster in the second phase; follow its movement instead of crossing the closed arc.'], attacks: {
+          planetary: { name: 'ROTATING RIFT WAVE', counterplay: 'Stay inside the moving open sector. The rest of the expanding ring is dangerous.' }
         } }
       ],
       major: [
@@ -906,6 +927,9 @@
         } },
         { kind: 'starbreaker', name: 'STARBREAKER PRIME', signature: 'IMPACT LANE / PHASE VOLLEYS', description: 'Locks onto predicted movement with a high-speed charge; later phases add aimed volleys between charges.', phaseCounterplay: ['Step outside the short impact lane before the charge begins.', 'Leave the impact lane, then change direction to avoid the aimed phase volley.', 'After the charge tell, exit its corridor and keep moving through the follow-up volleys.'], attacks: {
           charge: { name: 'STARBREAKER IMPACT', counterplay: 'Leave the marked impact corridor before the dash; the danger is the lane ahead, not the area around the boss.' }
+        } }
+        { kind: 'novaPrimarch', name: 'NOVA PRIMARCH · FRACTURE CORE', signature: 'PHASE-SHIFTING RIFT RING', description: 'The relay world’s final anomaly releases a fast expanding ring whose single safe aperture narrows and rotates more quickly with each phase.', phaseCounterplay: ['Read the marked aperture and move into its radial lane before the wave reaches you.', 'The opening is narrower and rotates faster. Track it continuously rather than retreating from the ring.', 'The final wave accelerates and leaves a small safe sector; commit to the opening early and keep following its rotation.'], attacks: {
+          planetary: { name: 'FRACTURE RIFT WAVE', counterplay: 'Follow the narrow rotating aperture through the expanding ring; the outer arc cannot be outrun.' }
         } }
       ]
     },
@@ -1001,7 +1025,10 @@
       shape: profile.shape,
       chillStacks: planetId === 'glaciera' ? 1 : 0,
       chillDuration: at(profile.chillDuration),
-      rootDuration: at(profile.rootDuration)
+      rootDuration: at(profile.rootDuration),
+      maxRadius: at(profile.maxRadius),
+      gapHalfAngle: at(profile.gapHalfAngle, 0.46),
+      gapRotation: at(profile.gapRotation, 0.42)
     };
   }
 
