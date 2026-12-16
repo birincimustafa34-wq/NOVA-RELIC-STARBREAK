@@ -777,7 +777,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.2</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.3</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button. Press F to auto-aim and fire at the nearest target.</span></div>
@@ -1673,6 +1673,20 @@
     return true;
   }
 
+  function severBossVerdantNetworksWithPulse(x, y, radius) {
+    if (game.planetId !== 'verdant-9' || !Number.isFinite(radius) || radius < 0) return 0;
+    let severed = 0;
+    for (const anchor of game.enemyBullets) {
+      if (!anchor || !anchor.bossNetworkId || anchor.life <= 0 ||
+          !Number.isFinite(anchor.networkAnchorHp) || anchor.networkAnchorHp <= 0) continue;
+      if (!Rules.verdantNetworkPulseReachesAnchor(
+        x, y, anchor.x, anchor.y, radius, anchor.networkAnchorRadius || 14
+      )) continue;
+      if (damageBossVerdantNetworkAnchor(anchor, anchor.networkAnchorHp)) severed++;
+    }
+    return severed;
+  }
+
   function fireBossVerdantNetwork(boss, attack) {
     if (!boss || boss.planetId !== 'verdant-9' || !attack) return false;
     const serial = boss.verdantNetworkSerial = (boss.verdantNetworkSerial || 0) + 1;
@@ -2128,6 +2142,7 @@
       }
     }
     const radius = 170;
+    const severedNetworks = severBossVerdantNetworksWithPulse(p.x, p.y, radius);
     game.rings.push({ x: p.x, y: p.y, radius: 10, maxRadius: radius, life: 0.55, maxLife: 0.55, color: '#9efaff', heavy: true });
     for (const enemy of game.enemies) {
       if (enemy.dead || Math.hypot(enemy.x - p.x, enemy.y - p.y) > radius + enemy.radius) continue;
@@ -2155,7 +2170,7 @@
     for (let i = 0; i < 36; i++) addParticle(p.x, p.y, i % 2 ? '#9ffaff' : '#a88cff', 230, 0.6, 3);
     sound('pulse');
     screenShake = Math.max(screenShake, 6);
-    showToast('RELIC PULSE · FIELD PURGED');
+    showToast(severedNetworks > 0 ? 'RELIC PULSE // MYCELIAL NETWORK SEVERED' : 'RELIC PULSE · FIELD PURGED');
   }
 
   function getMoveVector() {
@@ -4114,7 +4129,7 @@
       const a=boss.attack; a.timer-=dt;
       if (a.type === 'verdantNetwork' && a.state === 'tell' && a.timer <= 0) {
         if (fireBossVerdantNetwork(boss, a)) {
-          showToast('MYCELIAL NETWORK FORMED · SHOOT THE GLOWING ANCHOR');
+          showToast('MYCELIAL NETWORK FORMED · SHOOT / PULSE OR USE RELIC PULSE');
           sound('gravity');
         }
         boss.attack = null;
@@ -6315,7 +6330,7 @@
       ctx.fill();
       ctx.font = '800 8px ui-monospace,monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('MYCELIAL NETWORK // SHOOT THE SEED ANCHOR', attack.networkX, attack.networkY - 96);
+      ctx.fillText('MYCELIAL NETWORK // SHOOT NODE OR USE RELIC PULSE', attack.networkX, attack.networkY - 96);
       ctx.restore();
     }
     if (attack?.type === 'radial' && attack.state === 'tell') {
