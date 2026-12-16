@@ -964,8 +964,9 @@
         } }
       ],
       major: [
-        { kind: 'verdant', name: 'VERDANT COLOSSUS', signature: 'COLOSSAL SPORE FAN', description: 'A colossal plant-engine that expands its spore fan and rooting payload as its phase rises.', phaseCounterplay: ['Leave the marked spore fan before the volley.', 'Cross the wider wedge early to avoid a root effect during the next attack.', 'Keep clear of the entire wedge until the final spore passes.'], attacks: {
-          planetary: { name: 'COLOSSAL SPORE FAN', counterplay: 'Exit the marked spore wedge before launch; avoid getting rooted inside the projectile corridor.' }
+        { kind: 'verdant', name: 'VERDANT COLOSSUS', signature: 'COLOSSAL SPORE FAN / MYCELIAL NETWORK', description: 'A colossal plant-engine that expands its spore fan and rooting payload as its phase rises. In later phases it grows a root-and-bloom network, then sends Sporelings through the linked corridor. Destroy the glowing seed anchor to collapse both structures.', phaseCounterplay: ['Leave the marked spore fan before the volley.', 'When the root lane crosses a Mycelial Bloom, shoot the bright seed anchor at the centre or leave both marked structures.', 'The network releases Sporelings into its corridor. Break the anchor quickly to end the slow field and root wall, then clear the remaining brood.'], attacks: {
+          planetary: { name: 'COLOSSAL SPORE FAN', counterplay: 'Exit the marked spore wedge before launch; avoid getting rooted inside the projectile corridor.' },
+          verdantNetwork: { name: 'MYCELIAL NETWORK', counterplay: 'Shoot the glowing seed anchor at the centre of the root-and-bloom link. Destroying it collapses both structures.' }
         } }
       ]
     }
@@ -1280,6 +1281,13 @@
       }
     }
     return false;
+  }
+
+  function verdantNetworkAnchorHit(currentHp, incomingDamage) {
+    const hp = Number.isFinite(currentHp) ? Math.max(0, currentHp) : 0;
+    const damage = Number.isFinite(incomingDamage) ? Math.max(0, incomingDamage) : 0;
+    const nextHp = Math.max(0, hp - damage);
+    return { hp: nextHp, damage: hp - nextHp, destroyed: hp > 0 && nextHp === 0 };
   }
 
   function registerHit(hitTargets, targetId) {
@@ -1898,6 +1906,7 @@
     contactDamage,
     segmentCircleHit,
     verdantNetworkActiveAt,
+    verdantNetworkAnchorHit,
     sweptRingHit,
     sweptRingContactTime,
     findReadyGuardIntercept,
