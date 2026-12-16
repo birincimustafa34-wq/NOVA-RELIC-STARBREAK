@@ -408,8 +408,8 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=nova-verdant-mycelial-network-20261216c',
-    'game.js?v=nova-verdant-mycelial-network-20261216c'
+    'game-rules.js?v=nova-verdant-network-roots-20261216d',
+    'game.js?v=nova-verdant-network-roots-20261216d'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.1/);
@@ -1204,8 +1204,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 24 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=nova-verdant-mycelial-network-20261216c'));
-  assert.ok(indexSource.includes('game.js?v=nova-verdant-mycelial-network-20261216c'));
+  assert.ok(indexSource.includes('game-rules.js?v=nova-verdant-network-roots-20261216d'));
+  assert.ok(indexSource.includes('game.js?v=nova-verdant-network-roots-20261216d'));
 });
 
 
@@ -1881,7 +1881,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /nova-verdant-mycelial-network-20261216c/);
+  assert.match(indexSource, /nova-verdant-network-roots-20261216d/);
   assert.match(indexSource, /archivePanel/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.1/);
 });
@@ -2263,7 +2263,7 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /PREDICTIVE CROSSFIRE \/\/ LEAVE BOTH FANS/);
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
-  assert.match(indexSource, /nova-verdant-mycelial-network-20261216c/);
+  assert.match(indexSource, /nova-verdant-network-roots-20261216d/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.1/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.1/);
 
@@ -2431,7 +2431,7 @@ test('Stage 17 runtime keeps one world device, bounds its effect lifetime and ex
   assert.match(indexSource, /id="touchInteract"/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.1/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.1/);
-  assert.match(indexSource, /nova-verdant-mycelial-network-20261216c/);
+  assert.match(indexSource, /nova-verdant-network-roots-20261216d/);
 });
 
   
@@ -2676,7 +2676,7 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   assert.match(gameSource, /CHALLENGE BEST SCORES/);
   assert.match(indexSource, /\.challengeGrid/);
   assert.match(indexSource, /\.challengePanel/);
-  assert.match(indexSource, /nova-verdant-mycelial-network-20261216c/);
+  assert.match(indexSource, /nova-verdant-network-roots-20261216d/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.1/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.1/);
 });
@@ -2749,7 +2749,7 @@ test('Stage 19 exposes reduced-motion controls, accessible labels and minimum bu
   assert.match(indexSource, /aria-describedby="gameControlHelp"/);
   assert.match(indexSource, /tabindex="0" role="img"/);
   assert.match(indexSource, /aria-hidden="false"/);
-  assert.match(indexSource, /nova-verdant-mycelial-network-20261216c/);
+  assert.match(indexSource, /nova-verdant-network-roots-20261216d/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.1/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.1/);
 });
