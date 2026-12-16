@@ -408,8 +408,8 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=nova-rift-finale-rotation-20261216b',
-    'game.js?v=nova-rift-finale-rotation-20261216b'
+    'game-rules.js?v=nova-verdant-mycelial-network-20261216c',
+    'game.js?v=nova-verdant-mycelial-network-20261216c'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
@@ -741,7 +741,7 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 });
 
 
-test('3.3.0 release labels the campaign and 24 planet-specific enemies in both entry screens', () => {
+test('3.3.1 release labels the campaign and 24 planet-specific enemies in both entry screens', () => {
   assert.match(gameSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.match(indexSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.doesNotMatch(gameSource, /20 NEW PLANETARY ENEMIES/);
@@ -1204,8 +1204,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 24 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=nova-rift-finale-rotation-20261216b'));
-  assert.ok(indexSource.includes('game.js?v=nova-rift-finale-rotation-20261216b'));
+  assert.ok(indexSource.includes('game-rules.js?v=nova-verdant-mycelial-network-20261216c'));
+  assert.ok(indexSource.includes('game.js?v=nova-verdant-mycelial-network-20261216c'));
 });
 
 
@@ -1881,7 +1881,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /nova-rift-finale-rotation-20261216b/);
+  assert.match(indexSource, /nova-verdant-mycelial-network-20261216c/);
   assert.match(indexSource, /archivePanel/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
 });
@@ -2263,7 +2263,7 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /PREDICTIVE CROSSFIRE \/\/ LEAVE BOTH FANS/);
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
-  assert.match(indexSource, /nova-rift-finale-rotation-20261216b/);
+  assert.match(indexSource, /nova-verdant-mycelial-network-20261216c/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.0/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
 
@@ -2431,7 +2431,7 @@ test('Stage 17 runtime keeps one world device, bounds its effect lifetime and ex
   assert.match(indexSource, /id="touchInteract"/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.0/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
-  assert.match(indexSource, /nova-rift-finale-rotation-20261216b/);
+  assert.match(indexSource, /nova-verdant-mycelial-network-20261216c/);
 });
 
   
@@ -2676,7 +2676,7 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   assert.match(gameSource, /CHALLENGE BEST SCORES/);
   assert.match(indexSource, /\.challengeGrid/);
   assert.match(indexSource, /\.challengePanel/);
-  assert.match(indexSource, /nova-rift-finale-rotation-20261216b/);
+  assert.match(indexSource, /nova-verdant-mycelial-network-20261216c/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.0/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
 });
@@ -2749,7 +2749,7 @@ test('Stage 19 exposes reduced-motion controls, accessible labels and minimum bu
   assert.match(indexSource, /aria-describedby="gameControlHelp"/);
   assert.match(indexSource, /tabindex="0" role="img"/);
   assert.match(indexSource, /aria-hidden="false"/);
-  assert.match(indexSource, /nova-rift-finale-rotation-20261216b/);
+  assert.match(indexSource, /nova-verdant-mycelial-network-20261216c/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.0/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
 });
@@ -2982,3 +2982,41 @@ test('Stage 21 preserves enemy, projectile and hazard budgets for low-power hard
   assert.ok(capEntries.every(([, , value]) => Number(value) >= 1 && Number(value) <= 2));
 });
 
+
+
+test('3.3.1 links active root walls and Mycelial Bloom fields into a bounded Verdant Network corridor', () => {
+  const roots = [{ kind: 'root', x1: 0, y1: 50, x2: 200, y2: 50, radius: 8, life: 1 }];
+  const blooms = [{ shape: 'planetField', fieldEffect: 'mycelium', x: 100, y: 50, fieldRadius: 42, life: 1 }];
+  assert.equal(Rules.verdantNetworkActiveAt(100, 54, roots, blooms), true);
+  assert.equal(Rules.verdantNetworkActiveAt(100, 92, roots, blooms), false);
+  assert.equal(Rules.verdantNetworkActiveAt(12, 50, roots, blooms), false);
+  assert.equal(Rules.verdantNetworkActiveAt(100, 54, [{ ...roots[0], y1: 180, y2: 180 }], blooms), false);
+});
+
+test('3.3.1 Verdant Networks ignore expired, unrelated and malformed root or field records', () => {
+  const root = { kind: 'root', x1: 0, y1: 50, x2: 200, y2: 50, radius: 8, life: 1 };
+  const bloom = { shape: 'planetField', fieldEffect: 'mycelium', x: 100, y: 50, fieldRadius: 42, life: 1 };
+  assert.equal(Rules.verdantNetworkActiveAt(100, 54, [{ ...root, life: 0 }], [bloom]), false);
+  assert.equal(Rules.verdantNetworkActiveAt(100, 54, [root], [{ ...bloom, life: 0 }]), false);
+  assert.equal(Rules.verdantNetworkActiveAt(100, 54, [root], [{ ...bloom, fieldEffect: 'pollen' }]), false);
+  assert.equal(Rules.verdantNetworkActiveAt(100, 54, [root], [{ ...bloom, shape: 'planetMine' }]), false);
+  assert.equal(Rules.verdantNetworkActiveAt(NaN, 54, [root], [bloom]), false);
+  assert.equal(Rules.verdantNetworkActiveAt(100, 54, null, [bloom]), false);
+  assert.equal(Rules.verdantNetworkActiveAt(100, 54, [root], [bloom], -1), false);
+});
+
+test('3.3.1 applies the Verdant Network speed window only to Sporelings and visualizes the link buff', () => {
+  assert.match(gameSource, /function isVerdantNetworkActiveAt\(x, y, margin = 24\)/);
+  assert.match(gameSource, /Rules\.verdantNetworkActiveAt\(x, y, game\.enemyHazards, game\.enemyBullets, margin\)/);
+  assert.match(gameSource, /enemy\.verdantNetworkScanTimer = 0\.24/);
+  assert.match(gameSource, /enemy\.verdantNetworkTimer = 0\.42/);
+  assert.match(gameSource, /\(\(enemy\.verdantNetworkTimer \|\| 0\) > 0 \? 1\.1 : 1\)/);
+  assert.match(gameSource, /if \(game\.planetId === 'verdant-9' && enemy\.type === 'sporeling'\)/);
+  assert.match(gameSource, /enemy\.verdantNetworkTimer > 0/);
+  assert.match(gameSource, /ctx\.arc\(0, 0, enemy\.radius \* 1\.72 \* pulse/);
+  assert.equal(Rules.MAX_ACTIVE_ENEMIES, undefined);
+  assert.match(gameSource, /const MAX_ACTIVE_ENEMIES = 24;/);
+  assert.match(gameSource, /const MAX_ENEMIES = 30/);
+  assert.match(gameSource, /game\.enemyBullets\.length >= 150/);
+  assert.match(gameSource, /game\.enemyHazards\.length >= 110/);
+});
