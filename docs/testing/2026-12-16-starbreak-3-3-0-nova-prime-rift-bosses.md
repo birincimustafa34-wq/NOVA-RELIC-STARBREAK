@@ -50,11 +50,14 @@ GitHub Actions [run #422](https://github.com/birincimustafa34-wq/NOVA-RELIC-STAR
 
 The Codex now contains twelve Nova Prime entries (six mid-boss profiles and six major-boss profiles). Runtime selection is stage-gated so the new signature pair does not overwrite the earlier shared boss rotations. A dedicated regression test covers the Stage 23 / Stage 25 gate and the original Nova sector HP scaling.
 
+## Browser smoke check
+
+The public GitHub Pages deployment displayed the 3.3.0 release marker. The browser initialized a run at Nova Prime Stage 01 and rendered the live gameplay HUD. The updated release assets and cache-key URLs were also checked separately.
+
 ## Not performed
 
-- Browser startup smoke test: the public 3.3.0 page displayed its release marker, initialized Stage 01 and rendered the gameplay HUD.
-- Manual boss-fight playthrough.
+- Manual mid-boss or finale combat playthrough.
 - Physical-device playtesting.
 - FPS, memory or thermal benchmarking on the HP ProBook 450 G5.
 
-Automated tests confirm the data profiles, phase scaling, Codex readouts, source integration and unchanged global caps. They do not replace a real combat playthrough or hardware benchmark.
+Automated tests confirm the data profiles, stage gating, phase scaling, Codex readouts, source integration and unchanged global caps. The browser smoke check confirms startup only; it does not replace a real boss-fight playthrough or a hardware benchmark.
