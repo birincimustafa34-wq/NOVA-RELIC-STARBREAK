@@ -777,7 +777,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.1</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.2</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button. Press F to auto-aim and fire at the nearest target.</span></div>
@@ -1503,6 +1503,7 @@
       attackTimer: 1.95, attack: null, pulseTimer: 0.4, beamAngle: 0,
       beamHitTimer: 0, hurtFlash: 0, spin: 0, defeated: false,
       attackCycle: 0, contactTimer: 0, contactDamage: 30, chargeTimer: 0,
+      verdantNetworkCycle: 0, verdantNetworkSerial: 0,
       moveOffset: rand(0, Math.PI * 2)
     };
     game.waveMode = 'boss';
@@ -1638,8 +1639,72 @@
     return Rules.verdantNetworkActiveAt(x, y, game.enemyHazards, game.enemyBullets, margin);
   }
 
+  function severBossVerdantNetwork(networkId) {
+    if (!networkId) return false;
+    let severed = false;
+    for (const hazard of game.enemyHazards) {
+      if (hazard.bossNetworkId === networkId && hazard.life > 0) {
+        hazard.life = 0;
+        severed = true;
+      }
+    }
+    for (const field of game.enemyBullets) {
+      if (field.bossNetworkId === networkId && field.life > 0) {
+        field.life = 0;
+        severed = true;
+      }
+    }
+    return severed;
+  }
+
+  function damageBossVerdantNetworkAnchor(anchor, amount) {
+    if (!anchor || !anchor.bossNetworkId || anchor.life <= 0 || anchor.networkAnchorHp <= 0) return false;
+    const hit = Rules.verdantNetworkAnchorHit(anchor.networkAnchorHp, amount);
+    anchor.networkAnchorHp = hit.hp;
+    if (hit.destroyed) {
+      severBossVerdantNetwork(anchor.bossNetworkId);
+      addBurst(anchor.x, anchor.y, '#c7ff9a', 22, 185);
+      floatText(anchor.x, anchor.y - 24, 'NETWORK SEVERED', '#d8ffad', 10);
+      showToast('MYCELIAL NETWORK SEVERED · ROOT AND BLOOM COLLAPSED');
+      sound('shield');
+    } else {
+      floatText(anchor.x, anchor.y - 20, 'ANCHOR ' + Math.ceil(anchor.networkAnchorHp), '#d8ffad', 8);
+    }
+    return true;
+  }
+
+  function fireBossVerdantNetwork(boss, attack) {
+    if (!boss || boss.planetId !== 'verdant-9' || !attack) return false;
+    const serial = boss.verdantNetworkSerial = (boss.verdantNetworkSerial || 0) + 1;
+    const networkId = 'verdant-boss-' + game.wave + '-' + serial;
+    const centerX = clamp(attack.networkX, 92, W - 92);
+    const centerY = clamp(attack.networkY, 92, H - 92);
+    const halfLength = 154;
+    const axisX = Math.cos(attack.networkAngle) * halfLength;
+    const axisY = Math.sin(attack.networkAngle) * halfLength;
+    if (!addRootVine(
+      clamp(centerX - axisX, 8, W - 8), clamp(centerY - axisY, 8, H - 8),
+      clamp(centerX + axisX, 8, W - 8), clamp(centerY + axisY, 8, H - 8),
+      { radius: 9, damage: 7, duration: 5.2, rootDuration: 0.48, hitCooldown: 0.95 }
+    )) return false;
+    game.enemyHazards[game.enemyHazards.length - 1].bossNetworkId = networkId;
+    addPlanetaryField(centerX, centerY, 78, 5.2, 5, '#a5eb83', 'mycelium', 0, 78);
+    const anchor = game.enemyBullets[game.enemyBullets.length - 1];
+    Object.assign(anchor, {
+      bossNetworkId: networkId,
+      networkAnchorHp: 48,
+      networkAnchorMaxHp: 48,
+      networkAnchorRadius: 14
+    });
+    spawnSporeling(boss);
+    spawnSporeling(boss);
+    addBurst(centerX, centerY, '#a9ed91', 16, 150);
+    return true;
+  }
+
   function spawnSporeling(parent) {
-    if (game.enemies.length >= MAX_ENEMIES) return false;
+    const activeBrood = game.enemies.reduce((count, enemy) => count + (!enemy.dead && enemy.type === 'sporeling' ? 1 : 0), 0);
+    if (game.enemies.length >= MAX_ENEMIES || activeBrood >= 4) return false;
     const stats = Rules.enemyStats('sporeling', game.wave, 'normal', getPlanetConfig().difficulty);
     const angle = Math.random() * Math.PI * 2;
     const x = clamp(parent.x + Math.cos(angle) * (stats.radius + 14), stats.radius + 4, W - stats.radius - 4);
@@ -4022,6 +4087,24 @@
       else if (boss.kind === 'gravity' && boss.phase >= 2) { boss.attack={type:'gravity',state:'tell',timer:0.85}; boss.attackTimer=3.0; }
       else if (boss.kind === 'hydra') { boss.attack={type:'hydra',state:'tell',timer:0.82,bursts:0,angle:angleTo(boss,p)}; boss.attackTimer=2.6; }
       else if (boss.kind === 'cartographer') { const tx=p.x+(p.vx||0)*0.65,ty=p.y+(p.vy||0)*0.65; boss.attack={type:'cartograph',state:'tell',timer:0.96,angle:angleTo(boss,{x:tx,y:ty})}; boss.attackTimer=2.3; }
+      else if (boss.planetId === 'verdant-9') {
+        boss.verdantNetworkCycle = (boss.verdantNetworkCycle || 0) + 1;
+        if (boss.phase >= 2 && boss.verdantNetworkCycle % 3 === 0) {
+          const predicted = predictPlanetaryPilot(p, 0.56);
+          const approach = Rules.normalizeVector(predicted.x - boss.x, predicted.y - boss.y);
+          boss.attack = {
+            type: 'verdantNetwork', state: 'tell', timer: 1.16,
+            networkX: clamp(predicted.x + approach.x * 72, 92, W - 92),
+            networkY: clamp(predicted.y + approach.y * 72, 92, H - 92),
+            networkAngle: Math.atan2(approach.y, approach.x) + Math.PI / 2
+          };
+          boss.attackTimer = 5.8;
+        } else {
+          const profile = Rules.planetBossAttackProfile(boss.planetId, 'major', boss.phase);
+          boss.attack = { type: 'planetary', state: 'tell', timer: profile.warning, angle: angleTo(boss, p) };
+          boss.attackTimer = profile.cooldown;
+        }
+      }
       else if (boss.planetId) { const profile=Rules.planetBossAttackProfile(boss.planetId,'major',boss.phase); boss.attack={type:'planetary',state:'tell',timer:profile.warning,angle:angleTo(boss,p)}; boss.attackTimer=profile.cooldown; }
       else if (boss.phase===1) { boss.attack={type:'radial',state:'tell',timer:0.86}; boss.attackTimer=2.15; }
       else if (boss.phase===2) { boss.attack={type:'beam',state:'tell',timer:0.95,angle:angleTo(boss,p)}; boss.attackTimer=1.9; }
@@ -4029,7 +4112,13 @@
     }
     if (boss.attack) {
       const a=boss.attack; a.timer-=dt;
-      if(a.type==='planetary' && a.state==='tell' && a.timer<=0){const profile=Rules.planetBossAttackProfile(boss.planetId,'major',boss.phase);firePlanetBossAttack(boss,profile,a.angle);boss.attack=null;sound('boss');} else if(a.type==='charge' && a.state==='tell' && a.timer<=0){a.state='active';a.timer=0.48;boss.chargeVX=Math.cos(a.angle)*780;boss.chargeVY=Math.sin(a.angle)*780;sound('boss');}
+      if (a.type === 'verdantNetwork' && a.state === 'tell' && a.timer <= 0) {
+        if (fireBossVerdantNetwork(boss, a)) {
+          showToast('MYCELIAL NETWORK FORMED · SHOOT THE GLOWING ANCHOR');
+          sound('gravity');
+        }
+        boss.attack = null;
+      } else if(a.type==='planetary' && a.state==='tell' && a.timer<=0){const profile=Rules.planetBossAttackProfile(boss.planetId,'major',boss.phase);firePlanetBossAttack(boss,profile,a.angle);boss.attack=null;sound('boss');} else if(a.type==='charge' && a.state==='tell' && a.timer<=0){a.state='active';a.timer=0.48;boss.chargeVX=Math.cos(a.angle)*780;boss.chargeVY=Math.sin(a.angle)*780;sound('boss');}
       else if(a.type==='charge' && a.state==='active'){
         boss.x=clamp(boss.x+boss.chargeVX*dt,boss.radius,W-boss.radius);boss.y=clamp(boss.y+boss.chargeVY*dt,boss.radius,H-boss.radius);
         if(a.timer<=0||boss.x===boss.radius||boss.x===W-boss.radius||boss.y===boss.radius||boss.y===H-boss.radius){addBurst(boss.x,boss.y,boss.color,26,230);boss.attack=null;}
@@ -4314,6 +4403,17 @@
         }
         if (bullet.pierce > 0) bullet.pierce--;
         else { bullet.life = 0; break; }
+      }
+      if (bullet.life > 0 && !bullet.hitBossNetworkAnchor) {
+        const anchor = game.enemyBullets.find(field => field.bossNetworkId && field.networkAnchorHp > 0 && field.life > 0 &&
+          Rules.segmentCircleHit(previousX, previousY, bullet.x, bullet.y, field.x, field.y, field.networkAnchorRadius + bullet.radius));
+        if (anchor) {
+          bullet.hitBossNetworkAnchor = true;
+          damageBossVerdantNetworkAnchor(anchor, bullet.damage);
+          addParticle(anchor.x, anchor.y, '#c7ff9a', 80, 0.16, 2.4);
+          if (bullet.pierce > 0) bullet.pierce--;
+          else bullet.life = 0;
+        }
       }
       if (game.boss && bullet.life > 0 && !bullet.hitBoss && Rules.segmentCircleHit(previousX, previousY, bullet.x, bullet.y, game.boss.x, game.boss.y, game.boss.radius + bullet.radius)) {
         bullet.hitBoss = true;
@@ -6192,6 +6292,32 @@
         drawBossFanTelegraph(boss, attack.angle, profile.spread * (profile.count - 1) / 2, profile.color, profile.shape.toUpperCase() + ' FAN // EXIT THE WEDGE', profile.speed * profile.life);
       }
     }
+    if (attack?.type === 'verdantNetwork' && attack.state === 'tell') {
+      const axisX = Math.cos(attack.networkAngle) * 154;
+      const axisY = Math.sin(attack.networkAngle) * 154;
+      ctx.save();
+      ctx.fillStyle = 'rgba(159,231,129,.08)';
+      ctx.strokeStyle = 'rgba(176,255,145,.88)';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([8, 7]);
+      ctx.beginPath();
+      ctx.arc(attack.networkX, attack.networkY, 78, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(attack.networkX - axisX, attack.networkY - axisY);
+      ctx.lineTo(attack.networkX + axisX, attack.networkY + axisY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#dfffbd';
+      ctx.beginPath();
+      ctx.arc(attack.networkX, attack.networkY, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '800 8px ui-monospace,monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('MYCELIAL NETWORK // SHOOT THE SEED ANCHOR', attack.networkX, attack.networkY - 96);
+      ctx.restore();
+    }
     if (attack?.type === 'radial' && attack.state === 'tell') {
       const count = boss.phase === 1 ? 13 : 17;
       drawBossRadialTelegraph(boss, count, worldClock * 0.18, baseColor, 'RADIAL BURST // MOVE BETWEEN SPOKES', (boss.phase === 1 ? 190 : 225) * 4);
@@ -6369,6 +6495,19 @@
         ctx.beginPath(); ctx.arc(bullet.x, bullet.y, bullet.fieldRadius, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 0.7; ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash([6, 7]);
         ctx.beginPath(); ctx.arc(bullet.x, bullet.y, bullet.fieldRadius, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        if (bullet.bossNetworkId && bullet.networkAnchorHp > 0) {
+          const pulse = 1 + Math.sin(worldClock * 12) * 0.1;
+          const anchorRadius = bullet.networkAnchorRadius || 14;
+          ctx.globalAlpha = 1;
+          ctx.shadowColor = '#c7ff9a'; ctx.shadowBlur = 15;
+          ctx.fillStyle = '#9ee879'; ctx.strokeStyle = '#f0ffd2'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(bullet.x, bullet.y, anchorRadius * pulse, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = '#e9ffd6'; ctx.lineWidth = 2; ctx.setLineDash([3, 3]);
+          ctx.beginPath(); ctx.arc(bullet.x, bullet.y, anchorRadius + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(bullet.networkAnchorHp / bullet.networkAnchorMaxHp, 0, 1)); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = '#eaffd7'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
+          ctx.fillText('SHOOT NODE', bullet.x, bullet.y - anchorRadius - 12);
+        }
         ctx.restore();
         continue;
       }
