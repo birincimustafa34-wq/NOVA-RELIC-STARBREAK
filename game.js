@@ -777,7 +777,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.2.2</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.0</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button. Press F to auto-aim and fire at the nearest target.</span></div>
@@ -2722,14 +2722,38 @@
     });
   }
 
-  function addPlanetaryRing(enemy, color, speed, maxRadius, damage, gapAngle = null, chillStacks = 0) {
+  function addPlanetaryRing(enemy, color, speed, maxRadius, damage, gapAngle = null, chillStacks = 0, gapHalfAngle = 0.46, gapRotation = 0.42) {
     if (game.enemyBullets.length >= 150) game.enemyBullets.shift();
     addEnemyBullet({
       x: enemy.x, y: enemy.y, vx: 0, vy: 0, damage, radius: 8, life: maxRadius / speed,
       color, shape: 'planetRing', radialSpeed: speed, ringRadius: 10, maxRadius,
-      gapAngle, gapHalfAngle: gapAngle === null ? Math.PI : 0.46,
-      gapRotation: gapAngle === null ? 0 : 0.42, chillStacks, edgeWidth: 12
+      gapAngle, gapHalfAngle: gapAngle === null ? Math.PI : gapHalfAngle,
+      gapRotation: gapAngle === null ? 0 : gapRotation, chillStacks, edgeWidth: 12
     });
+  }
+
+  function firePlanetBossAttack(target, profile, angle) {
+    if (!target || !profile) return false;
+    if (profile.shape === 'planetRing') {
+      addPlanetaryRing(
+        target, profile.color, profile.speed, profile.maxRadius, profile.damage,
+        angle, profile.chillStacks, profile.gapHalfAngle, profile.gapRotation
+      );
+      return true;
+    }
+    for (let i = 0; i < profile.count; i++) {
+      const shotAngle = angle + (i - (profile.count - 1) / 2) * profile.spread;
+      addEnemyBullet({
+        x: target.x, y: target.y,
+        vx: Math.cos(shotAngle) * profile.speed,
+        vy: Math.sin(shotAngle) * profile.speed,
+        damage: profile.damage, radius: profile.radius, life: profile.life,
+        color: profile.color, shape: profile.shape,
+        chillStacks: profile.chillStacks, chillDuration: profile.chillDuration,
+        rootDuration: profile.rootDuration
+      });
+    }
+    return true;
   }
 
   function addPlanetaryField(x, y, radius, life, damage, color, effect = 'chill', growthRate = 0, maxRadius = radius) {
@@ -3986,7 +4010,7 @@
     }
     if (boss.attack) {
       const a=boss.attack; a.timer-=dt;
-      if(a.type==='planetary' && a.state==='tell' && a.timer<=0){const profile=Rules.planetBossAttackProfile(boss.planetId,'major',boss.phase);for(let i=0;i<profile.count;i++){const angle=a.angle+(i-(profile.count-1)/2)*profile.spread;addEnemyBullet({x:boss.x,y:boss.y,vx:Math.cos(angle)*profile.speed,vy:Math.sin(angle)*profile.speed,damage:profile.damage,radius:profile.radius,life:profile.life,color:profile.color,shape:profile.shape,chillStacks:profile.chillStacks,chillDuration:profile.chillDuration,rootDuration:profile.rootDuration});}boss.attack=null;sound('boss');} else if(a.type==='charge' && a.state==='tell' && a.timer<=0){a.state='active';a.timer=0.48;boss.chargeVX=Math.cos(a.angle)*780;boss.chargeVY=Math.sin(a.angle)*780;sound('boss');}
+      if(a.type==='planetary' && a.state==='tell' && a.timer<=0){const profile=Rules.planetBossAttackProfile(boss.planetId,'major',boss.phase);firePlanetBossAttack(boss,profile,a.angle);boss.attack=null;sound('boss');} else if(a.type==='charge' && a.state==='tell' && a.timer<=0){a.state='active';a.timer=0.48;boss.chargeVX=Math.cos(a.angle)*780;boss.chargeVY=Math.sin(a.angle)*780;sound('boss');}
       else if(a.type==='charge' && a.state==='active'){
         boss.x=clamp(boss.x+boss.chargeVX*dt,boss.radius,W-boss.radius);boss.y=clamp(boss.y+boss.chargeVY*dt,boss.radius,H-boss.radius);
         if(a.timer<=0||boss.x===boss.radius||boss.x===W-boss.radius||boss.y===boss.radius||boss.y===H-boss.radius){addBurst(boss.x,boss.y,boss.color,26,230);boss.attack=null;}
@@ -4036,7 +4060,7 @@
       else{const shard=herald.phase===2&&herald.attackCycle%2===1;herald.attack={type:herald.kind==='prism'?'prism':(herald.kind==='stalker'?'stalker':(shard?'shards':'fan')),state:'tell',timer:herald.kind==='stalker'?0.5:(herald.kind==='prism'?0.76:(shard?0.82:0.64)),angle:angleTo(herald,p)};herald.attackCycle++;herald.attackTimer=herald.kind==='stalker'?1.35:(herald.phase===1?2.0:1.62);}
     }
     if(herald.attack&&herald.kind!=='lancer'){const a=herald.attack;a.timer-=dt;if(a.state==='tell'&&a.timer<=0){
-      if(a.type==='planetary'){const profile=Rules.planetBossAttackProfile(herald.planetId,'midboss',herald.phase);for(let i=0;i<profile.count;i++){const angle=a.angle+(i-(profile.count-1)/2)*profile.spread;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*profile.speed,vy:Math.sin(angle)*profile.speed,damage:profile.damage,radius:profile.radius,life:profile.life,color:profile.color,shape:profile.shape,chillStacks:profile.chillStacks,chillDuration:profile.chillDuration,rootDuration:profile.rootDuration});}} else if(a.type==='fan'){const count=herald.phase===1?3:5;for(let i=0;i<count;i++){const angle=a.angle+(i-(count-1)/2)*0.18,speed=herald.phase===1?220:260;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,damage:12,radius:5,life:3.4,color:'#c5a4ff'});}}
+      if(a.type==='planetary'){const profile=Rules.planetBossAttackProfile(herald.planetId,'midboss',herald.phase);firePlanetBossAttack(herald,profile,a.angle);} else if(a.type==='fan'){const count=herald.phase===1?3:5;for(let i=0;i<count;i++){const angle=a.angle+(i-(count-1)/2)*0.18,speed=herald.phase===1?220:260;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,damage:12,radius:5,life:3.4,color:'#c5a4ff'});}}
       else if(a.type==='stalker'){for(let i=-1;i<=1;i++){const angle=a.angle+i*0.11;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*300,vy:Math.sin(angle)*300,damage:13,radius:4.5,life:3,color:'#df92ff'});}}
       else if(a.type==='prism'){for(let i=0;i<9;i++){const angle=i*Math.PI*2/9+worldClock*0.18;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*220,vy:Math.sin(angle)*220,damage:12,radius:5,life:3.3,color:'#81eaff'});}}
       else{for(let i=0;i<12;i++){const angle=i/12*Math.PI*2+worldClock*0.22;addEnemyBullet({x:herald.x,y:herald.y,vx:Math.cos(angle)*195,vy:Math.sin(angle)*195,damage:11,radius:5,life:3.8,color:'#9e8aff'});}}herald.attack=null;sound('boss');}}
@@ -4089,6 +4113,34 @@
     ctx.arc(target.x, target.y, 28, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
+    ctx.restore();
+    drawBossLabel(target, label, color);
+  }
+
+  function drawBossRingTelegraph(target, gapAngle, gapHalfAngle, color, label, range) {
+    const radius = Math.max(120, range || Math.hypot(W, H));
+    ctx.save();
+    ctx.strokeStyle = hexToRgba(color, 0.78);
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.arc(target.x, target.y, radius, gapAngle + gapHalfAngle, gapAngle + Math.PI * 2 - gapHalfAngle);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(245,240,255,.96)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(target.x, target.y, radius, gapAngle - gapHalfAngle, gapAngle + gapHalfAngle);
+    ctx.stroke();
+    ctx.strokeStyle = hexToRgba(color, 0.8);
+    ctx.lineWidth = 1.5;
+    for (const edge of [-1, 1]) {
+      const angle = gapAngle + edge * gapHalfAngle;
+      ctx.beginPath();
+      ctx.moveTo(target.x + Math.cos(angle) * 28, target.y + Math.sin(angle) * 28);
+      ctx.lineTo(target.x + Math.cos(angle) * radius, target.y + Math.sin(angle) * radius);
+      ctx.stroke();
+    }
     ctx.restore();
     drawBossLabel(target, label, color);
   }
@@ -4156,9 +4208,9 @@
     const tint=herald.color||(herald.phase===1?'#a995ff':'#e1a4ff');glowCircle(herald.x,herald.y,herald.kind==='lancer'?104:92,hexToRgba(tint,0.34),0.22);
     ctx.save();ctx.translate(herald.x,herald.y);ctx.rotate(herald.spin*(herald.kind==='stalker'?0.8:0.5));
     ctx.strokeStyle='rgba(202,177,255,.62)';ctx.lineWidth=2;ctx.setLineDash([7,8]);ctx.beginPath();ctx.arc(0,0,54+Math.sin(worldClock*3)*3,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle=herald.hurtFlash>0?'#ffffff':(herald.kind==='lancer'?'#315b84':(herald.kind==='prism'?'#315d75':'#55428e'));ctx.strokeStyle=tint;ctx.lineWidth=2.6;const sides=herald.kind==='prism'?9:(herald.kind==='splitter'?8:(herald.kind==='calderaWarden'?5:(herald.kind==='auroraSentinel'?8:(herald.kind==='rootboundStalker'?7:6))));polygon(ctx,0,0,38,sides,Math.PI/6);ctx.fill();ctx.stroke();ctx.fillStyle=tint;polygon(ctx,0,0,23,4,Math.PI/4);ctx.fill();
+    ctx.fillStyle=herald.hurtFlash>0?'#ffffff':(herald.kind==='lancer'?'#315b84':(herald.kind==='prism'?'#315d75':'#55428e'));ctx.strokeStyle=tint;ctx.lineWidth=2.6;const sides=herald.kind==='prism'?9:(herald.kind==='riftRegulator'?8:(herald.kind==='splitter'?8:(herald.kind==='calderaWarden'?5:(herald.kind==='auroraSentinel'?8:(herald.kind==='rootboundStalker'?7:6)))));polygon(ctx,0,0,38,sides,Math.PI/6);ctx.fill();ctx.stroke();ctx.fillStyle=tint;polygon(ctx,0,0,23,4,Math.PI/4);ctx.fill();
     ctx.fillStyle='#f4eaff';ctx.shadowColor=tint;ctx.shadowBlur=20;ctx.beginPath();ctx.arc(0,0,7+Math.sin(worldClock*4)*1.2,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
-    const orbitCount=herald.kind==='prism'?6:(herald.kind==='calderaWarden'?5:(herald.kind==='auroraSentinel'?4:(herald.kind==='rootboundStalker'?7:3)));for(let i=0;i<orbitCount;i++){const a=worldClock*0.8+i/orbitCount*Math.PI*2;ctx.fillStyle=tint;polygon(ctx,Math.cos(a)*54,Math.sin(a)*54,8,4,a);ctx.fill();}ctx.restore();
+    const orbitCount=herald.kind==='prism'?6:(herald.kind==='riftRegulator'?6:(herald.kind==='calderaWarden'?5:(herald.kind==='auroraSentinel'?4:(herald.kind==='rootboundStalker'?7:3))));for(let i=0;i<orbitCount;i++){const a=worldClock*0.8+i/orbitCount*Math.PI*2;ctx.fillStyle=tint;polygon(ctx,Math.cos(a)*54,Math.sin(a)*54,8,4,a);ctx.fill();}ctx.restore();
     if(herald.attack?.state==='tell'){
       const attack=herald.attack;
       const readout=Rules.bossAttackReadout(game.planetId||'nova-prime','midboss',herald.kind,attack.type,herald.phase);
@@ -4166,7 +4218,11 @@
       const tint=herald.color||'#c7b2ff';
       if(attack.type==='planetary'){
         const profile=Rules.planetBossAttackProfile(herald.planetId,'midboss',herald.phase);
-        drawBossFanTelegraph(herald,attack.angle,profile.spread*(profile.count-1)/2,tint,label+' // EXIT THE FAN',profile.speed*profile.life);
+        if (profile.shape === 'planetRing') {
+          drawBossRingTelegraph(herald, attack.angle, profile.gapHalfAngle, profile.color, label + ' // FOLLOW THE OPENING', profile.maxRadius);
+        } else {
+          drawBossFanTelegraph(herald,attack.angle,profile.spread*(profile.count-1)/2,tint,label+' // EXIT THE FAN',profile.speed*profile.life);
+        }
       }else if(attack.type==='fan'){
         const count=herald.phase===1?3:5;
         drawBossFanTelegraph(herald,attack.angle,0.18*(count-1)/2,tint,label+' // LEAVE THE WEDGE',(herald.phase===1?220:260)*3.4);
@@ -6068,13 +6124,13 @@
     ctx.beginPath(); ctx.arc(0, 0, 72 + Math.sin(worldClock * 2.4) * 3, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = boss.hurtFlash > 0 ? '#fff0fb' : (boss.phase === 1 ? '#7d315f' : (boss.phase === 2 ? '#4d3a86' : '#24556e'));
     ctx.strokeStyle = phaseColor; ctx.lineWidth = 3;
-    const sides = boss.kind === 'hydra' ? 10 : (boss.kind === 'cartographer' ? 6 : (boss.kind === 'pyraxis' ? 7 : (boss.kind === 'glaciera' ? 8 : (boss.kind === 'verdant' ? 9 : 8))));
+    const sides = boss.kind === 'hydra' ? 10 : (boss.kind === 'novaPrimarch' ? 10 : (boss.kind === 'cartographer' ? 6 : (boss.kind === 'pyraxis' ? 7 : (boss.kind === 'glaciera' ? 8 : (boss.kind === 'verdant' ? 9 : 8)))));
     polygon(ctx, 0, 0, 56, sides, Math.PI / 8 + Math.sin(worldClock) * 0.04); ctx.fill(); ctx.stroke();
     ctx.fillStyle = boss.phase === 1 ? '#ff9dc5' : (boss.phase === 2 ? '#d6bdff' : '#a8faff');
     polygon(ctx, 0, 0, 35, 6, -Math.PI / 6); ctx.fill();
     ctx.fillStyle = '#100e28'; ctx.beginPath(); ctx.arc(0, 0, 15 + Math.sin(worldClock * 4) * 2, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#f6eaff'; ctx.shadowColor = phaseColor; ctx.shadowBlur = 18; ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
-    const orbitCount = boss.kind === 'hydra' ? 6 : (boss.kind === 'gravity' ? 3 : (boss.kind === 'pyraxis' ? 5 : (boss.kind === 'glaciera' ? 4 : (boss.kind === 'verdant' ? 7 : 4))));
+    const orbitCount = boss.kind === 'hydra' ? 6 : (boss.kind === 'novaPrimarch' ? 7 : (boss.kind === 'gravity' ? 3 : (boss.kind === 'pyraxis' ? 5 : (boss.kind === 'glaciera' ? 4 : (boss.kind === 'verdant' ? 7 : 4)))));
     for (let i = 0; i < orbitCount; i++) {
       const a = i / orbitCount * Math.PI * 2 - worldClock * (boss.kind === 'starbreaker' ? 1.1 : 0.6);
       ctx.fillStyle = baseColor; ctx.beginPath(); ctx.arc(Math.cos(a) * 77, Math.sin(a) * 77, boss.kind === 'hydra' ? 7 : 5, 0, Math.PI * 2); ctx.fill();
@@ -6088,13 +6144,28 @@
     } else if (boss.kind === 'verdant') {
       ctx.strokeStyle = '#d9ffc0'; ctx.lineWidth = 1.6;
       for (let leaf = 0; leaf < 4; leaf++) { ctx.save(); ctx.rotate(leaf * Math.PI / 2); ctx.beginPath(); ctx.ellipse(0, -24, 5, 13, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+    } else if (boss.kind === 'novaPrimarch') {
+      ctx.strokeStyle = '#e8dcff'; ctx.lineWidth = 1.7; ctx.globalAlpha = 0.82;
+      ctx.beginPath(); ctx.ellipse(0, 0, 29, 48, Math.PI / 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 0, 48, 29, -Math.PI / 4, 0, Math.PI * 2); ctx.stroke();
+      for (let shard = 0; shard < 4; shard++) {
+        const angle = shard * Math.PI / 2 + Math.PI / 4;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle) * 20, Math.sin(angle) * 20);
+        ctx.lineTo(Math.cos(angle) * 44, Math.sin(angle) * 44);
+        ctx.stroke();
+      }
     }
     ctx.restore();
 
     const attack = boss.attack;
     if (attack?.type === 'planetary' && attack.state === 'tell') {
       const profile = Rules.planetBossAttackProfile(boss.planetId, 'major', boss.phase);
-      drawBossFanTelegraph(boss, attack.angle, profile.spread * (profile.count - 1) / 2, profile.color, profile.shape.toUpperCase() + ' FAN // EXIT THE WEDGE', profile.speed * profile.life);
+      if (profile.shape === 'planetRing') {
+        drawBossRingTelegraph(boss, attack.angle, profile.gapHalfAngle, profile.color, 'RIFT WAVE // FOLLOW THE ROTATING OPENING', profile.maxRadius);
+      } else {
+        drawBossFanTelegraph(boss, attack.angle, profile.spread * (profile.count - 1) / 2, profile.color, profile.shape.toUpperCase() + ' FAN // EXIT THE WEDGE', profile.speed * profile.life);
+      }
     }
     if (attack?.type === 'radial' && attack.state === 'tell') {
       const count = boss.phase === 1 ? 13 : 17;
