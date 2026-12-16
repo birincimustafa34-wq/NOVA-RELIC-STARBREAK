@@ -47,4 +47,4 @@ No campaign length, enemy roster, save format, upgrade values, or additional run
 
 ## Verification limits
 
-Automated source-level and regression checks passed. **Manual browser combat testing, physical-device testing, FPS/thermal benchmarking, and live Pages deployment verification have not been performed as part of this report.** Deployment is expected only after PR #39 is merged and the Pages workflow completes.
+Automated source-level and regression checks passed. GitHub Pages deployment **#8612485541** for main commit `ddeb68856c6051ab94e5faea86312e55f4174b11` completed with status **success**. A fresh live-page fetch now reports **ASCENSION UPDATE 3.3.3**. **Manual browser combat testing, physical-device testing, and FPS/thermal benchmarking have not been performed as part of this report.**
