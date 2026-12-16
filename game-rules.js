@@ -959,14 +959,15 @@
     },
     'verdant-9': {
       midboss: [
-        { kind: 'rootboundStalker', name: 'ROOTBOUND STALKER', signature: 'SPORE FAN', description: 'A living guardian that fires a phase-scaled spore fan; hits can briefly root the pilot.', phaseCounterplay: ['Leave the marked spore fan before the volley.', 'The denser fan can root you; cross its dashed outer edge before the shots arrive.', 'Stay outside the whole wedge until the last spore passes.'], attacks: {
-          planetary: { name: 'SPORE FAN', counterplay: 'Exit the marked spore wedge early; do not risk a root effect inside the firing lane.' }
+        { kind: 'rootboundStalker', name: 'ROOTBOUND STALKER', signature: 'SPORE FAN / ROOTBOUND TETHER', description: 'A living guardian that fires a phase-scaled spore fan, then seeds a short root-and-bloom tether in its second phase. One Sporeling follows the linked lane, and the glowing seed anchor can be destroyed to collapse both hazards.', phaseCounterplay: ['Leave the marked spore fan before the volley.', 'When the short tether is marked, clear its bloom circle; the seed anchor appears after the warning and can then be shot to sever both hazards.', 'A single Sporeling follows the linked lane. Shoot the 32-HP anchor to collapse the tether, or remove the minion after moving clear.'], attacks: {
+          planetary: { name: 'SPORE FAN', counterplay: 'Exit the marked spore wedge early; do not risk a root effect inside the firing lane.' },
+          rootboundNetwork: { name: 'ROOTBOUND TETHER', counterplay: 'Exit the marked root-and-bloom lane before it forms, or shoot the 32-HP seed anchor after formation to collapse both hazards.' }
         } }
       ],
       major: [
         { kind: 'verdant', name: 'VERDANT COLOSSUS', signature: 'COLOSSAL SPORE FAN / MYCELIAL NETWORK', description: 'A colossal plant-engine that expands its spore fan and rooting payload as its phase rises. In later phases it grows a root-and-bloom network, then sends Sporelings through the linked corridor. Destroy the glowing seed anchor to collapse both structures.', phaseCounterplay: ['Leave the marked spore fan before the volley.', 'When the root lane crosses a Mycelial Bloom, shoot the bright seed anchor at the centre or leave both marked structures.', 'The network releases Sporelings into its corridor. Break the anchor quickly to end the slow field and root wall, then clear the remaining brood.'], attacks: {
           planetary: { name: 'COLOSSAL SPORE FAN', counterplay: 'Exit the marked spore wedge before launch; avoid getting rooted inside the projectile corridor.' },
-          verdantNetwork: { name: 'MYCELIAL NETWORK', counterplay: 'Shoot the glowing seed anchor at the centre of the root-and-bloom link. Destroying it collapses both structures.' }
+          verdantNetwork: { name: 'MYCELIAL NETWORK', counterplay: 'Leave the marked root-and-bloom zone during the warning; once the network forms, shoot its glowing seed anchor to collapse both structures.' }
         } }
       ]
     }
