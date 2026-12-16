@@ -7,6 +7,7 @@
 - Verdant Colossus retains the established major-boss variant: **48-HP anchor**, two Sporelings, 154-unit root half-length and a 5.2-second lifetime.
 - Global enemy, projectile and hazard caps, boss HP, campaign length, upgrades and save data are unchanged.
 - The Codex and boss HUD identify the tether and its counterplay. Manual browser combat, physical-device and FPS/thermal testing have not been claimed by this source-level change.
+- Automated verification uses the repository's Node.js quality workflow: syntax checks for both JavaScript files plus the full regression suite.
 
 ## NOVA//RELIC — STARBREAK 3.3.1: VERDANT-9 MYCELIAL NETWORK
 
