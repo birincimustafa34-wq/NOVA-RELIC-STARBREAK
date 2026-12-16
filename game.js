@@ -6521,7 +6521,7 @@
           ctx.strokeStyle = '#e9ffd6'; ctx.lineWidth = 2; ctx.setLineDash([3, 3]);
           ctx.beginPath(); ctx.arc(bullet.x, bullet.y, anchorRadius + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(bullet.networkAnchorHp / bullet.networkAnchorMaxHp, 0, 1)); ctx.stroke(); ctx.setLineDash([]);
           ctx.fillStyle = '#eaffd7'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center';
-          ctx.fillText('SHOOT / PULSE', bullet.x, bullet.y - anchorRadius - 12);
+          ctx.fillText('SHOOT / Q PULSE', bullet.x, bullet.y - anchorRadius - 12);
         }
         ctx.restore();
         continue;
