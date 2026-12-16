@@ -927,7 +927,7 @@
         } },
         { kind: 'starbreaker', name: 'STARBREAKER PRIME', signature: 'IMPACT LANE / PHASE VOLLEYS', description: 'Locks onto predicted movement with a high-speed charge; later phases add aimed volleys between charges.', phaseCounterplay: ['Step outside the short impact lane before the charge begins.', 'Leave the impact lane, then change direction to avoid the aimed phase volley.', 'After the charge tell, exit its corridor and keep moving through the follow-up volleys.'], attacks: {
           charge: { name: 'STARBREAKER IMPACT', counterplay: 'Leave the marked impact corridor before the dash; the danger is the lane ahead, not the area around the boss.' }
-        } }
+        } },
         { kind: 'novaPrimarch', name: 'NOVA PRIMARCH · FRACTURE CORE', signature: 'PHASE-SHIFTING RIFT RING', description: 'The relay world’s final anomaly releases a fast expanding ring whose single safe aperture narrows and rotates more quickly with each phase.', phaseCounterplay: ['Read the marked aperture and move into its radial lane before the wave reaches you.', 'The opening is narrower and rotates faster. Track it continuously rather than retreating from the ring.', 'The final wave accelerates and leaves a small safe sector; commit to the opening early and keep following its rotation.'], attacks: {
           planetary: { name: 'FRACTURE RIFT WAVE', counterplay: 'Follow the narrow rotating aperture through the expanding ring; the outer arc cannot be outrun.' }
         } }
