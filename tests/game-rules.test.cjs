@@ -2834,6 +2834,57 @@ test('3.2.0 bounds new rift hazards and expanding mycelium fields within existin
   assert.match(gameSource, /game\.enemyHazards\.length >= 110/);
 });
 
+
+
+// Stage 23 — planetary terrain-combination readability guardrails.
+test('Stage 23 blocks overlapping world-specific terrain specialists symmetrically', () => {
+  const guardedPairs = [
+    ['pyraxis', 'fissureSower', 'ventCaller', 18],
+    ['pyraxis', 'fissureSower', 'ashMason', 18],
+    ['pyraxis', 'ventCaller', 'ashMason', 18],
+    ['pyraxis', 'emberBomber', 'ashMason', 18],
+    ['glaciera', 'cryoSapper', 'snowSeer', 15],
+    ['glaciera', 'cryoSapper', 'hailScribe', 15],
+    ['glaciera', 'crystalMason', 'hailScribe', 15],
+    ['glaciera', 'snowSeer', 'hailScribe', 15],
+    ['verdant-9', 'rootweaver', 'pollenHexer', 20],
+    ['verdant-9', 'rootweaver', 'mycelialBloom', 20],
+    ['verdant-9', 'pollenHexer', 'mycelialBloom', 20],
+    ['verdant-9', 'seedMortar', 'thornTitan', 20],
+    ['verdant-9', 'thornTitan', 'mycelialBloom', 20]
+  ];
+
+  for (const [planetId, first, second, stage] of guardedPairs) {
+    const firstActive = Rules.planetEncounterPlan(planetId, stage, 0, [second], { [first]: 1 });
+    const secondActive = Rules.planetEncounterPlan(planetId, stage, 0, [first], { [second]: 1 });
+    assert.equal(firstActive.types.includes(second), false, planetId + ': ' + first + ' must block ' + second);
+    assert.equal(secondActive.types.includes(first), false, planetId + ': ' + second + ' must block ' + first);
+  }
+});
+
+test('Stage 23 keeps each planetary combat profile attached only to its native roster', () => {
+  const worlds = ['nova-prime', 'pyraxis', 'glaciera', 'verdant-9'];
+  const rosterOwner = new Map();
+  for (const planetId of worlds) {
+    for (const type of Rules.planetEnemyTypes(planetId, 25)) {
+      assert.equal(rosterOwner.has(type), false, type + ' appears in more than one planetary roster');
+      rosterOwner.set(type, planetId);
+    }
+  }
+
+  const profiles = Rules.planetaryEnemyTypes();
+  assert.equal(new Set(profiles).size, profiles.length);
+  const mechanicIds = new Set();
+  for (const type of profiles) {
+    const profile = Rules.planetaryEnemyProfile(type);
+    assert.ok(profile, type + ' must have a combat profile');
+    assert.equal(rosterOwner.get(type), profile.planetId, type + ' must be exclusive to its profile planet');
+    assert.equal(mechanicIds.has(profile.mechanic), false, type + ' must not reuse a planetary mechanic ID');
+    mechanicIds.add(profile.mechanic);
+  }
+  assert.equal(mechanicIds.size, profiles.length);
+});
+
 // Stage 21 — complete planetary identity and late-campaign director coverage.
 test('Stage 21 keeps every full planetary roster species-exclusive', () => {
   const planets = ['nova-prime', 'pyraxis', 'glaciera', 'verdant-9'];
