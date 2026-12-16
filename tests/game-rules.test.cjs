@@ -408,8 +408,8 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=nova-prime-rift-bosses-20261216a',
-    'game.js?v=nova-prime-rift-bosses-20261216a'
+    'game-rules.js?v=nova-rift-finale-rotation-20261216b',
+    'game.js?v=nova-rift-finale-rotation-20261216b'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
@@ -1204,8 +1204,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 24 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=nova-prime-rift-bosses-20261216a'));
-  assert.ok(indexSource.includes('game.js?v=nova-prime-rift-bosses-20261216a'));
+  assert.ok(indexSource.includes('game-rules.js?v=nova-rift-finale-rotation-20261216b'));
+  assert.ok(indexSource.includes('game.js?v=nova-rift-finale-rotation-20261216b'));
 });
 
 
@@ -1531,6 +1531,16 @@ test('planet boss attacks are capped and preserve each world\'s distinct counter
     assert.ok(mid.damage > 0 && mid.damage <= 12, planetId);
     assert.ok(mid.warning >= 0.75 && mid.warning <= 1.1, planetId);
   }
+});
+
+test('Nova Prime preserves its shared boss rotations until the final signature encounters', () => {
+  assert.equal(Rules.bossEncounterForStage(3, 25), 'midboss');
+  assert.equal(Rules.bossEncounterForStage(18, 25), 'midboss');
+  assert.equal(Rules.bossEncounterForStage(23, 25), 'midboss');
+  assert.equal(Rules.bossEncounterForStage(25, 25), 'major');
+  assert.ok(gameSource.includes("const useNovaSignatureMidboss = game.planetId !== 'nova-prime' || stage === getCampaignStageCount() - 2;"));
+  assert.ok(gameSource.includes("const useNovaSignatureFinale = game.planetId !== 'nova-prime' || game.wave === getCampaignStageCount();"));
+  assert.ok(gameSource.includes("const sectorScale = planetaryTemplate && game.planetId !== 'nova-prime' ? 1 : (1 + sectorIndex * 0.08);"));
 });
 
 test('planetary mid-bosses and finale bosses use bounded, visible attack profiles in gameplay', () => {
@@ -1871,7 +1881,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /nova-prime-rift-bosses-20261216a/);
+  assert.match(indexSource, /nova-rift-finale-rotation-20261216b/);
   assert.match(indexSource, /archivePanel/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
 });
@@ -2253,7 +2263,7 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /PREDICTIVE CROSSFIRE \/\/ LEAVE BOTH FANS/);
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
-  assert.match(indexSource, /nova-prime-rift-bosses-20261216a/);
+  assert.match(indexSource, /nova-rift-finale-rotation-20261216b/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.0/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
 
@@ -2421,7 +2431,7 @@ test('Stage 17 runtime keeps one world device, bounds its effect lifetime and ex
   assert.match(indexSource, /id="touchInteract"/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.0/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
-  assert.match(indexSource, /nova-prime-rift-bosses-20261216a/);
+  assert.match(indexSource, /nova-rift-finale-rotation-20261216b/);
 });
 
   
@@ -2666,7 +2676,7 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   assert.match(gameSource, /CHALLENGE BEST SCORES/);
   assert.match(indexSource, /\.challengeGrid/);
   assert.match(indexSource, /\.challengePanel/);
-  assert.match(indexSource, /nova-prime-rift-bosses-20261216a/);
+  assert.match(indexSource, /nova-rift-finale-rotation-20261216b/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.0/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
 });
@@ -2739,7 +2749,7 @@ test('Stage 19 exposes reduced-motion controls, accessible labels and minimum bu
   assert.match(indexSource, /aria-describedby="gameControlHelp"/);
   assert.match(indexSource, /tabindex="0" role="img"/);
   assert.match(indexSource, /aria-hidden="false"/);
-  assert.match(indexSource, /nova-prime-rift-bosses-20261216a/);
+  assert.match(indexSource, /nova-rift-finale-rotation-20261216b/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.0/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
 });
