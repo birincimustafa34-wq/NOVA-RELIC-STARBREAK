@@ -4129,7 +4129,7 @@
       const a=boss.attack; a.timer-=dt;
       if (a.type === 'verdantNetwork' && a.state === 'tell' && a.timer <= 0) {
         if (fireBossVerdantNetwork(boss, a)) {
-          showToast('MYCELIAL NETWORK FORMED · SHOOT NODE OR USE RELIC PULSE');
+          showToast('MYCELIAL NETWORK FORMED · SHOOT NODE OR Q PULSE');
           sound('gravity');
         }
         boss.attack = null;
@@ -6330,7 +6330,7 @@
       ctx.fill();
       ctx.font = '800 8px ui-monospace,monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('MYCELIAL NETWORK // SHOOT NODE OR USE RELIC PULSE', attack.networkX, attack.networkY - 96);
+      ctx.fillText('MYCELIAL NETWORK // SHOOT NODE OR Q PULSE', attack.networkX, attack.networkY - 96);
       ctx.restore();
     }
     if (attack?.type === 'radial' && attack.state === 'tell') {
