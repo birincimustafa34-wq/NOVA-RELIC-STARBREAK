@@ -127,8 +127,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 3.3.3', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 3.3.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.3.2/);
+  assert.match(gameSource, /ASCENSION UPDATE 3.3.3/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.3.3/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -408,8 +408,8 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=nova-verdant-pulse-counterplay-20261216a',
-    'game.js?v=nova-verdant-pulse-counterplay-20261216a'
+    'game-rules.js?v=nova-verdant-pulse-counterplay-20261216f',
+    'game.js?v=nova-verdant-pulse-counterplay-20261216f'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
@@ -745,8 +745,8 @@ test('3.3.3 release labels the campaign and 24 planet-specific enemies in both e
   assert.match(gameSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.match(indexSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.doesNotMatch(gameSource, /20 NEW PLANETARY ENEMIES/);
-  assert.match(gameSource, /ASCENSION UPDATE 3.3.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.3.2/);
+  assert.match(gameSource, /ASCENSION UPDATE 3.3.3/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.3.3/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1204,8 +1204,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 24 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=nova-verdant-pulse-counterplay-20261216a'));
-  assert.ok(indexSource.includes('game.js?v=nova-verdant-pulse-counterplay-20261216a'));
+  assert.ok(indexSource.includes('game-rules.js?v=nova-verdant-pulse-counterplay-20261216f'));
+  assert.ok(indexSource.includes('game.js?v=nova-verdant-pulse-counterplay-20261216f'));
 });
 
 
@@ -1881,7 +1881,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /nova-verdant-pulse-counterplay-20261216a/);
+  assert.match(indexSource, /nova-verdant-pulse-counterplay-20261216f/);
   assert.match(indexSource, /archivePanel/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
 });
@@ -2264,7 +2264,7 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /PREDICTIVE CROSSFIRE \/\/ LEAVE BOTH FANS/);
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
-  assert.match(indexSource, /nova-verdant-pulse-counterplay-20261216a/);
+  assert.match(indexSource, /nova-verdant-pulse-counterplay-20261216f/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
 
@@ -2432,7 +2432,7 @@ test('Stage 17 runtime keeps one world device, bounds its effect lifetime and ex
   assert.match(indexSource, /id="touchInteract"/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
-  assert.match(indexSource, /nova-verdant-pulse-counterplay-20261216a/);
+  assert.match(indexSource, /nova-verdant-pulse-counterplay-20261216f/);
 });
 
   
@@ -2677,7 +2677,7 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   assert.match(gameSource, /CHALLENGE BEST SCORES/);
   assert.match(indexSource, /\.challengeGrid/);
   assert.match(indexSource, /\.challengePanel/);
-  assert.match(indexSource, /nova-verdant-pulse-counterplay-20261216a/);
+  assert.match(indexSource, /nova-verdant-pulse-counterplay-20261216f/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
 });
@@ -2750,7 +2750,7 @@ test('Stage 19 exposes reduced-motion controls, accessible labels and minimum bu
   assert.match(indexSource, /aria-describedby="gameControlHelp"/);
   assert.match(indexSource, /tabindex="0" role="img"/);
   assert.match(indexSource, /aria-hidden="false"/);
-  assert.match(indexSource, /nova-verdant-pulse-counterplay-20261216a/);
+  assert.match(indexSource, /nova-verdant-pulse-counterplay-20261216f/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
 });
@@ -3047,8 +3047,8 @@ test('3.3.2 Verdant Colossus deploys a destructible Mycelial Network anchor and 
   assert.match(gameSource, /damageBossVerdantNetworkAnchor\(anchor, bullet\.damage\)/);
   assert.match(gameSource, /activeBrood >= 4/);
   assert.match(gameSource, /MYCELIAL NETWORK SEVERED/);
-  assert.match(gameSource, /SHOOT THE SEED ANCHOR/);
-  assert.match(gameSource, /SHOOT NODE/);
+  assert.match(gameSource, /SHOOT NODE OR Q PULSE/);
+  assert.match(gameSource, /SHOOT \/ Q PULSE/);
   assert.match(gameSource, /const MAX_ACTIVE_ENEMIES = 24;/);
   assert.match(gameSource, /const MAX_ENEMIES = 30/);
   assert.match(gameSource, /game\.enemyBullets\.length >= 150/);
@@ -3089,7 +3089,7 @@ test('3.3.3 wires charged Pulse counterplay through the existing sever and ancho
   assert.match(gameSource, /MYCELIAL NETWORK SEVERED/);
   assert.match(gameSource, /SHOOT NODE OR Q PULSE/);
   assert.match(gameSource, /SHOOT \/ Q PULSE/);
-  assert.match(indexSource, /nova-verdant-pulse-counterplay-20261216a/);
+  assert.match(indexSource, /nova-verdant-pulse-counterplay-20261216f/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
   assert.match(gameSource, /const MAX_ACTIVE_ENEMIES = 24;/);
