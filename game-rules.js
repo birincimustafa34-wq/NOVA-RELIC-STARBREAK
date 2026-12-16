@@ -1274,7 +1274,7 @@
 
         const insideBloom = Math.hypot(x - field.x, y - field.y) <= fieldRadius + margin;
         const besideRoot = segmentCircleHit(
-          x, y, x, y, root.x1, root.y1, root.x2, root.y2, rootRadius + margin
+          root.x1, root.y1, root.x2, root.y2, x, y, rootRadius + margin
         );
         if (insideBloom && besideRoot) return true;
       }
