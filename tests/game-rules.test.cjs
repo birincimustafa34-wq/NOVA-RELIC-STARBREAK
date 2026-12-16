@@ -127,8 +127,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 3.2.1', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 3.2.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.2.2/);
+  assert.match(gameSource, /ASCENSION UPDATE 3.3.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.3.0/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -408,11 +408,11 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=siphon-spawn-recovery-20261216a',
-    'game.js?v=siphon-spawn-recovery-20261216a'
+    'game-rules.js?v=nova-prime-rift-bosses-20261216a',
+    'game.js?v=nova-prime-rift-bosses-20261216a'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.2/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
 });
 
 
@@ -745,8 +745,8 @@ test('3.2.2 release labels the campaign and 24 planet-specific enemies in both e
   assert.match(gameSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.match(indexSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.doesNotMatch(gameSource, /20 NEW PLANETARY ENEMIES/);
-  assert.match(gameSource, /ASCENSION UPDATE 3.2.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.2.2/);
+  assert.match(gameSource, /ASCENSION UPDATE 3.3.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.3.0/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1204,8 +1204,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 24 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=siphon-spawn-recovery-20261216a'));
-  assert.ok(indexSource.includes('game.js?v=siphon-spawn-recovery-20261216a'));
+  assert.ok(indexSource.includes('game-rules.js?v=nova-prime-rift-bosses-20261216a'));
+  assert.ok(indexSource.includes('game.js?v=nova-prime-rift-bosses-20261216a'));
 });
 
 
@@ -1470,11 +1470,10 @@ test('Stage 6 weather events keep impact, frost and spore hazards capped and vis
 
 
 // Planetary bosses and mid-boss encounters — Stage 7.
-test('Pyraxis, Glaciera and Verdant-9 receive distinct mid-boss and finale profiles', () => {
-  assert.equal(Rules.planetBossProfile('nova-prime', 'midboss'), null);
+test('all four planets receive distinct mid-boss and finale profiles', () => {
   assert.equal(Rules.planetBossProfile('unknown-world', 'major'), null);
 
-  for (const planetId of ['pyraxis', 'glaciera', 'verdant-9']) {
+  for (const planetId of ['nova-prime', 'pyraxis', 'glaciera', 'verdant-9']) {
     const mid = Rules.planetBossProfile(planetId, 'midboss');
     const major = Rules.planetBossProfile(planetId, 'major');
     assert.ok(mid && major, planetId);
@@ -1486,9 +1485,13 @@ test('Pyraxis, Glaciera and Verdant-9 receive distinct mid-boss and finale profi
     assert.ok(major.radius >= 54 && major.radius <= 62, planetId);
   }
 
-  const pyraxis = Rules.planetBossProfile('pyraxis', 'major');
-  pyraxis.hp = 1;
-  assert.ok(Rules.planetBossProfile('pyraxis', 'major').hp > 1);
+  const nova = Rules.planetBossProfile('nova-prime', 'major');
+  nova.hp = 1;
+  assert.ok(Rules.planetBossProfile('nova-prime', 'major').hp > 1);
+  const novaIntel = Rules.bossCodexIntel('nova-prime');
+  assert.ok(novaIntel.some(entry => entry.kind === 'riftRegulator'));
+  assert.ok(novaIntel.some(entry => entry.kind === 'novaPrimarch'));
+  assert.ok(Rules.bossAttackReadout('nova-prime', 'major', 'novaPrimarch', 'planetary', 3).counterplay.includes('rotating aperture'));
 });
 
 test('planet boss attacks are capped and preserve each world\'s distinct counterplay', () => {
@@ -1510,6 +1513,18 @@ test('planet boss attacks are capped and preserve each world\'s distinct counter
   assert.equal(spores.count, 5);
   assert.ok(spores.rootDuration >= 0.5 && spores.rootDuration <= 0.9);
 
+  const riftMid = Rules.planetBossAttackProfile('nova-prime', 'midboss', 2);
+  assert.equal(riftMid.shape, 'planetRing');
+  assert.ok(riftMid.maxRadius >= 620 && riftMid.maxRadius <= 700);
+  assert.ok(riftMid.gapHalfAngle >= 0.5 && riftMid.gapHalfAngle <= 0.7);
+  const riftPhases = [1, 2, 3].map(phase => Rules.planetBossAttackProfile('nova-prime', 'major', phase));
+  assert.ok(riftPhases.every(profile => profile.shape === 'planetRing' && profile.count === 1));
+  assert.ok(riftPhases[0].gapHalfAngle > riftPhases[1].gapHalfAngle);
+  assert.ok(riftPhases[1].gapHalfAngle > riftPhases[2].gapHalfAngle);
+  assert.ok(riftPhases[0].gapRotation < riftPhases[1].gapRotation);
+  assert.ok(riftPhases[1].gapRotation < riftPhases[2].gapRotation);
+  assert.ok(riftPhases[2].maxRadius <= 800 && riftPhases[2].damage <= 15);
+
   for (const planetId of ['pyraxis', 'glaciera', 'verdant-9']) {
     const mid = Rules.planetBossAttackProfile(planetId, 'midboss', 2);
     assert.ok(mid.count >= 3 && mid.count <= 5, planetId);
@@ -1524,6 +1539,10 @@ test('planetary mid-bosses and finale bosses use bounded, visible attack profile
   assert.match(gameSource, /Rules\.planetBossAttackProfile\(herald\.planetId,\s*'midboss'/);
   assert.match(gameSource, /Rules\.planetBossAttackProfile\(boss\.planetId,\s*'major'/);
   assert.match(gameSource, /a\.type\s*===\s*'planetary'/);
+  assert.match(gameSource, /function firePlanetBossAttack\(/);
+  assert.match(gameSource, /profile\.shape === 'planetRing'/);
+  assert.match(gameSource, /function drawBossRingTelegraph\(/);
+  assert.match(gameSource, /drawBossRingTelegraph\(/);
   assert.match(gameSource, /FAN \/\/ EXIT THE WEDGE/);
   assert.match(gameSource, /bullet\.shape === 'magma'/);
   assert.match(gameSource, /PYRAXIS|GLACIERA|VERDANT-9/);
@@ -1583,8 +1602,8 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /function drawMissionBeacon\(/);
   assert.match(gameSource, /MISSION OBJECTIVE/);
   assert.match(indexSource, /id="missionHud"/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.2/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
 });
 
 
@@ -1661,8 +1680,8 @@ test('planet contracts are optional side objectives with distinct HUD, world mar
   assert.match(gameSource, /game\.waveMode === 'clearing'/);
   assert.match(indexSource, /id="planetContractHud"/);
   assert.match(gameSource, /never block stage or boss progression/i);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.2/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
 });
 
 
@@ -1806,7 +1825,7 @@ test('Stage 9 stores progression locally and exposes the archive and build repor
   assert.match(gameSource, /function showPilotArchive\(/);
   assert.match(gameSource, /id="pilotArchiveButton"/);
   assert.match(gameSource, /BUILD PROFILE/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.2/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
 });
 
 
@@ -1852,9 +1871,9 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /siphon-spawn-recovery-20261216a/);
+  assert.match(indexSource, /nova-prime-rift-bosses-20261216a/);
   assert.match(indexSource, /archivePanel/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.2/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
 });
 
 test('mouse and pen hold-fire clears when the browser cancels the pointer', () => {
@@ -2234,9 +2253,9 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /PREDICTIVE CROSSFIRE \/\/ LEAVE BOTH FANS/);
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
-  assert.match(indexSource, /siphon-spawn-recovery-20261216a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.2/);
+  assert.match(indexSource, /nova-prime-rift-bosses-20261216a/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
 
   const unchanged = [
     ['pyraxis', 'midboss', 1420],
@@ -2400,9 +2419,9 @@ test('Stage 17 runtime keeps one world device, bounds its effect lifetime and ex
   assert.match(gameSource, /player\.arenaWardTimer/);
   assert.match(indexSource, /id="arenaInteractionHud"/);
   assert.match(indexSource, /id="touchInteract"/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.2/);
-  assert.match(indexSource, /siphon-spawn-recovery-20261216a/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
+  assert.match(indexSource, /nova-prime-rift-bosses-20261216a/);
 });
 
   
@@ -2647,9 +2666,9 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   assert.match(gameSource, /CHALLENGE BEST SCORES/);
   assert.match(indexSource, /\.challengeGrid/);
   assert.match(indexSource, /\.challengePanel/);
-  assert.match(indexSource, /siphon-spawn-recovery-20261216a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.2/);
+  assert.match(indexSource, /nova-prime-rift-bosses-20261216a/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
 });
 
 
@@ -2720,9 +2739,9 @@ test('Stage 19 exposes reduced-motion controls, accessible labels and minimum bu
   assert.match(indexSource, /aria-describedby="gameControlHelp"/);
   assert.match(indexSource, /tabindex="0" role="img"/);
   assert.match(indexSource, /aria-hidden="false"/);
-  assert.match(indexSource, /siphon-spawn-recovery-20261216a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.2\.2/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.2\.2/);
+  assert.match(indexSource, /nova-prime-rift-bosses-20261216a/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.0/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.0/);
 });
 
 
