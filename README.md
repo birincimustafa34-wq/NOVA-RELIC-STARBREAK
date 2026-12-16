@@ -2,7 +2,7 @@
 
 **Verdant-9's root lanes and expanding Mycelial Bloom fields now form a connected combat network that changes how the Broodmother's Sporelings move.**
 
-- Added the **Mycelial Network** interaction: an active Rootweaver or Thorn Titan root segment links with an active Mycelial Bloom field only where their geometry overlaps.
+- Added the **Mycelial Network** interaction: an active Rootweaver, Vine Pouncer or Thorn Titan root segment links with an active Mycelial Bloom field only where their geometry overlaps.
 - Sporelings inside the linked root-and-bloom corridor receive a **10% movement-speed boost**. Their network state is checked every 0.24 seconds, lasts up to 0.42 seconds between checks, and is marked by a thin dashed halo.
 - The network is restricted to Verdant-9 and to Sporelings. It reuses existing root hazards and Mycelial Bloom fields; it creates no extra enemy, projectile, hazard or particle objects.
 - Existing limits remain unchanged: 24 active enemies, 30 total enemies, 150 hostile projectiles and 110 hazards. Campaign length, enemy spawn caps, player upgrades and save data are unchanged.
