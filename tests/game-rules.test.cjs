@@ -2046,7 +2046,7 @@ test('Stage 24 falls back from a blocked Siphon slot instead of repeating an emp
   const plan = Rules.planetEncounterPlan('nova-prime', 20, 6, prioritized, { nullAnchor: 1 });
   assert.equal(plan.role, 'artillery');
   assert.deepEqual(plan.types, ['artillery']);
-  assert.match(gameSource, /Rules\\.planetarySpecialSpawnTypes\\(game\\.planetId, types, wave, game\\.spawnedThisWave, activeTypes\\)/);
+  assert.match(gameSource, /Rules\.planetarySpecialSpawnTypes\(game\.planetId, types, wave, game\.spawnedThisWave, activeTypes\)/);
 });
 
 test('Stage 24 preserves Siphon priority and lets Splitter use a shared special-spawn tick when Siphon is blocked', () => {
