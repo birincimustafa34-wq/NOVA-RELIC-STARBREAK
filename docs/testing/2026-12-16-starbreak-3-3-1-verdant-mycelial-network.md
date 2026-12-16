@@ -7,7 +7,7 @@
 
 ## Scope
 
-Verdant-9's root walls, Mycelial Bloom fields and Broodmother minions previously operated as separate systems. Version 3.3.1 connects their combat roles through a bounded spatial rule without changing the enemy roster, campaign progression or global object limits.
+Verdant-9's Rootweaver, Vine Pouncer and Thorn Titan root lines, Mycelial Bloom fields and Broodmother minions previously operated as separate systems. Version 3.3.1 connects their combat roles through a bounded spatial rule without changing the enemy roster, campaign progression or global object limits.
 
 ## Implemented
 
@@ -27,7 +27,7 @@ Verdant-9's root walls, Mycelial Bloom fields and Broodmother minions previously
 
 ### Codex updates
 
-Updated descriptions and counterplay for Rootweaver, Bloom Broodmother, Sporeling and Mycelial Bloom to explain the linked combat loop and its escape/counterplay.
+Updated descriptions and counterplay for Rootweaver, Vine Pouncer, Bloom Broodmother, Sporeling and Mycelial Bloom to explain the linked combat loop and its escape/counterplay.
 
 ## Runtime and limits
 
@@ -38,13 +38,22 @@ Updated descriptions and counterplay for Rootweaver, Bloom Broodmother, Sporelin
 
 ## Automated verification
 
-GitHub Actions [run #49782729688](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49782729688):
+GitHub Actions [run #49782959104](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/49782729688):
 
 - node --check game-rules.js: passed.
 - node --check game.js: passed.
 - Regression suite: **223 passed, 0 failed**.
 
 New regression coverage checks linked root/Bloom geometry, expired and unrelated records, invalid inputs, Sporeling-only runtime wiring, the 10% speed window, the visual indicator and unchanged global caps.
+
+## Live deployment check
+
+The public [GitHub Pages game](https://birincimustafa34-wq.github.io/NOVA-RELIC-STARBREAK/) returned the 3.3.1 release marker and the Stage 01/25 start HUD. Both versioned runtime assets returned HTTP 200:
+
+- game-rules.js?v=nova-verdant-mycelial-network-20261216c
+- game.js?v=nova-verdant-mycelial-network-20261216c
+
+This confirms publication and asset delivery, not a manual Mycelial Network combat playthrough.
 
 ## Not performed
 
