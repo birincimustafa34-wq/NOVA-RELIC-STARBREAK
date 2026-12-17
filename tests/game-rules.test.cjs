@@ -1690,7 +1690,7 @@ test('planet contracts are optional side objectives with distinct HUD, world mar
   assert.match(gameSource, /game\.waveMode === 'clearing'/);
   assert.match(indexSource, /id="planetContractHud"/);
   assert.match(gameSource, /never block stage or boss progression/i);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
 });
 
@@ -2265,7 +2265,7 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
   assert.match(indexSource, /nova-verdant-thorn-canopy-20261217a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
 
   const unchanged = [
@@ -2430,7 +2430,7 @@ test('Stage 17 runtime keeps one world device, bounds its effect lifetime and ex
   assert.match(gameSource, /player\.arenaWardTimer/);
   assert.match(indexSource, /id="arenaInteractionHud"/);
   assert.match(indexSource, /id="touchInteract"/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
   assert.match(indexSource, /nova-verdant-thorn-canopy-20261217a/);
 });
@@ -2678,7 +2678,7 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   assert.match(indexSource, /\.challengeGrid/);
   assert.match(indexSource, /\.challengePanel/);
   assert.match(indexSource, /nova-verdant-thorn-canopy-20261217a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
 });
 
@@ -2751,7 +2751,7 @@ test('Stage 19 exposes reduced-motion controls, accessible labels and minimum bu
   assert.match(indexSource, /tabindex="0" role="img"/);
   assert.match(indexSource, /aria-hidden="false"/);
   assert.match(indexSource, /nova-verdant-thorn-canopy-20261217a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
 });
 
@@ -3091,7 +3091,7 @@ test('3.3.3 wires charged Pulse counterplay through the existing sever and ancho
   assert.match(gameSource, /SHOOT NODE OR Q PULSE/);
   assert.match(gameSource, /SHOOT \/ Q PULSE/);
   assert.match(indexSource, /nova-verdant-thorn-canopy-20261217a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
   assert.match(gameSource, /const MAX_ACTIVE_ENEMIES = 24;/);
   assert.match(gameSource, /const MAX_ENEMIES = 30/);
