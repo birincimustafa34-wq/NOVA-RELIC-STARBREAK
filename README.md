@@ -8,7 +8,8 @@
 - Thorn Canopy still creates six existing root-hazard segments, active for **2.65 seconds**. Damage, root duration, hazard cleanup, other attacks and all encounter cadence remain unchanged.
 - No new entity/projectile type, per-frame scan, history buffer, save field or network dependency is added. Existing hard limits remain **24 active enemies, 30 total enemies, 150 hostile projectiles and 110 hazards**.
 - The Hostile Codex and live boss intel now explain the movement-read counterplay. Existing Mycelial Network anchor and charged Relic Pulse counters remain intact.
-- Verification is tracked in the [3.3.5 Adaptive Thorn Canopy QA report](docs/testing/2026-12-17-starbreak-3-3-5-adaptive-thorn-canopy.md).
+- PR [#41](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/pull/41) was squash-merged as `50bcf974debf57e4bec2e6770bb2dd51bd161d2f`. PR [quality run #484](https://github.com/birincimusta34-wq/NOVA-RELIC-STARBREAK/actions/runs/50053973154) passed 230/230 tests; the post-merge [main quality run #486](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50054254041) also passed both syntax checks and **230/230 regression tests**. [GitHub Pages deployment #267](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50054252833) succeeded; deployment [#8632063734](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/deployments/8632063734) is **success**, and the live page plus cache-busted runtime scripts serve the 3.3.5 adaptive-canopy code. Manual combat playtesting, physical-device testing and FPS/thermal benchmarking have not been performed.
+- Verification details: [3.3.5 Adaptive Thorn Canopy QA report](docs/testing/2026-12-17-starbreak-3-3-5-adaptive-thorn-canopy.md).
 
 ## NOVA//RELIC — STARBREAK 3.3.4: VERDANT THORN CANOPY
 
