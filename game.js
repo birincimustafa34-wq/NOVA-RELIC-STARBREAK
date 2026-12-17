@@ -777,7 +777,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.4</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.5</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button. Press F to auto-aim and fire at the nearest target.</span></div>
@@ -967,6 +967,7 @@
       upgrades: Object.create(null),
       relicSynergies: Rules.relicSynergyProfile({}).modifiers,
       lastMove: { x: 0, y: -1 },
+      verdantMotionBias: 0,
       hitFlash: 0,
       timeSinceHit: 0,
       chillTimer: 0,
@@ -2334,6 +2335,11 @@
     p.y = clamp(p.y, bounds.minY, bounds.maxY);
     p.vx = (p.x - previousX) / Math.max(dt, 1e-6);
     p.vy = (p.y - previousY) / Math.max(dt, 1e-6);
+    const motionTarget = clamp(p.vx / Math.max(1, p.speed), -1, 1);
+    p.verdantMotionBias = clamp(
+      (p.verdantMotionBias || 0) + (motionTarget - (p.verdantMotionBias || 0)) * Math.min(1, dt * 2.2),
+      -1, 1
+    );
 
     if (p.upgrades.pyre > 0) {
       p.pyreTimer -= dt;
@@ -4134,9 +4140,13 @@
         const attackCycle = boss.verdantAttackCycle;
         if (boss.phase >= 3 && attackCycle % 4 === 0) {
           const predicted = predictPlanetaryPilot(p, 0.82);
+          const orientation = Rules.verdantCanopyOrientation(
+            p.verdantMotionBias,
+            attackCycle % 8 === 0 ? -1 : 1
+          );
           boss.attack = {
-            type: 'verdantCanopy', state: 'tell', timer: 1.12,
-            rows: Rules.verdantCanopyPattern(W, H, predicted.x, predicted.y, attackCycle % 8 === 0 ? -1 : 1)
+            type: 'verdantCanopy', state: 'tell', timer: 1.12, orientation,
+            rows: Rules.verdantCanopyPattern(W, H, predicted.x, predicted.y, orientation)
           };
           boss.attackTimer = 7.4;
         } else if (boss.phase >= 2 && attackCycle % 3 === 0) {
