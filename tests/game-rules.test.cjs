@@ -126,7 +126,7 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 3.3.4', () => {
+test('runtime title and stage HUD describe Ascension Update 3.3.5', () => {
   assert.match(gameSource, /ASCENSION UPDATE 3.3.5/);
   assert.match(indexSource, /ASCENSION UPDATE 3.3.5/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
@@ -412,7 +412,7 @@ test('release page keeps runtime scripts local and updates both cache keys', () 
     'game.js?v=nova-verdant-adaptive-canopy-20261217a'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.5/);
 });
 
 
@@ -1612,8 +1612,8 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /function drawMissionBeacon\(/);
   assert.match(gameSource, /MISSION OBJECTIVE/);
   assert.match(indexSource, /id="missionHud"/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.5/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.5/);
 });
 
 
@@ -1690,8 +1690,8 @@ test('planet contracts are optional side objectives with distinct HUD, world mar
   assert.match(gameSource, /game\.waveMode === 'clearing'/);
   assert.match(indexSource, /id="planetContractHud"/);
   assert.match(gameSource, /never block stage or boss progression/i);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.5/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.5/);
 });
 
 
@@ -1835,7 +1835,7 @@ test('Stage 9 stores progression locally and exposes the archive and build repor
   assert.match(gameSource, /function showPilotArchive\(/);
   assert.match(gameSource, /id="pilotArchiveButton"/);
   assert.match(gameSource, /BUILD PROFILE/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.5/);
 });
 
 
@@ -1883,7 +1883,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
   assert.match(indexSource, /nova-verdant-adaptive-canopy-20261217a/);
   assert.match(indexSource, /archivePanel/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.5/);
 });
 
 test('mouse and pen hold-fire clears when the browser cancels the pointer', () => {
@@ -2265,8 +2265,8 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
   assert.match(indexSource, /nova-verdant-adaptive-canopy-20261217a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.5/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.5/);
 
   const unchanged = [
     ['pyraxis', 'midboss', 1420],
@@ -2430,8 +2430,8 @@ test('Stage 17 runtime keeps one world device, bounds its effect lifetime and ex
   assert.match(gameSource, /player\.arenaWardTimer/);
   assert.match(indexSource, /id="arenaInteractionHud"/);
   assert.match(indexSource, /id="touchInteract"/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.5/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.5/);
   assert.match(indexSource, /nova-verdant-adaptive-canopy-20261217a/);
 });
 
@@ -2678,8 +2678,8 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   assert.match(indexSource, /\.challengeGrid/);
   assert.match(indexSource, /\.challengePanel/);
   assert.match(indexSource, /nova-verdant-adaptive-canopy-20261217a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.5/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.5/);
 });
 
 
@@ -2751,8 +2751,8 @@ test('Stage 19 exposes reduced-motion controls, accessible labels and minimum bu
   assert.match(indexSource, /tabindex="0" role="img"/);
   assert.match(indexSource, /aria-hidden="false"/);
   assert.match(indexSource, /nova-verdant-adaptive-canopy-20261217a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.5/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.5/);
 });
 
 
@@ -3091,8 +3091,8 @@ test('3.3.3 wires charged Pulse counterplay through the existing sever and ancho
   assert.match(gameSource, /SHOOT NODE OR Q PULSE/);
   assert.match(gameSource, /SHOOT \/ Q PULSE/);
   assert.match(indexSource, /nova-verdant-adaptive-canopy-20261217a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.5/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.5/);
   assert.match(gameSource, /const MAX_ACTIVE_ENEMIES = 24;/);
   assert.match(gameSource, /const MAX_ENEMIES = 30/);
   assert.match(gameSource, /game\.enemyBullets\.length >= 150/);
@@ -3182,6 +3182,6 @@ test('3.3.4 gates Thorn Canopy to Verdant Colossus phase III and documents its c
   assert.match(gameSource, /game\.enemyBullets\.length >= 150/);
   assert.match(gameSource, /game\.enemyHazards\.length >= 110/);
   assert.match(indexSource, /nova-verdant-adaptive-canopy-20261217a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.5/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.5/);
 });
