@@ -777,7 +777,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.5</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.6</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button. Press F to auto-aim and fire at the nearest target.</span></div>
@@ -968,6 +968,8 @@
       relicSynergies: Rules.relicSynergyProfile({}).modifiers,
       lastMove: { x: 0, y: -1 },
       verdantMotionBias: 0,
+      verdantLastDodgeSide: 0,
+      verdantDodgeRhythm: 0,
       hitFlash: 0,
       timeSinceHit: 0,
       chillTimer: 0,
@@ -2340,6 +2342,16 @@
       (p.verdantMotionBias || 0) + (motionTarget - (p.verdantMotionBias || 0)) * Math.min(1, dt * 2.2),
       -1, 1
     );
+    const verdantBossActive = game.boss?.planetId === 'verdant-9';
+    const dodgeSide = verdantBossActive && Math.abs(motionTarget) >= 0.36 ? Math.sign(motionTarget) : 0;
+    p.verdantDodgeRhythm = Rules.verdantEvasionRhythmScore(
+      p.verdantDodgeRhythm,
+      verdantBossActive ? p.verdantLastDodgeSide : 0,
+      dodgeSide,
+      dt
+    );
+    if (dodgeSide !== 0) p.verdantLastDodgeSide = dodgeSide;
+    else if (!verdantBossActive) p.verdantLastDodgeSide = 0;
 
     if (p.upgrades.pyre > 0) {
       p.pyreTimer -= dt;
@@ -4140,12 +4152,15 @@
         const attackCycle = boss.verdantAttackCycle;
         if (boss.phase >= 3 && attackCycle % 4 === 0) {
           const predicted = predictPlanetaryPilot(p, 0.82);
+          const dodgeRhythm = p.verdantDodgeRhythm || 0;
+          const readsEvasionRhythm = dodgeRhythm >= 1.25;
           const orientation = Rules.verdantCanopyOrientation(
             p.verdantMotionBias,
-            attackCycle % 8 === 0 ? -1 : 1
+            attackCycle % 8 === 0 ? -1 : 1,
+            dodgeRhythm
           );
           boss.attack = {
-            type: 'verdantCanopy', state: 'tell', timer: 1.12, orientation,
+            type: 'verdantCanopy', state: 'tell', timer: 1.12, orientation, readsEvasionRhythm,
             rows: Rules.verdantCanopyPattern(W, H, predicted.x, predicted.y, orientation)
           };
           boss.attackTimer = 7.4;
@@ -6387,7 +6402,7 @@
         ctx.setLineDash([10, 7]);
       }
       ctx.setLineDash([]);
-      drawBossLabel(boss, 'THORN CANOPY // THREAD THE STAGGERED GAPS', '#b8ff9c');
+      drawBossLabel(boss, attack.readsEvasionRhythm ? 'THORN CANOPY // RHYTHM COUNTER' : 'THORN CANOPY // THREAD THE STAGGERED GAPS', '#b8ff9c');
       ctx.restore();
     }
     if (attack?.type === 'verdantNetwork' && attack.state === 'tell') {

@@ -964,10 +964,10 @@
         } }
       ],
       major: [
-        { kind: 'verdant', name: 'VERDANT COLOSSUS', signature: 'COLOSSAL SPORE FAN / MYCELIAL NETWORK / THORN CANOPY', description: 'A colossal plant-engine that expands its spore fan and rooting payload as its phase rises. In later phases it grows a root-and-bloom network, then sends Sporelings through the linked corridor. In its final phase it reads the pilot’s recent horizontal drift before laying three staggered root curtains with alternating safe gaps. Destroy the glowing seed anchor or disrupt it with a charged Relic Pulse to collapse the network.', phaseCounterplay: ['Leave the marked spore fan before the volley.', 'When the root lane crosses a Mycelial Bloom, shoot the bright seed anchor at the centre or unleash a charged Relic Pulse within its 170-unit reach.', 'In Phase III, the first safe opening appears opposite your recent horizontal drift; then thread the alternating openings by shifting laterally during the warning. Repeating the same strafe is unsafe; contact with a root briefly damages and roots the pilot.'], attacks: {
+        { kind: 'verdant', name: 'VERDANT COLOSSUS', signature: 'COLOSSAL SPORE FAN / MYCELIAL NETWORK / THORN CANOPY', description: 'A colossal plant-engine that expands its spore fan and rooting payload as its phase rises. In later phases it grows a root-and-bloom network, then sends Sporelings through the linked corridor. In its final phase it reads recent horizontal drift and a short-lived score of repeated side-to-side evasions before laying three staggered root curtains. Repeated reversals can make it flip the first safe opening. Destroy the glowing seed anchor or disrupt it with a charged Relic Pulse to collapse the network.', phaseCounterplay: ['Leave the marked spore fan before the volley.', 'When the root lane crosses a Mycelial Bloom, shoot the bright seed anchor at the centre or unleash a charged Relic Pulse within its 170-unit reach.', 'In Phase III, steady strafing places the first opening opposite your drift. Repeated left-right reversals can trigger a clearly labelled RHYTHM COUNTER that flips the first opening; break your usual pattern and follow the three visible gaps during the warning. Contact with a root briefly damages and roots the pilot.'], attacks: {
           planetary: { name: 'COLOSSAL SPORE FAN', counterplay: 'Exit the marked spore wedge before launch; avoid getting rooted inside the projectile corridor.' },
           verdantNetwork: { name: 'MYCELIAL NETWORK', counterplay: 'Shoot the glowing seed anchor at the centre or use a fully charged Relic Pulse within 170 units. Either method collapses the linked root and bloom.' },
-          verdantCanopy: { name: 'THORN CANOPY', counterplay: 'The first opening is placed opposite your recent horizontal drift; then thread the alternating openings by shifting laterally during the 1.12-second warning. Repeating one strafe is unsafe; root contact briefly damages and roots the pilot.' }
+          verdantCanopy: { name: 'THORN CANOPY', counterplay: 'The first opening normally counters your recent drift. Repeated left-right evasions can trigger a clearly labelled RHYTHM COUNTER that flips the first gap; break your usual reversal pattern and read all three fixed openings during the 1.12-second warning. Root contact briefly damages and roots the pilot.' }
         } }
       ]
     }
@@ -1297,12 +1297,23 @@
     return Math.hypot(anchorX - pilotX, anchorY - pilotY) <= pulseRadius + anchorRadius;
   }
 
-  function verdantCanopyOrientation(horizontalDrift, fallbackOrientation = 1) {
+  function verdantEvasionRhythmScore(currentScore, previousDirection, currentDirection, deltaTime) {
+    const score = Number.isFinite(currentScore) ? Math.max(0, Math.min(3, currentScore)) : 0;
+    const previous = Number.isFinite(previousDirection) ? Math.sign(previousDirection) : 0;
+    const current = Number.isFinite(currentDirection) ? Math.sign(currentDirection) : 0;
+    const elapsed = Number.isFinite(deltaTime) ? Math.max(0, deltaTime) : 0;
+    const decayed = Math.max(0, score - elapsed * 0.38);
+    if (previous !== 0 && current !== 0 && previous !== current) return Math.min(3, decayed + 1);
+    return decayed;
+  }
+
+  function verdantCanopyOrientation(horizontalDrift, fallbackOrientation = 1, reversalScore = 0) {
     const fallback = Number.isFinite(fallbackOrientation) && fallbackOrientation < 0 ? -1 : 1;
-    if (!Number.isFinite(horizontalDrift)) return fallback;
-    if (horizontalDrift > 0.2) return 1;
-    if (horizontalDrift < -0.2) return -1;
-    return fallback;
+    const driftDirection = Number.isFinite(horizontalDrift) && horizontalDrift > 0.2
+      ? 1
+      : (Number.isFinite(horizontalDrift) && horizontalDrift < -0.2 ? -1 : fallback);
+    const rhythm = Number.isFinite(reversalScore) ? Math.max(0, Math.min(3, reversalScore)) : 0;
+    return rhythm >= 1.25 ? -driftDirection : driftDirection;
   }
 
   function verdantCanopyPattern(width, height, targetX, targetY, orientation = 1) {
@@ -1950,6 +1961,7 @@
     verdantNetworkAnchorHit,
     verdantNetworkPulseReachesAnchor,
     verdantCanopyPattern,
+    verdantEvasionRhythmScore,
     verdantCanopyOrientation,
     sweptRingHit,
     sweptRingContactTime,
