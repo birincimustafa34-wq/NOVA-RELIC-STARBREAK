@@ -8,7 +8,8 @@
 - The player must thread all three openings in sequence, changing horizontal position between curtains. The attack uses the existing root-hazard collision, rendering, and cleanup path; it adds no new projectile or entity type and does not run a per-frame geometry scan.
 - The Codex and live boss intel explain the safe-gap route. Thorn Canopy is restricted to Verdant Colossus Phase III; other planets and bosses are unchanged.
 - Existing bounds remain **24 active enemies, 30 total enemies, 150 hostile projectiles and 110 hazards**.
-- Automated regression and syntax verification for 3.3.4 is pending the pull-request CI run. Manual browser combat testing, physical-device testing and FPS/thermal benchmarking are not claimed.
+- [GitHub Actions run #478](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50035148708) passed both JavaScript syntax checks and **229/229 regression tests** (0 failures). Manual browser combat testing, physical-device testing and FPS/thermal benchmarking are not claimed.
+- Detailed verification: [3.3.4 Verdant Thorn Canopy QA report](docs/testing/2026-12-17-starbreak-3-3-4-verdant-thorn-canopy.md).
 
 ## NOVA//RELIC — STARBREAK 3.3.3: VERDANT BOSS PULSE COUNTERPLAY
 
