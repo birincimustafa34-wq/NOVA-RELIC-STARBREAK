@@ -126,7 +126,7 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 3.3.3', () => {
+test('runtime title and stage HUD describe Ascension Update 3.3.4', () => {
   assert.match(gameSource, /ASCENSION UPDATE 3.3.4/);
   assert.match(indexSource, /ASCENSION UPDATE 3.3.4/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
@@ -1612,7 +1612,7 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /function drawMissionBeacon\(/);
   assert.match(gameSource, /MISSION OBJECTIVE/);
   assert.match(indexSource, /id="missionHud"/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
 });
 
@@ -3033,8 +3033,8 @@ test('3.3.2 Verdant Colossus deploys a destructible Mycelial Network anchor and 
   assert.deepEqual(Rules.verdantNetworkAnchorHit(48, -9), { hp: 48, damage: 0, destroyed: false });
   assert.deepEqual(Rules.verdantNetworkAnchorHit(NaN, 14), { hp: 0, damage: 0, destroyed: false });
 
-  assert.match(gameSource, /boss\.verdantNetworkCycle % 3 === 0/);
-  assert.match(gameSource, /boss\.phase >= 2 && boss\.verdantNetworkCycle/);
+  assert.match(gameSource, /attackCycle % 3 === 0/);
+  assert.match(gameSource, /boss\.phase >= 2 && attackCycle % 3 === 0/);
   assert.match(gameSource, /type: 'verdantNetwork', state: 'tell', timer: 1\.16/);
   assert.match(gameSource, /function fireBossVerdantNetwork\(boss, attack\)/);
   assert.match(gameSource, /networkAnchorHp: 48/);
