@@ -1,3 +1,12 @@
+## NOVA//RELIC — STARBREAK 3.3.8: BROOD COUNTER RENDER CLEANUP
+
+**The Verdant Broodmother's live brood readout no longer allocates a temporary filtered array during rendering.**
+
+- The visible `BROOD n/4` label counts only living Sporelings with a direct pass over the existing enemy list.
+- The displayed count, Broodmother summoning limits, four-Sporeling profile cap, global 30-enemy limit and all combat behavior remain unchanged.
+- The render path creates no temporary filtered array for this label. This is an allocation cleanup, not a claimed FPS benchmark.
+- Added a source regression test for the live-only count and allocation-free loop. Automated verification is recorded in the QA note after CI completes.
+
 ## NOVA//RELIC — STARBREAK 3.3.7: VERDANT DASH TIMING ADAPTATION
 
 **Verdant Colossus now learns repeated dash timing during its visible attack warnings.**

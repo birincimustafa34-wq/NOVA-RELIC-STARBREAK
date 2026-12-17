@@ -777,7 +777,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.7</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.8</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button. Press F to auto-aim and fire at the nearest target.</span></div>
@@ -6277,7 +6277,11 @@
       ctx.save(); ctx.strokeStyle = 'rgba(173,245,147,.9)'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.moveTo(enemy.rootX1, enemy.rootY1); ctx.lineTo(enemy.rootX2, enemy.rootY2); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#e1ffd2'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('ROOT WALL // CROSS AFTER IT FADES', (enemy.rootX1 + enemy.rootX2) * 0.5, (enemy.rootY1 + enemy.rootY2) * 0.5 - 13); ctx.restore();
     }
     if (enemy.type === 'bloomBroodmother') {
-      const count = game.enemies.filter(candidate => !candidate.dead && candidate.type === 'sporeling').length; ctx.save(); ctx.fillStyle = '#d7ffd0'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText(`BROOD ${count}/4`, enemy.x, enemy.y - enemy.radius - 15); ctx.restore();
+      let count = 0;
+      for (const candidate of game.enemies) {
+        if (!candidate.dead && candidate.type === 'sporeling') count++;
+      }
+      ctx.save(); ctx.fillStyle = '#d7ffd0'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText(`BROOD ${count}/4`, enemy.x, enemy.y - enemy.radius - 15); ctx.restore();
     }
     if (enemy.type === 'thornback' && enemy.thornTell > 0) {
       const pulse = 0.42 + Math.sin(worldClock * 24) * 0.22;
