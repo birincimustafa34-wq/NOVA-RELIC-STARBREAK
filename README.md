@@ -7,7 +7,7 @@
 - A **THORN CANOPY // RHYTHM COUNTER** label makes the adaptation visible. Players can break their repeated reversal pattern and follow the displayed gaps instead of reacting to the previous route.
 - The three-row pattern, six root-hazard segments, **2.65-second** hazard lifetime, damage, root effect, and existing Mycelial Network / Relic Pulse counterplay remain unchanged.
 - The new memory uses only two scalar player fields and constant-time arithmetic. No history array, entity, projectile, hazard, per-frame geometry scan, save field, or network dependency is added.
-- Existing bounds remain **24 active enemies, 30 total enemies, 150 hostile projectiles and 110 hazards**. Automated CI results and deployment details will be recorded after the release checks complete.
+- Existing bounds remain **24 active enemies, 30 total enemies, 150 hostile projectiles and 110 hazards**. PR validation [#493](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50059953987) and post-merge main quality run [#494](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50060092332) both passed the two JavaScript syntax checks and **234/234 regression tests**. GitHub Pages deployment [#272](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50060091683) succeeded for main commit `ba2637ee4054efc94119aab4c0711c3a11d0e73d`. Manual browser combat, physical-device testing and FPS/thermal benchmarking have not been performed. Verification details: [3.3.6 QA report](docs/testing/2026-12-17-starbreak-3-3-6-verdant-evasion-rhythm.md).
 
 ## NOVA//RELIC — STARBREAK 3.3.5: ADAPTIVE THORN CANOPY
 

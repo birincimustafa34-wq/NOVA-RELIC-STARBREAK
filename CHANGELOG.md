@@ -5,7 +5,7 @@
 - Added the visible **RHYTHM COUNTER** label and updated Hostile Codex counterplay.
 - Added four regression tests for reversal scoring, decay, threshold behavior, runtime integration and unchanged encounter limits.
 - No new entity, projectile, hazard, history buffer, save field or per-frame geometry scan is introduced. Existing enemy/projectile/hazard caps are unchanged.
-- Automated CI and deployment results are pending.
+- PR validation [#493](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50059953987) and post-merge main quality run [#494](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50060092332) both passed the two JavaScript syntax checks and **234/234 regression tests**. GitHub Pages deployment [#272](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50060091683) succeeded; PR [#42](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/pull/42) was merged as `ba2637ee4054efc94119aab4c0711c3a11d0e73d`.
 
 ## 3.3.1 — Verdant-9 Mycelial Network
 

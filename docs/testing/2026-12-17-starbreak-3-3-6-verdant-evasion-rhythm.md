@@ -4,7 +4,9 @@
 **Date:** 2026-12-17  
 **Branch:** `feat/verdant-evasion-rhythm-20261217`  
 **Base commit:** `79968e9115da65889b74b5600e847bfaeace685c`  
-**Pull request:** pending creation
+**Pull request:** [#42 — Teach Verdant Colossus to read evasion rhythm](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/pull/42), merged 2026-12-17  
+**Validated branch commit:** `067b5d7e20a6483d20042c2c627670a38a617e16`  
+**Main merge commit:** `ba2637ee4054efc94119aab4c0711c3a11d0e73d`
 
 ## Delivered behavior
 
@@ -25,8 +27,10 @@ Verdant Colossus now considers two complementary pilot signals when selecting Ph
 
 ## Automated verification
 
-Four new regression tests cover reversal accumulation, score decay and invalid input, canopy orientation threshold/fallback, and runtime integration / visible counterplay. GitHub Actions verification is pending; no pass count is claimed in this draft.
+Four new regression tests cover reversal accumulation, score decay and invalid input, canopy orientation threshold/fallback, and runtime integration / visible counterplay. PR validation [run #493](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50059953987) and post-merge main quality [run #494](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50060092332) both passed: `node --check game-rules.js`, `node --check game.js`, and **234/234 regression tests** with 0 failures.
 
-## Manual verification
+## Publication and manual verification
+
+GitHub Pages deployment [run #272](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50060091683) completed successfully for main commit `ba2637ee4054efc94119aab4c0711c3a11d0e73d`.
 
 Manual browser combat playtesting, physical-device testing and FPS/thermal benchmarking have not yet been performed.
