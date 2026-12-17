@@ -1,3 +1,11 @@
+## 3.3.7 — Verdant Dash Timing Adaptation
+
+- Verdant Colossus now observes successful dashes made during its visible attack warnings and categorizes timing as early, middle or late.
+- Repeated use of the same warning-phase timing builds a bounded score (maximum 3, decaying by 0.035 per second). At 1.25, the next Phase III Thorn Canopy reverses its first safe opening.
+- Added distinct DASH TIMING COUNTER and DOUBLE ADAPTIVE COUNTER telegraph labels, plus updated Codex counterplay.
+- Preserved the 1.12-second canopy warning, three visible gaps, dash mechanics, boss cadence, hazard geometry and all existing entity caps.
+- Added four regression tests for warning-phase bucketing, score accumulation/decay, threshold handling and runtime integration.
+
 ## 3.3.6 — Verdant Evasion Rhythm Adaptation
 
 - Verdant Colossus now detects repeated left-right evasive reversals during its fight using a bounded scalar score (maximum 3, decaying at 0.38 per second).
