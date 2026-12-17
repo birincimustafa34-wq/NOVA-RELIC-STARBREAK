@@ -3175,7 +3175,7 @@ test('3.3.4 gates Thorn Canopy to Verdant Colossus phase III and documents its c
   assert.match(verdantBoss.phaseCounterplay[2], /three visible gaps/);
   const readout = Rules.bossAttackReadout('verdant-9', 'major', 'verdant', 'verdantCanopy', 3);
   assert.equal(readout.attackName, 'THORN CANOPY');
-  assert.match(readout.counterplay, /alternating openings/);
+  assert.match(readout.counterplay, /RHYTHM COUNTER/);
 
   assert.match(gameSource, /const MAX_ACTIVE_ENEMIES = 24;/);
   assert.match(gameSource, /const MAX_ENEMIES = 30/);
