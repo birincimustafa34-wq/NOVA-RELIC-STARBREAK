@@ -964,9 +964,10 @@
         } }
       ],
       major: [
-        { kind: 'verdant', name: 'VERDANT COLOSSUS', signature: 'COLOSSAL SPORE FAN / MYCELIAL NETWORK', description: 'A colossal plant-engine that expands its spore fan and rooting payload as its phase rises. In later phases it grows a root-and-bloom network, then sends Sporelings through the linked corridor. Destroy the glowing seed anchor or disrupt it with a charged Relic Pulse to collapse both structures.', phaseCounterplay: ['Leave the marked spore fan before the volley.', 'When the root lane crosses a Mycelial Bloom, shoot the bright seed anchor at the centre or unleash a charged Relic Pulse within its 170-unit reach.', 'The network releases Sporelings into its corridor. Break the anchor with weapon fire or a charged pulse to end the slow field and root wall, then clear the remaining brood.'], attacks: {
+        { kind: 'verdant', name: 'VERDANT COLOSSUS', signature: 'COLOSSAL SPORE FAN / MYCELIAL NETWORK / THORN CANOPY', description: 'A colossal plant-engine that expands its spore fan and rooting payload as its phase rises. In later phases it grows a root-and-bloom network, then sends Sporelings through the linked corridor. In its final phase it lays three staggered root curtains with alternating safe gaps. Destroy the glowing seed anchor or disrupt it with a charged Relic Pulse to collapse the network.', phaseCounterplay: ['Leave the marked spore fan before the volley.', 'When the root lane crosses a Mycelial Bloom, shoot the bright seed anchor at the centre or unleash a charged Relic Pulse within its 170-unit reach.', 'In Phase III, cross the three root curtains through their alternating openings. The safe gaps shift left and right; contact with a root briefly damages and roots the pilot.'], attacks: {
           planetary: { name: 'COLOSSAL SPORE FAN', counterplay: 'Exit the marked spore wedge before launch; avoid getting rooted inside the projectile corridor.' },
-          verdantNetwork: { name: 'MYCELIAL NETWORK', counterplay: 'Shoot the glowing seed anchor at the centre or use a fully charged Relic Pulse within 170 units. Either method collapses the linked root and bloom.' }
+          verdantNetwork: { name: 'MYCELIAL NETWORK', counterplay: 'Shoot the glowing seed anchor at the centre or use a fully charged Relic Pulse within 170 units. Either method collapses the linked root and bloom.' },
+          verdantCanopy: { name: 'THORN CANOPY', counterplay: 'The three root curtains have alternating openings. Thread the first gap, shift laterally for the second, then follow the third opening before the roots fade.' }
         } }
       ]
     }
@@ -1294,6 +1295,32 @@
     const values = [pilotX, pilotY, anchorX, anchorY, pulseRadius, anchorRadius];
     if (!values.every(Number.isFinite) || pulseRadius < 0 || anchorRadius < 0) return false;
     return Math.hypot(anchorX - pilotX, anchorY - pilotY) <= pulseRadius + anchorRadius;
+  }
+
+  function verdantCanopyPattern(width, height, targetX, targetY, orientation = 1) {
+    const values = [width, height, targetX, targetY];
+    if (!values.every(Number.isFinite) || width < 260 || height < 280) return [];
+
+    const margin = 28;
+    const rowSpacing = Math.min(92, Math.max(78, height * 0.14));
+    const gapWidth = Math.min(156, Math.max(132, width * 0.145));
+    const halfGap = gapWidth * 0.5;
+    const minGapX = margin + halfGap;
+    const maxGapX = width - margin - halfGap;
+    if (maxGapX < minGapX) return [];
+
+    const baseX = Math.max(minGapX, Math.min(maxGapX, targetX));
+    const centerY = Math.max(margin + rowSpacing, Math.min(height - margin - rowSpacing, targetY));
+    const shift = Math.min(132, Math.max(90, width * 0.135));
+    const direction = Number.isFinite(orientation) && orientation < 0 ? -1 : 1;
+    const offsets = [-direction * shift, direction * shift, -direction * shift];
+
+    return offsets.map((offset, index) => ({
+      index: index + 1,
+      y: centerY + (index - 1) * rowSpacing,
+      gapX: Math.max(minGapX, Math.min(maxGapX, baseX + offset)),
+      gapWidth
+    }));
   }
 
   function registerHit(hitTargets, targetId) {
@@ -1914,6 +1941,7 @@
     verdantNetworkActiveAt,
     verdantNetworkAnchorHit,
     verdantNetworkPulseReachesAnchor,
+    verdantCanopyPattern,
     sweptRingHit,
     sweptRingContactTime,
     findReadyGuardIntercept,
