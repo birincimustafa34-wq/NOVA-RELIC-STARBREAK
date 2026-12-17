@@ -777,7 +777,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.3</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.4</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button. Press F to auto-aim and fire at the nearest target.</span></div>
@@ -1503,7 +1503,7 @@
       attackTimer: 1.95, attack: null, pulseTimer: 0.4, beamAngle: 0,
       beamHitTimer: 0, hurtFlash: 0, spin: 0, defeated: false,
       attackCycle: 0, contactTimer: 0, contactDamage: 30, chargeTimer: 0,
-      verdantNetworkCycle: 0, verdantNetworkSerial: 0,
+      verdantAttackCycle: 0, verdantNetworkSerial: 0,
       moveOffset: rand(0, Math.PI * 2)
     };
     game.waveMode = 'boss';
@@ -1714,6 +1714,33 @@
     spawnSporeling(boss);
     addBurst(centerX, centerY, '#a9ed91', 16, 150);
     return true;
+  }
+
+  function fireBossVerdantCanopy(boss, attack) {
+    if (!boss || boss.planetId !== 'verdant-9' || !Array.isArray(attack?.rows) || attack.rows.length !== 3) return false;
+    const hazardSource = { damage: 24 };
+    let created = 0;
+    for (const row of attack.rows) {
+      if (!row || ![row.y, row.gapX, row.gapWidth].every(Number.isFinite) || row.gapWidth <= 0) continue;
+      const y = clamp(row.y, 28, H - 28);
+      const halfGap = Math.max(50, Math.min(90, row.gapWidth * 0.5));
+      const gapX = clamp(row.gapX, 28 + halfGap, W - 28 - halfGap);
+      const segments = [
+        [22, gapX - halfGap],
+        [gapX + halfGap, W - 22]
+      ];
+      for (const [x1, x2] of segments) {
+        if (!addPlanetaryHazard(x1, y, x2, y, hazardSource, 'root', 2.65, 10)) continue;
+        const hazard = game.enemyHazards[game.enemyHazards.length - 1];
+        if (hazard) {
+          hazard.rootDuration = 0.42;
+          hazard.hitCooldownMax = 1.0;
+          hazard.bossCanopyRow = row.index || created + 1;
+        }
+        created++;
+      }
+    }
+    return created === 6;
   }
 
   function spawnSporeling(parent) {
@@ -4103,8 +4130,16 @@
       else if (boss.kind === 'hydra') { boss.attack={type:'hydra',state:'tell',timer:0.82,bursts:0,angle:angleTo(boss,p)}; boss.attackTimer=2.6; }
       else if (boss.kind === 'cartographer') { const tx=p.x+(p.vx||0)*0.65,ty=p.y+(p.vy||0)*0.65; boss.attack={type:'cartograph',state:'tell',timer:0.96,angle:angleTo(boss,{x:tx,y:ty})}; boss.attackTimer=2.3; }
       else if (boss.planetId === 'verdant-9') {
-        boss.verdantNetworkCycle = (boss.verdantNetworkCycle || 0) + 1;
-        if (boss.phase >= 2 && boss.verdantNetworkCycle % 3 === 0) {
+        boss.verdantAttackCycle = (boss.verdantAttackCycle || 0) + 1;
+        const attackCycle = boss.verdantAttackCycle;
+        if (boss.phase >= 3 && attackCycle % 4 === 0) {
+          const predicted = predictPlanetaryPilot(p, 0.82);
+          boss.attack = {
+            type: 'verdantCanopy', state: 'tell', timer: 1.12,
+            rows: Rules.verdantCanopyPattern(W, H, predicted.x, predicted.y, attackCycle % 8 === 0 ? -1 : 1)
+          };
+          boss.attackTimer = 7.4;
+        } else if (boss.phase >= 2 && attackCycle % 3 === 0) {
           const predicted = predictPlanetaryPilot(p, 0.56);
           const approach = Rules.normalizeVector(predicted.x - boss.x, predicted.y - boss.y);
           boss.attack = {
@@ -4127,7 +4162,13 @@
     }
     if (boss.attack) {
       const a=boss.attack; a.timer-=dt;
-      if (a.type === 'verdantNetwork' && a.state === 'tell' && a.timer <= 0) {
+      if (a.type === 'verdantCanopy' && a.state === 'tell' && a.timer <= 0) {
+        if (fireBossVerdantCanopy(boss, a)) {
+          showToast('THORN CANOPY DEPLOYED · FOLLOW THE THREE GAPS');
+          sound('gravity');
+        }
+        boss.attack = null;
+      } else if (a.type === 'verdantNetwork' && a.state === 'tell' && a.timer <= 0) {
         if (fireBossVerdantNetwork(boss, a)) {
           showToast('MYCELIAL NETWORK FORMED · SHOOT NODE OR Q PULSE');
           sound('gravity');
@@ -6306,6 +6347,38 @@
       } else {
         drawBossFanTelegraph(boss, attack.angle, profile.spread * (profile.count - 1) / 2, profile.color, profile.shape.toUpperCase() + ' FAN // EXIT THE WEDGE', profile.speed * profile.life);
       }
+    }
+    if (attack?.type === 'verdantCanopy' && attack.state === 'tell') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(181,255,151,.9)';
+      ctx.fillStyle = 'rgba(153,235,121,.12)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([10, 7]);
+      for (const row of attack.rows || []) {
+        if (!row || ![row.y, row.gapX, row.gapWidth].every(Number.isFinite)) continue;
+        const y = row.y;
+        const halfGap = row.gapWidth * 0.5;
+        const gapLeft = row.gapX - halfGap;
+        const gapRight = row.gapX + halfGap;
+        ctx.beginPath();
+        ctx.moveTo(22, y);
+        ctx.lineTo(gapLeft, y);
+        ctx.moveTo(gapRight, y);
+        ctx.lineTo(W - 22, y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillRect(gapLeft, y - 7, row.gapWidth, 14);
+        ctx.strokeRect(gapLeft, y - 7, row.gapWidth, 14);
+        ctx.fillStyle = '#e8ffd9';
+        ctx.font = '800 7px ui-monospace,monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('GAP 0' + row.index, row.gapX, y - 13);
+        ctx.fillStyle = 'rgba(153,235,121,.12)';
+        ctx.setLineDash([10, 7]);
+      }
+      ctx.setLineDash([]);
+      drawBossLabel(boss, 'THORN CANOPY // THREAD THE STAGGERED GAPS', '#b8ff9c');
+      ctx.restore();
     }
     if (attack?.type === 'verdantNetwork' && attack.state === 'tell') {
       const axisX = Math.cos(attack.networkAngle) * 154;

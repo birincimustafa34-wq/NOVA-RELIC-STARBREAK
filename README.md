@@ -1,3 +1,16 @@
+## NOVA//RELIC — STARBREAK 3.3.4: VERDANT THORN CANOPY
+
+**Verdant Colossus gains a distinct Phase III arena-control attack: three staggered root curtains with alternating safe openings.**
+
+- In Phase III, every fourth Verdant Colossus attack cycle can become **Thorn Canopy** instead of a spore fan or Mycelial Network deployment.
+- The boss predicts the pilot's near-future position and lays three horizontal root curtains across the arena. Each curtain leaves a clearly telegraphed **132–156 unit gap**; the gaps alternate left/right/left, and the route flips on alternate canopy patterns.
+- The warning lasts **1.12 seconds**. When released, the six root segments remain active for **2.65 seconds**. A direct hit applies the existing root-hazard damage and a short **0.42-second root**.
+- The player must thread all three openings in sequence, changing horizontal position between curtains. The attack uses the existing root-hazard collision, rendering, and cleanup path; it adds no new projectile or entity type and does not run a per-frame geometry scan.
+- The Codex and live boss intel explain the safe-gap route. Thorn Canopy is restricted to Verdant Colossus Phase III; other planets and bosses are unchanged.
+- Existing bounds remain **24 active enemies, 30 total enemies, 150 hostile projectiles and 110 hazards**.
+- [GitHub Actions run #478](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50035148708) passed both JavaScript syntax checks and **229/229 regression tests** (0 failures). Manual browser combat testing, physical-device testing and FPS/thermal benchmarking are not claimed.
+- Detailed verification: [3.3.4 Verdant Thorn Canopy QA report](docs/testing/2026-12-17-starbreak-3-3-4-verdant-thorn-canopy.md).
+
 ## NOVA//RELIC — STARBREAK 3.3.3: VERDANT BOSS PULSE COUNTERPLAY
 
 **Verdant Colossus' Mycelial Network now has a second, close-range counter: a fully charged Relic Pulse can sever the seed anchor without weapon aim.**

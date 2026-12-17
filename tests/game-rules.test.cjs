@@ -126,9 +126,9 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 3.3.3', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 3.3.3/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.3.3/);
+test('runtime title and stage HUD describe Ascension Update 3.3.4', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 3.3.4/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.3.4/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -408,11 +408,11 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=nova-verdant-pulse-counterplay-20261216f',
-    'game.js?v=nova-verdant-pulse-counterplay-20261216f'
+    'game-rules.js?v=nova-verdant-thorn-canopy-20261217a',
+    'game.js?v=nova-verdant-thorn-canopy-20261217a'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
 });
 
 
@@ -741,12 +741,12 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 });
 
 
-test('3.3.3 release labels the campaign and 24 planet-specific enemies in both entry screens', () => {
+test('3.3.4 release labels the campaign and 24 planet-specific enemies in both entry screens', () => {
   assert.match(gameSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.match(indexSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.doesNotMatch(gameSource, /20 NEW PLANETARY ENEMIES/);
-  assert.match(gameSource, /ASCENSION UPDATE 3.3.3/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.3.3/);
+  assert.match(gameSource, /ASCENSION UPDATE 3.3.4/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.3.4/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1204,8 +1204,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 24 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=nova-verdant-pulse-counterplay-20261216f'));
-  assert.ok(indexSource.includes('game.js?v=nova-verdant-pulse-counterplay-20261216f'));
+  assert.ok(indexSource.includes('game-rules.js?v=nova-verdant-thorn-canopy-20261217a'));
+  assert.ok(indexSource.includes('game.js?v=nova-verdant-thorn-canopy-20261217a'));
 });
 
 
@@ -1612,8 +1612,8 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /function drawMissionBeacon\(/);
   assert.match(gameSource, /MISSION OBJECTIVE/);
   assert.match(indexSource, /id="missionHud"/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
 });
 
 
@@ -1690,8 +1690,8 @@ test('planet contracts are optional side objectives with distinct HUD, world mar
   assert.match(gameSource, /game\.waveMode === 'clearing'/);
   assert.match(indexSource, /id="planetContractHud"/);
   assert.match(gameSource, /never block stage or boss progression/i);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
 });
 
 
@@ -1835,7 +1835,7 @@ test('Stage 9 stores progression locally and exposes the archive and build repor
   assert.match(gameSource, /function showPilotArchive\(/);
   assert.match(gameSource, /id="pilotArchiveButton"/);
   assert.match(gameSource, /BUILD PROFILE/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
 });
 
 
@@ -1881,9 +1881,9 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /nova-verdant-pulse-counterplay-20261216f/);
+  assert.match(indexSource, /nova-verdant-thorn-canopy-20261217a/);
   assert.match(indexSource, /archivePanel/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
 });
 
 test('mouse and pen hold-fire clears when the browser cancels the pointer', () => {
@@ -2264,9 +2264,9 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /PREDICTIVE CROSSFIRE \/\/ LEAVE BOTH FANS/);
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
-  assert.match(indexSource, /nova-verdant-pulse-counterplay-20261216f/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(indexSource, /nova-verdant-thorn-canopy-20261217a/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
 
   const unchanged = [
     ['pyraxis', 'midboss', 1420],
@@ -2430,9 +2430,9 @@ test('Stage 17 runtime keeps one world device, bounds its effect lifetime and ex
   assert.match(gameSource, /player\.arenaWardTimer/);
   assert.match(indexSource, /id="arenaInteractionHud"/);
   assert.match(indexSource, /id="touchInteract"/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
-  assert.match(indexSource, /nova-verdant-pulse-counterplay-20261216f/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
+  assert.match(indexSource, /nova-verdant-thorn-canopy-20261217a/);
 });
 
   
@@ -2677,9 +2677,9 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   assert.match(gameSource, /CHALLENGE BEST SCORES/);
   assert.match(indexSource, /\.challengeGrid/);
   assert.match(indexSource, /\.challengePanel/);
-  assert.match(indexSource, /nova-verdant-pulse-counterplay-20261216f/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(indexSource, /nova-verdant-thorn-canopy-20261217a/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
 });
 
 
@@ -2750,9 +2750,9 @@ test('Stage 19 exposes reduced-motion controls, accessible labels and minimum bu
   assert.match(indexSource, /aria-describedby="gameControlHelp"/);
   assert.match(indexSource, /tabindex="0" role="img"/);
   assert.match(indexSource, /aria-hidden="false"/);
-  assert.match(indexSource, /nova-verdant-pulse-counterplay-20261216f/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(indexSource, /nova-verdant-thorn-canopy-20261217a/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
 });
 
 
@@ -3033,8 +3033,8 @@ test('3.3.2 Verdant Colossus deploys a destructible Mycelial Network anchor and 
   assert.deepEqual(Rules.verdantNetworkAnchorHit(48, -9), { hp: 48, damage: 0, destroyed: false });
   assert.deepEqual(Rules.verdantNetworkAnchorHit(NaN, 14), { hp: 0, damage: 0, destroyed: false });
 
-  assert.match(gameSource, /boss\.verdantNetworkCycle % 3 === 0/);
-  assert.match(gameSource, /boss\.phase >= 2 && boss\.verdantNetworkCycle/);
+  assert.match(gameSource, /attackCycle % 3 === 0/);
+  assert.match(gameSource, /boss\.phase >= 2 && attackCycle % 3 === 0/);
   assert.match(gameSource, /type: 'verdantNetwork', state: 'tell', timer: 1\.16/);
   assert.match(gameSource, /function fireBossVerdantNetwork\(boss, attack\)/);
   assert.match(gameSource, /networkAnchorHp: 48/);
@@ -3090,11 +3090,79 @@ test('3.3.3 wires charged Pulse counterplay through the existing sever and ancho
   assert.match(gameSource, /MYCELIAL NETWORK SEVERED/);
   assert.match(gameSource, /SHOOT NODE OR Q PULSE/);
   assert.match(gameSource, /SHOOT \/ Q PULSE/);
-  assert.match(indexSource, /nova-verdant-pulse-counterplay-20261216f/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.3/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.3/);
+  assert.match(indexSource, /nova-verdant-thorn-canopy-20261217a/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
   assert.match(gameSource, /const MAX_ACTIVE_ENEMIES = 24;/);
   assert.match(gameSource, /const MAX_ENEMIES = 30/);
   assert.match(gameSource, /game\.enemyBullets\.length >= 150/);
   assert.match(gameSource, /game\.enemyHazards\.length >= 110/);
+});
+
+test('3.3.4 Verdant Thorn Canopy creates three bounded root curtains with alternating safe gaps', () => {
+  const rows = Rules.verdantCanopyPattern(960, 640, 480, 320, 1);
+  assert.equal(rows.length, 3);
+  assert.deepEqual(rows.map(row => row.index), [1, 2, 3]);
+  assert.ok(rows[0].y < rows[1].y && rows[1].y < rows[2].y);
+  assert.ok(rows[0].gapX < rows[1].gapX);
+  assert.equal(rows[0].gapX, rows[2].gapX);
+  for (const row of rows) {
+    assert.ok(row.y >= 28 && row.y <= 612);
+    assert.ok(row.gapWidth >= 132 && row.gapWidth <= 156);
+    assert.ok(row.gapX - row.gapWidth / 2 >= 28);
+    assert.ok(row.gapX + row.gapWidth / 2 <= 932);
+  }
+});
+
+test('3.3.4 Thorn Canopy reverses its gap route and clamps extreme pilot predictions', () => {
+  const forward = Rules.verdantCanopyPattern(960, 640, 480, 320, 1);
+  const reverse = Rules.verdantCanopyPattern(960, 640, 480, 320, -1);
+  assert.ok(forward[0].gapX < forward[1].gapX);
+  assert.ok(reverse[0].gapX > reverse[1].gapX);
+  assert.equal(reverse[0].gapX, reverse[2].gapX);
+
+  const edge = Rules.verdantCanopyPattern(960, 640, -10000, 10000, 1);
+  assert.equal(edge.length, 3);
+  assert.ok(edge.every(row => row.gapX >= 94 && row.gapX <= 866));
+  assert.ok(edge.every(row => row.y >= 28 && row.y <= 612));
+  assert.deepEqual(Rules.verdantCanopyPattern(200, 640, 100, 300), []);
+  assert.deepEqual(Rules.verdantCanopyPattern(960, 220, 100, 120), []);
+  assert.deepEqual(Rules.verdantCanopyPattern(NaN, 640, 100, 120), []);
+});
+
+test('3.3.4 gates Thorn Canopy to Verdant Colossus phase III and documents its counterplay', () => {
+  const choice = gameSource.slice(
+    gameSource.indexOf("else if (boss.planetId === 'verdant-9')"),
+    gameSource.indexOf("else if (boss.planetId) { const profile")
+  );
+  const canopy = gameSource.slice(
+    gameSource.indexOf('function fireBossVerdantCanopy('),
+    gameSource.indexOf('function spawnSporeling(')
+  );
+  const draw = gameSource.slice(
+    gameSource.indexOf("if (attack?.type === 'verdantCanopy'"),
+    gameSource.indexOf("if (attack?.type === 'verdantNetwork'")
+  );
+  assert.match(choice, /boss\.phase >= 3 && attackCycle % 4 === 0/);
+  assert.match(choice, /Rules\.verdantCanopyPattern\(W, H, predicted\.x, predicted\.y/);
+  assert.match(choice, /boss\.phase >= 2 && attackCycle % 3 === 0/);
+  assert.match(canopy, /boss\.planetId !== 'verdant-9'/);
+  assert.match(canopy, /addPlanetaryHazard\(x1, y, x2, y, hazardSource, 'root', 2\.65, 10\)/);
+  assert.match(canopy, /hazard\.rootDuration = 0\.42/);
+  assert.match(draw, /THORN CANOPY \/\/ THREAD THE STAGGERED GAPS/);
+
+  const verdantBoss = Rules.bossCodexIntel('verdant-9').find(entry => entry.encounter === 'major');
+  assert.match(verdantBoss.signature, /THORN CANOPY/);
+  assert.match(verdantBoss.phaseCounterplay[2], /alternating openings/);
+  const readout = Rules.bossAttackReadout('verdant-9', 'major', 'verdant', 'verdantCanopy', 3);
+  assert.equal(readout.attackName, 'THORN CANOPY');
+  assert.match(readout.counterplay, /alternating openings/);
+
+  assert.match(gameSource, /const MAX_ACTIVE_ENEMIES = 24;/);
+  assert.match(gameSource, /const MAX_ENEMIES = 30/);
+  assert.match(gameSource, /game\.enemyBullets\.length >= 150/);
+  assert.match(gameSource, /game\.enemyHazards\.length >= 110/);
+  assert.match(indexSource, /nova-verdant-thorn-canopy-20261217a/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.4/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.4/);
 });
