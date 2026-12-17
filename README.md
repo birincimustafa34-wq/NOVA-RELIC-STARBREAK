@@ -1,3 +1,15 @@
+## NOVA//RELIC — STARBREAK 3.3.5: ADAPTIVE THORN CANOPY
+
+**Verdant Colossus now reads the pilot's recent horizontal drift and shifts its Phase III safe-gap route to counter repeated strafing.**
+
+- The pilot's horizontal velocity is smoothed into one bounded motion-bias value. The update is constant-time, adds no history array, and is used only when the Verdant Colossus selects Thorn Canopy.
+- The first opening is placed opposite the pilot's recent horizontal drift; the next two openings keep the established alternating route. Near-neutral movement uses the deterministic alternating fallback.
+- The orientation is locked when the warning begins. The **1.12-second tell** remains a clear opportunity to change lanes; the boss does not track the pilot during the warning or move the gaps after they are shown.
+- Thorn Canopy still creates six existing root-hazard segments, active for **2.65 seconds**. Damage, root duration, hazard cleanup, other attacks and all encounter cadence remain unchanged.
+- No new entity/projectile type, per-frame scan, history buffer, save field or network dependency is added. Existing hard limits remain **24 active enemies, 30 total enemies, 150 hostile projectiles and 110 hazards**.
+- The Hostile Codex and live boss intel now explain the movement-read counterplay. Existing Mycelial Network anchor and charged Relic Pulse counters remain intact.
+- Verification is tracked in the [3.3.5 Adaptive Thorn Canopy QA report](docs/testing/2026-12-17-starbreak-3-3-5-adaptive-thorn-canopy.md).
+
 ## NOVA//RELIC — STARBREAK 3.3.4: VERDANT THORN CANOPY
 
 **Verdant Colossus gains a distinct Phase III arena-control attack: three staggered root curtains with alternating safe openings.**
