@@ -1,3 +1,13 @@
+## NOVA//RELIC — STARBREAK 3.3.9: BASALT PROFILE CACHE
+
+**Basalt Bulwark's fixed guard profile is now initialized once and reused by combat, AI and rendering.**
+
+- The damage path, per-enemy update path and guard telegraph renderer previously called `Rules.basaltBulwarkProfile()` separately. The helper returns a fresh object, so repeated calls created avoidable allocations.
+- A frozen module-level `BASALT_BULWARK_PROFILE` now supplies the same fixed values to all three paths.
+- Guard warning/active durations, cooldown, arc width, damage reduction, turn rate, telegraph geometry and combat behavior are unchanged.
+- Added a source regression test confirming that the profile is constructed once and reused by damage, AI and rendering.
+- This is a source-level allocation reduction; no FPS or thermal benchmark is claimed. See the [3.3.9 QA report](docs/testing/2026-12-18-starbreak-3-3-9-basalt-profile-cache.md).
+
 ## NOVA//RELIC — STARBREAK 3.3.8: BROOD COUNTER RENDER CLEANUP
 
 **The Verdant Broodmother's live brood readout no longer allocates a temporary filtered array during rendering.**

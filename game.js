@@ -51,6 +51,7 @@
   const glowSpriteCache = new Map();
   const fireboltSpriteCache = new Array(FIRE_HUE_STEPS);
   const fireParticleSpriteCache = new Array(FIRE_HUE_STEPS);
+  const BASALT_BULWARK_PROFILE = Object.freeze(Rules.basaltBulwarkProfile());
 
   function createPickupRenderStyle(color) {
     return Object.freeze({
@@ -777,7 +778,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.8</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.9</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button. Press F to auto-aim and fire at the nearest target.</span></div>
@@ -1851,7 +1852,7 @@
       }
     }
     if (enemy.type === 'basaltBulwark' && enemy.guardActive > 0 && game.player) {
-      const guardProfile = Rules.basaltBulwarkProfile();
+      const guardProfile = BASALT_BULWARK_PROFILE;
       const incomingAngle = angleTo(enemy, game.player);
       if (Rules.isAngleInArc(incomingAngle, enemy.guardAngle, guardProfile.arcHalfWidth)) {
         amount = Math.max(1, amount * guardProfile.damageMultiplier);
@@ -3614,7 +3615,7 @@
           }
         }
       } else if (enemy.type === 'basaltBulwark') {
-        const profile = Rules.basaltBulwarkProfile(); enemy.guardActive = Math.max(0, (enemy.guardActive || 0) - dt);
+        const profile = BASALT_BULWARK_PROFILE; enemy.guardActive = Math.max(0, (enemy.guardActive || 0) - dt);
         if (enemy.guardTell > 0) {
           enemy.guardTell = Math.max(0, enemy.guardTell - dt);
           if (enemy.guardTell <= 0) { enemy.guardActive = profile.duration; enemy.guardTimer = profile.cooldown; addBurst(enemy.x, enemy.y, '#ffc18a', 12, 95); }
@@ -6265,7 +6266,7 @@
       ctx.save(); ctx.strokeStyle = 'rgba(255,168,96,.9)'; ctx.lineWidth = 3; ctx.setLineDash([10, 7]); ctx.beginPath(); ctx.moveTo(enemy.x, enemy.y); ctx.lineTo(enemy.x + Math.cos(enemy.ashwingAngle) * 260, enemy.y + Math.sin(enemy.ashwingAngle) * 260); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#ffe0bb'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('ASHWING DIVE // CLEAR THE LINE', enemy.x, enemy.y - enemy.radius - 15); ctx.restore();
     }
     if (enemy.type === 'basaltBulwark' && (enemy.guardTell > 0 || enemy.guardActive > 0)) {
-      const profile = Rules.basaltBulwarkProfile(); const alpha = enemy.guardActive > 0 ? 0.9 : 0.48; ctx.save(); ctx.strokeStyle = `rgba(255,194,139,${alpha})`; ctx.lineWidth = enemy.guardActive > 0 ? 4 : 2; ctx.setLineDash(enemy.guardActive > 0 ? [] : [6, 5]); ctx.beginPath(); ctx.arc(enemy.x, enemy.y, enemy.radius + 15, enemy.guardAngle - profile.arcHalfWidth, enemy.guardAngle + profile.arcHalfWidth); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#ffe0bb'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText(enemy.guardActive > 0 ? 'FRONT GUARD // FLANK IT' : 'GUARD RAISING', enemy.x, enemy.y - enemy.radius - 17); ctx.restore();
+      const alpha = enemy.guardActive > 0 ? 0.9 : 0.48; ctx.save(); ctx.strokeStyle = `rgba(255,194,139,${alpha})`; ctx.lineWidth = enemy.guardActive > 0 ? 4 : 2; ctx.setLineDash(enemy.guardActive > 0 ? [] : [6, 5]); ctx.beginPath(); ctx.arc(enemy.x, enemy.y, enemy.radius + 15, enemy.guardAngle - BASALT_BULWARK_PROFILE.arcHalfWidth, enemy.guardAngle + BASALT_BULWARK_PROFILE.arcHalfWidth); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#ffe0bb'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText(enemy.guardActive > 0 ? 'FRONT GUARD // FLANK IT' : 'GUARD RAISING', enemy.x, enemy.y - enemy.radius - 17); ctx.restore();
     }
     if (enemy.type === 'cryoSapper' && enemy.mineTell > 0) {
       ctx.save(); ctx.strokeStyle = 'rgba(157,232,255,.88)'; ctx.fillStyle = 'rgba(98,205,255,.08)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.arc(enemy.mineX, enemy.mineY, 78, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#e1faff'; ctx.font = '800 8px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('FROST MINE // KEEP CLEAR', enemy.mineX, enemy.mineY - 92); ctx.restore();
