@@ -21,7 +21,11 @@ At a score of 1.25, the next Phase III Thorn Canopy reverses its first safe open
 
 ## Automated validation
 
-The PR quality workflow runs both JavaScript syntax checks and the complete Node regression suite. Record the successful workflow run and test count here after CI completes.
+GitHub Actions **Game quality checks**, PR run [#498](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50144625227), completed successfully on the 3.3.7 code and test commit `3eba53182dcf432ba31bfcf772d69dab268fdb65`.
+
+- `node --check game-rules.js` — passed.
+- `node --check game.js` — passed.
+- `node --test tests/game-rules.test.cjs` — **238/238 passed, 0 failed**.
 
 ## Not performed
 
