@@ -1,3 +1,14 @@
+## NOVA//RELIC — STARBREAK 3.3.6: EVASION RHYTHM ADAPTATION
+
+**Verdant Colossus now reads both horizontal drift and repeated left-right evasion habits.**
+
+- During the Verdant Colossus encounter, deliberate lateral direction reversals build a scalar rhythm score. The score is capped at 3 and decays by 0.38 per second; neutral movement does not add to it.
+- When the score reaches 1.25, Thorn Canopy flips the first safe gap relative to its normal drift-based route. The boss chooses the route when the attack begins; all three gaps stay fixed throughout the existing **1.12-second warning**.
+- A **THORN CANOPY // RHYTHM COUNTER** label makes the adaptation visible. Players can break their repeated reversal pattern and follow the displayed gaps instead of reacting to the previous route.
+- The three-row pattern, six root-hazard segments, **2.65-second** hazard lifetime, damage, root effect, and existing Mycelial Network / Relic Pulse counterplay remain unchanged.
+- The new memory uses only two scalar player fields and constant-time arithmetic. No history array, entity, projectile, hazard, per-frame geometry scan, save field, or network dependency is added.
+- Existing bounds remain **24 active enemies, 30 total enemies, 150 hostile projectiles and 110 hazards**. Automated CI results and deployment details will be recorded after the release checks complete.
+
 ## NOVA//RELIC — STARBREAK 3.3.5: ADAPTIVE THORN CANOPY
 
 **Verdant Colossus now reads the pilot's recent horizontal drift and shifts its Phase III safe-gap route to counter repeated strafing.**

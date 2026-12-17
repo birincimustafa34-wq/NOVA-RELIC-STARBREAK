@@ -1,3 +1,12 @@
+## 3.3.6 — Verdant Evasion Rhythm Adaptation
+
+- Verdant Colossus now detects repeated left-right evasive reversals during its fight using a bounded scalar score (maximum 3, decaying at 0.38 per second).
+- When the score reaches 1.25, Thorn Canopy flips the first safe opening relative to its normal recent-drift response. The chosen pattern is locked for the existing 1.12-second warning and remains fully telegraphed.
+- Added the visible **RHYTHM COUNTER** label and updated Hostile Codex counterplay.
+- Added four regression tests for reversal scoring, decay, threshold behavior, runtime integration and unchanged encounter limits.
+- No new entity, projectile, hazard, history buffer, save field or per-frame geometry scan is introduced. Existing enemy/projectile/hazard caps are unchanged.
+- Automated CI and deployment results are pending.
+
 ## 3.3.1 — Verdant-9 Mycelial Network
 
 - Added a connected Verdant-9 combat mechanic: active root segments from Rootweaver, Vine Pouncer and Thorn Titan link with Mycelial Bloom fields where their geometry overlaps.
