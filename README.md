@@ -6,7 +6,7 @@
 - A frozen module-level `BASALT_BULWARK_PROFILE` now supplies the same fixed values to all three paths.
 - Guard warning/active durations, cooldown, arc width, damage reduction, turn rate, telegraph geometry and combat behavior are unchanged.
 - Added a source regression test confirming that the profile is constructed once and reused by damage, AI and rendering.
-- This is a source-level allocation reduction; no FPS or thermal benchmark is claimed. See the [3.3.9 QA report](docs/testing/2026-12-18-starbreak-3-3-9-basalt-profile-cache.md).
+- PR CI [#50162085784](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50162085784) passed both JavaScript syntax checks and **240/240 regression tests**. See the [3.3.9 QA report](docs/testing/2026-12-18-starbreak-3-3-9-basalt-profile-cache.md). No FPS or thermal benchmark is claimed.
 
 ## NOVA//RELIC — STARBREAK 3.3.8: BROOD COUNTER RENDER CLEANUP
 

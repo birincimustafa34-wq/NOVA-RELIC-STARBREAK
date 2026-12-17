@@ -19,11 +19,12 @@ The runtime now creates one frozen `BASALT_BULWARK_PROFILE` at initialization an
 
 ## Automated validation
 
-PR validation and the final run IDs will be recorded here after GitHub Actions completes.
+GitHub Actions PR validation [#50162085784](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50162085784) completed successfully on commit `73ff5ceabf1a2c5b48b2299e68455db5a24fdacd`.
 
-- `node --check game-rules.js` — pending.
-- `node --check game.js` — pending.
-- `node --test tests/game-rules.test.cjs` — pending.
+- `node --check game-rules.js` — passed.
+- `node --check game.js` — passed.
+- `node --test tests/game-rules.test.cjs` — **240/240 passed, 0 failed**.
+- The added regression test verifies exactly one `Rules.basaltBulwarkProfile()` construction and confirms that damage handling, the per-enemy AI update and guard telegraph rendering all read the shared frozen profile.
 
 ## Not performed
 

@@ -126,7 +126,7 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 3.3.8', () => {
+test('runtime title and stage HUD describe Ascension Update 3.3.9', () => {
   assert.match(gameSource, /ASCENSION UPDATE 3.3.9/);
   assert.match(indexSource, /ASCENSION UPDATE 3.3.9/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
