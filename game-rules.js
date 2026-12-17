@@ -964,10 +964,10 @@
         } }
       ],
       major: [
-        { kind: 'verdant', name: 'VERDANT COLOSSUS', signature: 'COLOSSAL SPORE FAN / MYCELIAL NETWORK / THORN CANOPY', description: 'A colossal plant-engine that expands its spore fan and rooting payload as its phase rises. In later phases it grows a root-and-bloom network, then sends Sporelings through the linked corridor. In its final phase it lays three staggered root curtains with alternating safe gaps. Destroy the glowing seed anchor or disrupt it with a charged Relic Pulse to collapse the network.', phaseCounterplay: ['Leave the marked spore fan before the volley.', 'When the root lane crosses a Mycelial Bloom, shoot the bright seed anchor at the centre or unleash a charged Relic Pulse within its 170-unit reach.', 'In Phase III, cross the three root curtains through their alternating openings. The safe gaps shift left and right; contact with a root briefly damages and roots the pilot.'], attacks: {
+        { kind: 'verdant', name: 'VERDANT COLOSSUS', signature: 'COLOSSAL SPORE FAN / MYCELIAL NETWORK / THORN CANOPY', description: 'A colossal plant-engine that expands its spore fan and rooting payload as its phase rises. In later phases it grows a root-and-bloom network, then sends Sporelings through the linked corridor. In its final phase it reads the pilot’s recent horizontal drift before laying three staggered root curtains with alternating safe gaps. Destroy the glowing seed anchor or disrupt it with a charged Relic Pulse to collapse the network.', phaseCounterplay: ['Leave the marked spore fan before the volley.', 'When the root lane crosses a Mycelial Bloom, shoot the bright seed anchor at the centre or unleash a charged Relic Pulse within its 170-unit reach.', 'In Phase III, the first safe opening appears opposite your recent horizontal drift; then thread the alternating openings by shifting laterally during the warning. Repeating the same strafe is unsafe; contact with a root briefly damages and roots the pilot.'], attacks: {
           planetary: { name: 'COLOSSAL SPORE FAN', counterplay: 'Exit the marked spore wedge before launch; avoid getting rooted inside the projectile corridor.' },
           verdantNetwork: { name: 'MYCELIAL NETWORK', counterplay: 'Shoot the glowing seed anchor at the centre or use a fully charged Relic Pulse within 170 units. Either method collapses the linked root and bloom.' },
-          verdantCanopy: { name: 'THORN CANOPY', counterplay: 'The three root curtains have alternating openings. Thread the first gap, shift laterally for the second, then follow the third opening before the roots fade.' }
+          verdantCanopy: { name: 'THORN CANOPY', counterplay: 'The first opening is placed opposite your recent horizontal drift; then thread the alternating openings by shifting laterally during the 1.12-second warning. Repeating one strafe is unsafe; root contact briefly damages and roots the pilot.' }
         } }
       ]
     }
@@ -1295,6 +1295,14 @@
     const values = [pilotX, pilotY, anchorX, anchorY, pulseRadius, anchorRadius];
     if (!values.every(Number.isFinite) || pulseRadius < 0 || anchorRadius < 0) return false;
     return Math.hypot(anchorX - pilotX, anchorY - pilotY) <= pulseRadius + anchorRadius;
+  }
+
+  function verdantCanopyOrientation(horizontalDrift, fallbackOrientation = 1) {
+    const fallback = Number.isFinite(fallbackOrientation) && fallbackOrientation < 0 ? -1 : 1;
+    if (!Number.isFinite(horizontalDrift)) return fallback;
+    if (horizontalDrift > 0.2) return 1;
+    if (horizontalDrift < -0.2) return -1;
+    return fallback;
   }
 
   function verdantCanopyPattern(width, height, targetX, targetY, orientation = 1) {
@@ -1942,6 +1950,7 @@
     verdantNetworkAnchorHit,
     verdantNetworkPulseReachesAnchor,
     verdantCanopyPattern,
+    verdantCanopyOrientation,
     sweptRingHit,
     sweptRingContactTime,
     findReadyGuardIntercept,
