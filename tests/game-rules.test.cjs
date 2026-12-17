@@ -3172,7 +3172,7 @@ test('3.3.4 gates Thorn Canopy to Verdant Colossus phase III and documents its c
 
   const verdantBoss = Rules.bossCodexIntel('verdant-9').find(entry => entry.encounter === 'major');
   assert.match(verdantBoss.signature, /THORN CANOPY/);
-  assert.match(verdantBoss.phaseCounterplay[2], /alternating openings/);
+  assert.match(verdantBoss.phaseCounterplay[2], /three visible gaps/);
   const readout = Rules.bossAttackReadout('verdant-9', 'major', 'verdant', 'verdantCanopy', 3);
   assert.equal(readout.attackName, 'THORN CANOPY');
   assert.match(readout.counterplay, /alternating openings/);
