@@ -37,6 +37,15 @@ GitHub Actions **Game quality checks**, [run #484](https://github.com/birincimus
 
 Regression coverage includes positive/negative drift, neutral fallback, invalid input, movement-bias integration, frozen route selection, existing canopy geometry, and unchanged release/runtime constraints.
 
-## Verification limits
+## Merge and deployment verification
 
-This report records source-level, syntax and automated regression verification. Manual browser combat testing, physical-device testing, and FPS/thermal benchmarking have not been performed. Live deployment verification will be recorded after merge.
+PR [#41](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/pull/41) was squash-merged to `main` as commit `50bcf974debf57e4bec2e6770bb2dd51bd161d2f`.
+
+Post-merge GitHub Actions [main quality run #486](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50054254041) completed successfully:
+- `node --check game-rules.js`: passed.
+- `node --check game.js`: passed.
+- Regression suite: **230/230 passed**, **0 failed**.
+
+GitHub Pages [deployment run #267](https://github.com/birincimusta34-wq/NOVA-RELIC-STARBREAK/actions/runs/50054252833) completed successfully. Deployment [#8632063734](https://github.com/birincimusta34-wq/NOVA-RELIC-STARBREAK/deployments/8632063734) reports state **success**. A fresh live fetch of the [game page](https://birincimustafa34-wq.github.io/NOVA-RELIC-STARBREAK/) reports **ASCENSION UPDATE 3.3.5**. The cache-busted `game.js` contains `verdantMotionBias` and `verdantCanopyOrientation`; `game-rules.js` contains the exported adaptive orientation rule.
+
+Manual browser combat testing, physical-device testing, and FPS/thermal benchmarking have not been performed.
