@@ -126,7 +126,7 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 3.3.6', () => {
+test('runtime title and stage HUD describe Ascension Update 3.3.7', () => {
   assert.match(gameSource, /ASCENSION UPDATE 3.3.7/);
   assert.match(indexSource, /ASCENSION UPDATE 3.3.7/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
@@ -408,8 +408,8 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=nova-verdant-evasion-rhythm-20261217a',
-    'game.js?v=nova-verdant-evasion-rhythm-20261217a'
+    'game-rules.js?v=nova-verdant-dash-timing-20261217a',
+    'game.js?v=nova-verdant-dash-timing-20261217a'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.6/);
@@ -1204,8 +1204,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 24 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=nova-verdant-evasion-rhythm-20261217a'));
-  assert.ok(indexSource.includes('game.js?v=nova-verdant-evasion-rhythm-20261217a'));
+  assert.ok(indexSource.includes('game-rules.js?v=nova-verdant-dash-timing-20261217a'));
+  assert.ok(indexSource.includes('game.js?v=nova-verdant-dash-timing-20261217a'));
 });
 
 
@@ -1881,7 +1881,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /nova-verdant-evasion-rhythm-20261217a/);
+  assert.match(indexSource, /nova-verdant-dash-timing-20261217a/);
   assert.match(indexSource, /archivePanel/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.6/);
 });
@@ -2264,7 +2264,7 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /PREDICTIVE CROSSFIRE \/\/ LEAVE BOTH FANS/);
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
-  assert.match(indexSource, /nova-verdant-evasion-rhythm-20261217a/);
+  assert.match(indexSource, /nova-verdant-dash-timing-20261217a/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.6/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.6/);
 
@@ -2432,7 +2432,7 @@ test('Stage 17 runtime keeps one world device, bounds its effect lifetime and ex
   assert.match(indexSource, /id="touchInteract"/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.6/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.6/);
-  assert.match(indexSource, /nova-verdant-evasion-rhythm-20261217a/);
+  assert.match(indexSource, /nova-verdant-dash-timing-20261217a/);
 });
 
   
@@ -2677,7 +2677,7 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   assert.match(gameSource, /CHALLENGE BEST SCORES/);
   assert.match(indexSource, /\.challengeGrid/);
   assert.match(indexSource, /\.challengePanel/);
-  assert.match(indexSource, /nova-verdant-evasion-rhythm-20261217a/);
+  assert.match(indexSource, /nova-verdant-dash-timing-20261217a/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.6/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.6/);
 });
@@ -2750,7 +2750,7 @@ test('Stage 19 exposes reduced-motion controls, accessible labels and minimum bu
   assert.match(indexSource, /aria-describedby="gameControlHelp"/);
   assert.match(indexSource, /tabindex="0" role="img"/);
   assert.match(indexSource, /aria-hidden="false"/);
-  assert.match(indexSource, /nova-verdant-evasion-rhythm-20261217a/);
+  assert.match(indexSource, /nova-verdant-dash-timing-20261217a/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.6/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.6/);
 });
@@ -3090,7 +3090,7 @@ test('3.3.3 wires charged Pulse counterplay through the existing sever and ancho
   assert.match(gameSource, /MYCELIAL NETWORK SEVERED/);
   assert.match(gameSource, /SHOOT NODE OR Q PULSE/);
   assert.match(gameSource, /SHOOT \/ Q PULSE/);
-  assert.match(indexSource, /nova-verdant-evasion-rhythm-20261217a/);
+  assert.match(indexSource, /nova-verdant-dash-timing-20261217a/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.6/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.6/);
   assert.match(gameSource, /const MAX_ACTIVE_ENEMIES = 24;/);
@@ -3181,7 +3181,7 @@ test('3.3.4 gates Thorn Canopy to Verdant Colossus phase III and documents its c
   assert.match(gameSource, /const MAX_ENEMIES = 30/);
   assert.match(gameSource, /game\.enemyBullets\.length >= 150/);
   assert.match(gameSource, /game\.enemyHazards\.length >= 110/);
-  assert.match(indexSource, /nova-verdant-evasion-rhythm-20261217a/);
+  assert.match(indexSource, /nova-verdant-dash-timing-20261217a/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.6/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.6/);
 });
@@ -3234,7 +3234,7 @@ test('3.3.6 Verdant Colossus locks and visibly labels its evasion-rhythm counter
   assert.ok(Rules.bossAttackReadout('verdant-9', 'major', 'verdant', 'verdantCanopy', 3).counterplay.includes("RHYTHM COUNTER"));
   assert.ok(gameSource.includes("ASCENSION UPDATE 3.3.7"));
   assert.ok(indexSource.includes("ASCENSION UPDATE 3.3.7"));
-  assert.ok(indexSource.includes("nova-verdant-evasion-rhythm-20261217a"));
+  assert.ok(indexSource.includes("nova-verdant-dash-timing-20261217a"));
   assert.ok(gameSource.includes("const MAX_ACTIVE_ENEMIES = 24;"));
   assert.ok(gameSource.includes("const MAX_ENEMIES = 30"));
   assert.ok(gameSource.includes("game.enemyBullets.length >= 150"));
