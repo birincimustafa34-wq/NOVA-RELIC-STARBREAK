@@ -4,6 +4,7 @@
 - Preserved the `BROOD n/4` label, exclusion of defeated Sporelings, Broodmother summon cadence, four-Sporeling local cap and global enemy limits.
 - Added a regression assertion that the Broodmother render label uses the allocation-free count path.
 - No combat values, spawn rules, save data, entity counts, dependencies or runtime network behavior changed.
+- PR CI [#50156818543](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50156818543) and branch push validation [#50156801506](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50156801506) passed both JavaScript syntax checks and **239/239 regression tests**.
 - This is a source-level allocation reduction; no FPS improvement or device benchmark is claimed.
 
 ## 3.3.7 — Verdant Dash Timing Adaptation

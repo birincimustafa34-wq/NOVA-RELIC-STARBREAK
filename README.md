@@ -5,7 +5,7 @@
 - The visible `BROOD n/4` label counts only living Sporelings with a direct pass over the existing enemy list.
 - The displayed count, Broodmother summoning limits, four-Sporeling profile cap, global 30-enemy limit and all combat behavior remain unchanged.
 - The render path creates no temporary filtered array for this label. This is an allocation cleanup, not a claimed FPS benchmark.
-- Added a source regression test for the live-only count and allocation-free loop. Automated verification is recorded in the QA note after CI completes.
+- Added a source regression test for the live-only count and allocation-free loop. PR CI [#50156818543](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50156818543) passed both syntax checks and **239/239 tests**; details are in the [3.3.8 QA report](docs/testing/2026-12-17-starbreak-3-3-8-brood-counter-render.md).
 
 ## NOVA//RELIC — STARBREAK 3.3.7: VERDANT DASH TIMING ADAPTATION
 

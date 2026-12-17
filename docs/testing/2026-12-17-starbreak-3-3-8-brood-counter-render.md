@@ -20,7 +20,12 @@ The readout now uses a direct loop over the existing enemy array. It still count
 
 ## Automated validation
 
-The PR CI result will be added after the workflow completes. The regression suite includes a source assertion that the brood readout uses the direct loop and contains no filtered-array call.
+GitHub Actions PR validation [#50156818543](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50156818543) and branch push validation [#50156801506](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50156801506) both completed successfully.
+
+- `node --check game-rules.js` — passed.
+- `node --check game.js` — passed.
+- `node --test tests/game-rules.test.cjs` — **239/239 passed, 0 failed**.
+- The added source regression test confirms the render readout counts living Sporelings through a direct loop and does not call `.filter()` in that block.
 
 ## Not performed
 
