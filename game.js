@@ -777,7 +777,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.6</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.7</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button. Press F to auto-aim and fire at the nearest target.</span></div>
@@ -970,6 +970,8 @@
       verdantMotionBias: 0,
       verdantLastDodgeSide: 0,
       verdantDodgeRhythm: 0,
+      verdantLastDashTimingBand: -1,
+      verdantDashTimingScore: 0,
       hitFlash: 0,
       timeSinceHit: 0,
       chillTimer: 0,
@@ -2150,6 +2152,22 @@
     let move = getMoveVector();
     if (!move.x && !move.y) move = { x: Math.cos(p.angle), y: Math.sin(p.angle) };
     p.dashVector = Rules.normalizeVector(move.x, move.y);
+    const verdantAttack = game.boss?.planetId === 'verdant-9' ? game.boss.attack : null;
+    if (verdantAttack?.state === 'tell') {
+      const timingBand = Rules.verdantDashTimingBand(
+        verdantAttack.timer,
+        verdantAttack.warningDuration
+      );
+      if (timingBand >= 0) {
+        p.verdantDashTimingScore = Rules.verdantDashTimingScore(
+          p.verdantDashTimingScore,
+          p.verdantLastDashTimingBand,
+          timingBand,
+          0
+        );
+        p.verdantLastDashTimingBand = timingBand;
+      }
+    }
     p.dashTimer = 0.22;
     p.dashHitTargets = [];
     p.dashWait = p.dashCooldown;
@@ -2343,6 +2361,17 @@
       -1, 1
     );
     const verdantBossActive = game.boss?.planetId === 'verdant-9';
+    if (verdantBossActive) {
+      p.verdantDashTimingScore = Rules.verdantDashTimingScore(
+        p.verdantDashTimingScore,
+        p.verdantLastDashTimingBand,
+        -1,
+        dt
+      );
+    } else {
+      p.verdantDashTimingScore = 0;
+      p.verdantLastDashTimingBand = -1;
+    }
     const dodgeSide = verdantBossActive && Math.abs(motionTarget) >= 0.36 ? Math.sign(motionTarget) : 0;
     p.verdantDodgeRhythm = Rules.verdantEvasionRhythmScore(
       p.verdantDodgeRhythm,
@@ -4154,13 +4183,17 @@
           const predicted = predictPlanetaryPilot(p, 0.82);
           const dodgeRhythm = p.verdantDodgeRhythm || 0;
           const readsEvasionRhythm = dodgeRhythm >= 1.25;
+          const dashTimingScore = p.verdantDashTimingScore || 0;
+          const readsDashTiming = dashTimingScore >= 1.25;
           const orientation = Rules.verdantCanopyOrientation(
             p.verdantMotionBias,
             attackCycle % 8 === 0 ? -1 : 1,
-            dodgeRhythm
+            dodgeRhythm,
+            dashTimingScore
           );
           boss.attack = {
-            type: 'verdantCanopy', state: 'tell', timer: 1.12, orientation, readsEvasionRhythm,
+            type: 'verdantCanopy', state: 'tell', timer: 1.12, warningDuration: 1.12,
+            orientation, readsEvasionRhythm, readsDashTiming,
             rows: Rules.verdantCanopyPattern(W, H, predicted.x, predicted.y, orientation)
           };
           boss.attackTimer = 7.4;
@@ -4168,7 +4201,7 @@
           const predicted = predictPlanetaryPilot(p, 0.56);
           const approach = Rules.normalizeVector(predicted.x - boss.x, predicted.y - boss.y);
           boss.attack = {
-            type: 'verdantNetwork', state: 'tell', timer: 1.16,
+            type: 'verdantNetwork', state: 'tell', timer: 1.16, warningDuration: 1.16,
             networkX: clamp(predicted.x + approach.x * 72, 92, W - 92),
             networkY: clamp(predicted.y + approach.y * 72, 92, H - 92),
             networkAngle: Math.atan2(approach.y, approach.x) + Math.PI / 2
@@ -4176,7 +4209,7 @@
           boss.attackTimer = 5.8;
         } else {
           const profile = Rules.planetBossAttackProfile(boss.planetId, 'major', boss.phase);
-          boss.attack = { type: 'planetary', state: 'tell', timer: profile.warning, angle: angleTo(boss, p) };
+          boss.attack = { type: 'planetary', state: 'tell', timer: profile.warning, warningDuration: profile.warning, angle: angleTo(boss, p) };
           boss.attackTimer = profile.cooldown;
         }
       }
@@ -6402,7 +6435,14 @@
         ctx.setLineDash([10, 7]);
       }
       ctx.setLineDash([]);
-      drawBossLabel(boss, attack.readsEvasionRhythm ? 'THORN CANOPY // RHYTHM COUNTER' : 'THORN CANOPY // THREAD THE STAGGERED GAPS', '#b8ff9c');
+      const canopyLabel = attack.readsEvasionRhythm && attack.readsDashTiming
+        ? 'THORN CANOPY // DOUBLE ADAPTIVE COUNTER'
+        : (attack.readsDashTiming
+          ? 'THORN CANOPY // DASH TIMING COUNTER'
+          : (attack.readsEvasionRhythm
+            ? 'THORN CANOPY // RHYTHM COUNTER'
+            : 'THORN CANOPY // THREAD THE STAGGERED GAPS'));
+      drawBossLabel(boss, canopyLabel, '#b8ff9c');
       ctx.restore();
     }
     if (attack?.type === 'verdantNetwork' && attack.state === 'tell') {

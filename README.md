@@ -1,3 +1,14 @@
+## NOVA//RELIC — STARBREAK 3.3.7: VERDANT DASH TIMING ADAPTATION
+
+**Verdant Colossus now learns repeated dash timing during its visible attack warnings.**
+
+- A successful dash during a Verdant Colossus tell is classified as early, middle or late using that warning's normalized progress. Repeating the same timing band raises a bounded score (maximum 3); it decays by 0.035 per second.
+- Once the score reaches 1.25, the next Phase III Thorn Canopy reverses its first safe opening. The boss locks the route at attack selection and labels the tell **DASH TIMING COUNTER**; when both dash timing and lateral reversal habits are detected, the label becomes **DOUBLE ADAPTIVE COUNTER**.
+- Players can vary dash timing, stop dashing during the tell, or read and follow the three displayed gaps. The existing 1.12-second warning remains unchanged.
+- The memory is player-local and constant-time. No history array, extra entity, projectile, hazard, save field, dependency or network call is introduced. Other bosses and the standard dash cooldown, movement and invulnerability remain unchanged.
+- Existing caps remain **24 active enemies, 30 total enemies, 150 hostile projectiles and 110 hazards**. Automated validation is recorded in the linked QA report after the GitHub Actions run. Manual browser combat, physical-device testing and FPS/thermal benchmarking are not implied by automated checks.
+- Verification details: [3.3.7 QA report](docs/testing/2026-12-17-starbreak-3-3-7-verdant-dash-timing.md).
+
 ## NOVA//RELIC — STARBREAK 3.3.6: EVASION RHYTHM ADAPTATION
 
 **Verdant Colossus now reads both horizontal drift and repeated left-right evasion habits.**
