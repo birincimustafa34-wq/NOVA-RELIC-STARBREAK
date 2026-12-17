@@ -1,3 +1,10 @@
+## 3.3.9 — Basalt Bulwark Profile Allocation Cache
+
+- Cache the fixed `Rules.basaltBulwarkProfile()` result in one frozen runtime constant instead of creating a fresh profile object in damage handling, each Bulwark update and the guard telegraph renderer.
+- Reuse the exact same warning duration, active duration, cooldown, arc half-width, damage multiplier and turn rate. Combat values, guard timing, behavior and telegraph geometry are unchanged.
+- Add a regression assertion that the runtime constructs the profile once and shares it across damage, AI and rendering.
+- PR CI [#50162085784](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50162085784) passed both JavaScript syntax checks and **240/240 regression tests**. No FPS/thermal benchmark is claimed; see the [3.3.9 QA report](docs/testing/2026-12-18-starbreak-3-3-9-basalt-profile-cache.md).
+
 ## 3.3.8 — Brood Counter Render Allocation Cleanup
 
 - Replaced the Broodmother's per-draw `game.enemies.filter(...)` count with a direct loop over the existing bounded enemy list.

@@ -126,9 +126,9 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 3.3.8', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 3.3.8/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.3.8/);
+test('runtime title and stage HUD describe Ascension Update 3.3.9', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 3.3.9/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.3.9/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -408,11 +408,11 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=nova-brood-counter-render-20261217a',
-    'game.js?v=nova-brood-counter-render-20261217a'
+    'game-rules.js?v=nova-basalt-profile-cache-20261218a',
+    'game.js?v=nova-basalt-profile-cache-20261218a'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.8/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
 });
 
 
@@ -745,8 +745,8 @@ test('3.3.4 release labels the campaign and 24 planet-specific enemies in both e
   assert.match(gameSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.match(indexSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.doesNotMatch(gameSource, /20 NEW PLANETARY ENEMIES/);
-  assert.match(gameSource, /ASCENSION UPDATE 3.3.8/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.3.8/);
+  assert.match(gameSource, /ASCENSION UPDATE 3.3.9/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.3.9/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -1204,8 +1204,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 24 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=nova-brood-counter-render-20261217a'));
-  assert.ok(indexSource.includes('game.js?v=nova-brood-counter-render-20261217a'));
+  assert.ok(indexSource.includes('game-rules.js?v=nova-basalt-profile-cache-20261218a'));
+  assert.ok(indexSource.includes('game.js?v=nova-basalt-profile-cache-20261218a'));
 });
 
 
@@ -1612,8 +1612,8 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /function drawMissionBeacon\(/);
   assert.match(gameSource, /MISSION OBJECTIVE/);
   assert.match(indexSource, /id="missionHud"/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.8/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.8/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
 });
 
 
@@ -1690,8 +1690,8 @@ test('planet contracts are optional side objectives with distinct HUD, world mar
   assert.match(gameSource, /game\.waveMode === 'clearing'/);
   assert.match(indexSource, /id="planetContractHud"/);
   assert.match(gameSource, /never block stage or boss progression/i);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.8/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.8/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
 });
 
 
@@ -1835,7 +1835,7 @@ test('Stage 9 stores progression locally and exposes the archive and build repor
   assert.match(gameSource, /function showPilotArchive\(/);
   assert.match(gameSource, /id="pilotArchiveButton"/);
   assert.match(gameSource, /BUILD PROFILE/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.8/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
 });
 
 
@@ -1881,9 +1881,9 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /nova-brood-counter-render-20261217a/);
+  assert.match(indexSource, /nova-basalt-profile-cache-20261218a/);
   assert.match(indexSource, /archivePanel/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.8/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
 });
 
 test('mouse and pen hold-fire clears when the browser cancels the pointer', () => {
@@ -2264,9 +2264,9 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /PREDICTIVE CROSSFIRE \/\/ LEAVE BOTH FANS/);
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
-  assert.match(indexSource, /nova-brood-counter-render-20261217a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.8/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.8/);
+  assert.match(indexSource, /nova-basalt-profile-cache-20261218a/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
 
   const unchanged = [
     ['pyraxis', 'midboss', 1420],
@@ -2430,9 +2430,9 @@ test('Stage 17 runtime keeps one world device, bounds its effect lifetime and ex
   assert.match(gameSource, /player\.arenaWardTimer/);
   assert.match(indexSource, /id="arenaInteractionHud"/);
   assert.match(indexSource, /id="touchInteract"/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.8/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.8/);
-  assert.match(indexSource, /nova-brood-counter-render-20261217a/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(indexSource, /nova-basalt-profile-cache-20261218a/);
 });
 
   
@@ -2677,9 +2677,9 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   assert.match(gameSource, /CHALLENGE BEST SCORES/);
   assert.match(indexSource, /\.challengeGrid/);
   assert.match(indexSource, /\.challengePanel/);
-  assert.match(indexSource, /nova-brood-counter-render-20261217a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.8/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.8/);
+  assert.match(indexSource, /nova-basalt-profile-cache-20261218a/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
 });
 
 
@@ -2750,9 +2750,9 @@ test('Stage 19 exposes reduced-motion controls, accessible labels and minimum bu
   assert.match(indexSource, /aria-describedby="gameControlHelp"/);
   assert.match(indexSource, /tabindex="0" role="img"/);
   assert.match(indexSource, /aria-hidden="false"/);
-  assert.match(indexSource, /nova-brood-counter-render-20261217a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.8/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.8/);
+  assert.match(indexSource, /nova-basalt-profile-cache-20261218a/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
 });
 
 
@@ -3090,9 +3090,9 @@ test('3.3.3 wires charged Pulse counterplay through the existing sever and ancho
   assert.match(gameSource, /MYCELIAL NETWORK SEVERED/);
   assert.match(gameSource, /SHOOT NODE OR Q PULSE/);
   assert.match(gameSource, /SHOOT \/ Q PULSE/);
-  assert.match(indexSource, /nova-brood-counter-render-20261217a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.8/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.8/);
+  assert.match(indexSource, /nova-basalt-profile-cache-20261218a/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
   assert.match(gameSource, /const MAX_ACTIVE_ENEMIES = 24;/);
   assert.match(gameSource, /const MAX_ENEMIES = 30/);
   assert.match(gameSource, /game\.enemyBullets\.length >= 150/);
@@ -3146,7 +3146,7 @@ test('3.3.5 Verdant canopy reads smoothed horizontal drift while keeping neutral
   );
   assert.match(choice, /Rules\.verdantCanopyOrientation\(\s*p\.verdantMotionBias/);
   assert.match(choice, /rows: Rules\.verdantCanopyPattern\(W, H, predicted\.x, predicted\.y, orientation\)/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.8/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.9/);
 });
 
 test('3.3.4 gates Thorn Canopy to Verdant Colossus phase III and documents its counterplay', () => {
@@ -3181,9 +3181,9 @@ test('3.3.4 gates Thorn Canopy to Verdant Colossus phase III and documents its c
   assert.match(gameSource, /const MAX_ENEMIES = 30/);
   assert.match(gameSource, /game\.enemyBullets\.length >= 150/);
   assert.match(gameSource, /game\.enemyHazards\.length >= 110/);
-  assert.match(indexSource, /nova-brood-counter-render-20261217a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.8/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.8/);
+  assert.match(indexSource, /nova-basalt-profile-cache-20261218a/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
 });
 
 
@@ -3232,9 +3232,9 @@ test('3.3.6 Verdant Colossus locks and visibly labels its evasion-rhythm counter
   const verdantBoss = Rules.bossCodexIntel('verdant-9').find(entry => entry.encounter === 'major');
   assert.match(verdantBoss.phaseCounterplay[2], /reversals/);
   assert.ok(Rules.bossAttackReadout('verdant-9', 'major', 'verdant', 'verdantCanopy', 3).counterplay.includes("RHYTHM COUNTER"));
-  assert.ok(gameSource.includes("ASCENSION UPDATE 3.3.8"));
-  assert.ok(indexSource.includes("ASCENSION UPDATE 3.3.8"));
-  assert.ok(indexSource.includes("nova-brood-counter-render-20261217a"));
+  assert.ok(gameSource.includes("ASCENSION UPDATE 3.3.9"));
+  assert.ok(indexSource.includes("ASCENSION UPDATE 3.3.9"));
+  assert.ok(indexSource.includes("nova-basalt-profile-cache-20261218a"));
   assert.ok(gameSource.includes("const MAX_ACTIVE_ENEMIES = 24;"));
   assert.ok(gameSource.includes("const MAX_ENEMIES = 30"));
   assert.ok(gameSource.includes("game.enemyBullets.length >= 150"));
@@ -3286,8 +3286,8 @@ test('3.3.7 Verdant Colossus records dash timing only during visible warnings', 
   assert.match(choice, /warningDuration: 1\.12/);
   assert.match(draw, /THORN CANOPY \/\/ DASH TIMING COUNTER/);
   assert.match(draw, /THORN CANOPY \/\/ DOUBLE ADAPTIVE COUNTER/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.8/);
-  assert.match(indexSource, /nova-brood-counter-render-20261217a/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(indexSource, /nova-basalt-profile-cache-20261218a/);
 });
 
 test('3.3.8 Broodmother brood readout counts live Sporelings without filtered-array allocation', () => {
@@ -3302,4 +3302,13 @@ test('3.3.8 Broodmother brood readout counts live Sporelings without filtered-ar
   assert.match(broodReadout, /!candidate\.dead && candidate\.type === 'sporeling'/);
   assert.doesNotMatch(broodReadout, /\.filter\s*\(/);
   assert.match(broodReadout, /BROOD \$\{count\}\/4/);
+});
+
+test('3.3.9 Basalt Bulwark profile is created once and shared by damage, AI and rendering', () => {
+  assert.match(gameSource, /const BASALT_BULWARK_PROFILE = Object\.freeze\(Rules\.basaltBulwarkProfile\(\)\);/);
+  assert.equal((gameSource.match(/Rules\.basaltBulwarkProfile\(\)/g) || []).length, 1);
+  assert.match(gameSource, /const guardProfile = BASALT_BULWARK_PROFILE;/);
+  assert.match(gameSource, /const profile = BASALT_BULWARK_PROFILE; enemy\.guardActive/);
+  assert.match(gameSource, /enemy\.guardAngle - BASALT_BULWARK_PROFILE\.arcHalfWidth/);
+  assert.match(gameSource, /enemy\.guardAngle \+ BASALT_BULWARK_PROFILE\.arcHalfWidth/);
 });
