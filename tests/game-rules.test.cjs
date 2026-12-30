@@ -408,8 +408,8 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=nova-spawn-cap-filter-20261231a',
-    'game.js?v=nova-spawn-cap-filter-20261231a'
+    'game-rules.js?v=nova-world-roster-20261231b',
+    'game.js?v=nova-world-roster-20261231b'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.10/);
@@ -1917,7 +1917,7 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /nova-spawn-cap-filter-20261231a/);
+  assert.match(indexSource, /nova-world-roster-20261231b/);
   assert.match(indexSource, /archivePanel/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.10/);
 });
@@ -2300,7 +2300,7 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /PREDICTIVE CROSSFIRE \/\/ LEAVE BOTH FANS/);
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
-  assert.match(indexSource, /nova-spawn-cap-filter-20261231a/);
+  assert.match(indexSource, /nova-world-roster-20261231b/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.10/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.10/);
 
@@ -2468,7 +2468,7 @@ test('Stage 17 runtime keeps one world device, bounds its effect lifetime and ex
   assert.match(indexSource, /id="touchInteract"/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.10/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.10/);
-  assert.match(indexSource, /nova-spawn-cap-filter-20261231a/);
+  assert.match(indexSource, /nova-world-roster-20261231b/);
 });
 
   
@@ -2713,7 +2713,7 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   assert.match(gameSource, /CHALLENGE BEST SCORES/);
   assert.match(indexSource, /\.challengeGrid/);
   assert.match(indexSource, /\.challengePanel/);
-  assert.match(indexSource, /nova-spawn-cap-filter-20261231a/);
+  assert.match(indexSource, /nova-world-roster-20261231b/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.10/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.10/);
 });
@@ -2786,7 +2786,7 @@ test('Stage 19 exposes reduced-motion controls, accessible labels and minimum bu
   assert.match(indexSource, /aria-describedby="gameControlHelp"/);
   assert.match(indexSource, /tabindex="0" role="img"/);
   assert.match(indexSource, /aria-hidden="false"/);
-  assert.match(indexSource, /nova-spawn-cap-filter-20261231a/);
+  assert.match(indexSource, /nova-world-roster-20261231b/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.10/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.10/);
 });
@@ -2988,13 +2988,14 @@ test('Stage 21 keeps every full planetary roster species-exclusive', () => {
 test('Stage 21 gives each world a full-campaign encounter cycle made only of native roles', () => {
   const campaigns = {
     'nova-prime': { stages: 25, roles: ['pressure','artillery','tank','striker','control','support','skirmish'] },
-    pyraxis: { stages: 18, roles: ['pressure','artillery','skirmish','control','striker','tank'] },
+    pyraxis: { stages: 18, roles: ['pressure','artillery','skirmish','control','striker','tank','support'] },
     glaciera: { stages: 15, roles: ['tank','skirmish','artillery','support','control','striker'] },
     'verdant-9': { stages: 20, roles: ['striker','swarm','artillery','control','support','tank'] }
   };
   for (const [planetId, config] of Object.entries(campaigns)) {
-    const unlocked = Rules.planetEnemyTypes(planetId, config.stages).filter(type => type !== 'sporeling');
+    const unlocked = Rules.planetEnemyTypes(planetId, config.stages).filter(type => type !== 'sporeling' && type !== 'splitter');
     const observed = new Set();
+    const observedTypes = new Set();
     for (let spawnIndex = 0; spawnIndex < 32; spawnIndex++) {
       const plan = Rules.planetEncounterPlan(planetId, config.stages, spawnIndex, unlocked);
       assert.ok(plan && plan.types.length > 0, planetId + ' should always have an encounter choice');
@@ -3002,9 +3003,13 @@ test('Stage 21 gives each world a full-campaign encounter cycle made only of nat
       assert.ok(config.roles.includes(plan.role), planetId + ' selected an unthemed role: ' + plan.role);
       assert.ok(plan.types.every(type => unlocked.includes(type)), planetId + ' selected a locked species');
       observed.add(plan.role);
+      for (const type of plan.types) observedTypes.add(type);
     }
     assert.deepEqual([...observed].sort(), [...config.roles].sort(), planetId + ' should use every native combat role');
+    assert.deepEqual([...observedTypes].sort(), [...unlocked].sort(), planetId + ' should offer every native species through its full-campaign role cycle');
   }
+  const novaRoster = Rules.planetEnemyTypes('nova-prime', 25);
+  assert.deepEqual(Rules.planetarySpecialSpawnTypes('nova-prime', novaRoster, 25, 4), ['splitter']);
 });
 
 test('Stage 21 preserves enemy, projectile and hazard budgets for low-power hardware', () => {
@@ -3126,7 +3131,7 @@ test('3.3.3 wires charged Pulse counterplay through the existing sever and ancho
   assert.match(gameSource, /MYCELIAL NETWORK SEVERED/);
   assert.match(gameSource, /SHOOT NODE OR Q PULSE/);
   assert.match(gameSource, /SHOOT \/ Q PULSE/);
-  assert.match(indexSource, /nova-spawn-cap-filter-20261231a/);
+  assert.match(indexSource, /nova-world-roster-20261231b/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.10/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.10/);
   assert.match(gameSource, /const MAX_ACTIVE_ENEMIES = 24;/);
@@ -3217,7 +3222,7 @@ test('3.3.4 gates Thorn Canopy to Verdant Colossus phase III and documents its c
   assert.match(gameSource, /const MAX_ENEMIES = 30/);
   assert.match(gameSource, /game\.enemyBullets\.length >= 150/);
   assert.match(gameSource, /game\.enemyHazards\.length >= 110/);
-  assert.match(indexSource, /nova-spawn-cap-filter-20261231a/);
+  assert.match(indexSource, /nova-world-roster-20261231b/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.10/);
   assert.match(indexSource, /ASCENSION UPDATE 3\.3\.10/);
 });
@@ -3270,7 +3275,7 @@ test('3.3.6 Verdant Colossus locks and visibly labels its evasion-rhythm counter
   assert.ok(Rules.bossAttackReadout('verdant-9', 'major', 'verdant', 'verdantCanopy', 3).counterplay.includes("RHYTHM COUNTER"));
   assert.ok(gameSource.includes("ASCENSION UPDATE 3.3.10"));
   assert.ok(indexSource.includes("ASCENSION UPDATE 3.3.10"));
-  assert.ok(indexSource.includes("nova-spawn-cap-filter-20261231a"));
+  assert.ok(indexSource.includes("nova-world-roster-20261231b"));
   assert.ok(gameSource.includes("const MAX_ACTIVE_ENEMIES = 24;"));
   assert.ok(gameSource.includes("const MAX_ENEMIES = 30"));
   assert.ok(gameSource.includes("game.enemyBullets.length >= 150"));
@@ -3323,7 +3328,7 @@ test('3.3.7 Verdant Colossus records dash timing only during visible warnings', 
   assert.match(draw, /THORN CANOPY \/\/ DASH TIMING COUNTER/);
   assert.match(draw, /THORN CANOPY \/\/ DOUBLE ADAPTIVE COUNTER/);
   assert.match(gameSource, /ASCENSION UPDATE 3\.3\.10/);
-  assert.match(indexSource, /nova-spawn-cap-filter-20261231a/);
+  assert.match(indexSource, /nova-world-roster-20261231b/);
 });
 
 test('3.3.8 Broodmother brood readout counts live Sporelings without filtered-array allocation', () => {

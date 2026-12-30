@@ -5,7 +5,7 @@
 - Earlier unlocks: Ashwing/Vent Caller on Pyraxis (8/10), Aurora Lancer/Snow Seer on Glaciera (9/9), and Rootweaver/Mycelial Oracle/Bloom Broodmother/Thorn Titan on Verdant-9 (7/9/11/12). Bosses, enemy mechanics, global caps and planet identity remain unchanged.
 - Replace the chain of per-archetype candidate filters and the separate planetary-cap pass with one stable filter against a combined immutable cap table.
 - Preserve all 16 shared-archetype limits and all 24 planet-exclusive limits exactly; dead enemies remain excluded from active counts and candidate order is unchanged.
-- Spawn probabilities, special-spawn priority, encounter planning, wave pacing, enemy stats and global entity/projectile/hazard budgets are unchanged.
+- Preserve special-spawn priorities, wave timing, enemy stats and global entity/projectile/hazard budgets. Pyraxis' encounter cycle now includes its native support role, making Ash Mason a valid normal-spawn option after its stage-16 unlock.
 - Added regression coverage for every shared cap, cap-table separation and the single-pass spawn filter. No FPS or thermal benchmark is claimed.
 
 ## 3.3.9 — Basalt Bulwark Profile Allocation Cache

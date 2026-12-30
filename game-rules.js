@@ -632,7 +632,7 @@
       }
     },
     pyraxis: {
-      cycle: ['pressure', 'artillery', 'skirmish', 'control', 'striker', 'tank', 'pressure'],
+      cycle: ['pressure', 'artillery', 'skirmish', 'control', 'striker', 'tank', 'support', 'pressure'],
       conflicts: {
         fissureSower: ['ashwing', 'ventCaller', 'pyroclastCourier'],
         ashwing: ['fissureSower', 'pyroclastCourier'],
