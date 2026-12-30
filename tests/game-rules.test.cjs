@@ -977,7 +977,9 @@ test('all four planets have separate staged rosters and distinct enemy identitie
   assert.equal(Rules.planetEnemyTypes('verdant-9', 4).includes('pollenHexer'), true);
   assert.equal(Rules.planetEnemyTypes('nova-prime', 2).includes('riftReaver'), false);
   assert.equal(Rules.planetEnemyTypes('nova-prime', 3).includes('riftReaver'), true);
-});test('each planet reaches at least nine native enemy species by its mid-campaign checkpoint', () => {
+});
+
+test('each planet reaches at least nine native enemy species by its mid-campaign checkpoint', () => {
   const checkpoints = {
     'nova-prime': { stage: 15, campaign: 25 },
     pyraxis: { stage: 10, campaign: 18 },
