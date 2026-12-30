@@ -3314,14 +3314,14 @@ test('3.3.9 Basalt Bulwark profile is created once and shared by damage, AI and 
 });
 
 test('3.3.10 applies all shared and planetary spawn caps in one candidate filter pass', () => {
-  const sharedCaps = gameSource.match(/const STANDARD_ENEMY_ACTIVE_CAPS = Object\\.freeze\\(\\{([\\s\\S]*?)\\n  \\}\\);/);
-  const combinedCaps = /const ENEMY_SPAWN_ACTIVE_CAPS = Object\\.freeze\\(\\{\\s*\\.\\.\\.PLANETARY_ENEMY_ACTIVE_CAPS,\\s*\\.\\.\\.STANDARD_ENEMY_ACTIVE_CAPS\\s*\\}\\);/;
-  const planetaryCaps = gameSource.match(/const PLANETARY_ENEMY_ACTIVE_CAPS = Object\\.freeze\\(\\{([\\s\\S]*?)\\n  \\}\\);/);
+  const sharedCaps = gameSource.match(/const STANDARD_ENEMY_ACTIVE_CAPS = Object\.freeze\(\{([\s\S]*?)\n  \}\);/);
+  const combinedCaps = /const ENEMY_SPAWN_ACTIVE_CAPS = Object\.freeze\(\{\s*\.\.\.PLANETARY_ENEMY_ACTIVE_CAPS,\s*\.\.\.STANDARD_ENEMY_ACTIVE_CAPS\s*\}\);/;
+  const planetaryCaps = gameSource.match(/const PLANETARY_ENEMY_ACTIVE_CAPS = Object\.freeze\(\{([\s\S]*?)\n  \}\);/);
   assert.ok(sharedCaps, 'shared archetype caps must remain explicit');
   assert.ok(planetaryCaps, 'planet-exclusive caps must remain explicit');
   assert.match(gameSource, combinedCaps);
-  const sharedEntries = [...sharedCaps[1].matchAll(/([A-Za-z][A-Za-z0-9]*): (\\d+)/g)];
-  const planetaryEntries = [...planetaryCaps[1].matchAll(/([A-Za-z][A-Za-z0-9]*): (\\d+)/g)];
+  const sharedEntries = [...sharedCaps[1].matchAll(/([A-Za-z][A-Za-z0-9]*): (\d+)/g)];
+  const planetaryEntries = [...planetaryCaps[1].matchAll(/([A-Za-z][A-Za-z0-9]*): (\d+)/g)];
   assert.equal(sharedEntries.length, 16);
   assert.equal(planetaryEntries.length, 24);
   const planetaryKeys = new Set(planetaryEntries.map(([, type]) => type));
@@ -3333,8 +3333,8 @@ test('3.3.10 applies all shared and planetary spawn caps in one candidate filter
     cryoSapper: 1, auroraLancer: 1, rootweaver: 2, bloomBroodmother: 1
   });
   const spawn = gameSource.slice(gameSource.indexOf('function spawnEnemy()'), gameSource.indexOf('function spawnHerald()'));
-  assert.equal((spawn.match(/types = types\\.filter\\(/g) || []).length, 1);
-  assert.doesNotMatch(spawn, /types\\.includes\\(/);
-  assert.match(spawn, /const cap = ENEMY_SPAWN_ACTIVE_CAPS\\[type\\]/);
-  assert.match(spawn, /return !cap \\|\\| \\(activeTypes\\[type\\] \\|\\| 0\\) < cap/);
+  assert.equal((spawn.match(/types = types\.filter\(/g) || []).length, 1);
+  assert.doesNotMatch(spawn, /types\.includes\(/);
+  assert.match(spawn, /const cap = ENEMY_SPAWN_ACTIVE_CAPS\[type\]/);
+  assert.match(spawn, /return !cap \|\| \(activeTypes\[type\] \|\| 0\) < cap/);
 });
