@@ -1,3 +1,10 @@
+## 3.3.10 — Consolidated Enemy Spawn Cap Filtering
+
+- Replace the chain of per-archetype candidate filters and the separate planetary-cap pass with one stable filter against a combined immutable cap table.
+- Preserve all 16 shared-archetype limits and all 24 planet-exclusive limits exactly; dead enemies remain excluded from active counts and candidate order is unchanged.
+- Spawn probabilities, special-spawn priority, encounter planning, wave pacing, enemy stats and global entity/projectile/hazard budgets are unchanged.
+- Added regression coverage for every shared cap, cap-table separation and the single-pass spawn filter. No FPS or thermal benchmark is claimed.
+
 ## 3.3.9 — Basalt Bulwark Profile Allocation Cache
 
 - Cache the fixed `Rules.basaltBulwarkProfile()` result in one frozen runtime constant instead of creating a fresh profile object in damage handling, each Bulwark update and the guard telegraph renderer.
