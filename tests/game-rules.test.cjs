@@ -977,7 +977,35 @@ test('all four planets have separate staged rosters and distinct enemy identitie
   assert.equal(Rules.planetEnemyTypes('verdant-9', 4).includes('pollenHexer'), true);
   assert.equal(Rules.planetEnemyTypes('nova-prime', 2).includes('riftReaver'), false);
   assert.equal(Rules.planetEnemyTypes('nova-prime', 3).includes('riftReaver'), true);
-});test('planet-exclusive enemies expose the expected tactical mechanics', () => {
+});test('each planet reaches at least nine native enemy species by its mid-campaign checkpoint', () => {
+  const checkpoints = {
+    'nova-prime': { stage: 15, campaign: 25 },
+    pyraxis: { stage: 10, campaign: 18 },
+    glaciera: { stage: 9, campaign: 15 },
+    'verdant-9': { stage: 12, campaign: 20 }
+  };
+  for (const [planetId, checkpoint] of Object.entries(checkpoints)) {
+    const fullRoster = Rules.planetEnemyTypes(planetId, checkpoint.campaign)
+      .filter(type => type !== 'sporeling');
+    assert.ok(fullRoster.length >= 10, planetId + ' must have at least ten native combat species');
+
+    const unlocked = Rules.planetEnemyTypes(planetId, checkpoint.stage)
+      .filter(type => type !== 'sporeling');
+    assert.ok(unlocked.length >= 9,
+      planetId + ' has only ' + unlocked.length + ' native enemies by stage ' + checkpoint.stage);
+
+    const offered = new Set();
+    for (let spawnIndex = 0; spawnIndex < 16; spawnIndex++) {
+      const plan = Rules.planetEncounterPlan(planetId, checkpoint.stage, spawnIndex, unlocked);
+      assert.ok(plan && plan.types.length > 0, planetId + ' has an empty encounter plan');
+      for (const type of plan.types) offered.add(type);
+    }
+    assert.ok(offered.size >= 9,
+      planetId + ' encounter director exposes only ' + offered.size + ' species by its checkpoint');
+  }
+});
+
+test('planet-exclusive enemies expose the expected tactical mechanics', () => {
   for (const type of ['cindermaw', 'embercoil', 'magmaMortar', 'fissureSower', 'aegisWarden', 'phaseWraith']) {
     const stats = Rules.enemyStats(type, 5, 'normal', 1.42);
     assert.ok(stats.hp > 0 && stats.speed > 0 && stats.damage > 0 && stats.radius > 0, type);
@@ -1204,8 +1232,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 24 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=nova-spawn-cap-filter-20261231a'));
-  assert.ok(indexSource.includes('game.js?v=nova-spawn-cap-filter-20261231a'));
+  assert.ok(indexSource.includes('game-rules.js?v=nova-world-roster-20261231b'));
+  assert.ok(indexSource.includes('game.js?v=nova-world-roster-20261231b'));
 });
 
 
@@ -1216,8 +1244,10 @@ test('Pyraxis enemy unlocks introduce siege and area-denial roles without changi
   assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 4), ['cindermaw', 'slagBurrower', 'magmaMortar', 'embercoil', 'emberBomber']);
   assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 6), ['cindermaw', 'slagBurrower', 'magmaMortar', 'embercoil', 'emberBomber']);
   assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 7), ['cindermaw', 'slagBurrower', 'magmaMortar', 'embercoil', 'emberBomber', 'fissureSower', 'obsidianReaver']);
-  assert.equal(Rules.planetEnemyTypes('pyraxis', 8).includes('ashwing'), false);
-  assert.equal(Rules.planetEnemyTypes('pyraxis', 9).includes('ashwing'), true);
+  assert.equal(Rules.planetEnemyTypes('pyraxis', 7).includes('ashwing'), false);
+  assert.equal(Rules.planetEnemyTypes('pyraxis', 8).includes('ashwing'), true);
+  assert.equal(Rules.planetEnemyTypes('pyraxis', 9).includes('ventCaller'), false);
+  assert.equal(Rules.planetEnemyTypes('pyraxis', 10).includes('ventCaller'), true);
   assert.equal(Rules.planetEnemyTypes('pyraxis', 12).includes('basaltBulwark'), false);
   assert.equal(Rules.planetEnemyTypes('pyraxis', 13).includes('basaltBulwark'), true);
   assert.equal(Rules.planetEnemyTypes('pyraxis', 18).length, 12);
@@ -1284,8 +1314,10 @@ test('Verdant-9 unlocks a fully exclusive biological roster from the opening sta
   assert.equal(catalog.find(enemy => enemy.id === 'sporeWeaver').role, 'Rooting skirmisher');
   assert.equal(catalog.find(enemy => enemy.id === 'thornback').unlockStage, 3);
   assert.equal(catalog.find(enemy => enemy.id === 'sporeWeaver').unlockStage, 7);
-  assert.equal(catalog.find(enemy => enemy.id === 'rootweaver').unlockStage, 10);
-  assert.equal(catalog.find(enemy => enemy.id === 'bloomBroodmother').unlockStage, 14);
+  assert.equal(catalog.find(enemy => enemy.id === 'rootweaver').unlockStage, 7);
+  assert.equal(catalog.find(enemy => enemy.id === 'mycelialOracle').unlockStage, 9);
+  assert.equal(catalog.find(enemy => enemy.id === 'bloomBroodmother').unlockStage, 11);
+  assert.equal(catalog.find(enemy => enemy.id === 'thornTitan').unlockStage, 12);
   assert.equal(catalog.find(enemy => enemy.id === 'sporeling').unlockStage, 14);
 });
 
@@ -1316,8 +1348,10 @@ test('Rift Relay unlocks on Nova Prime stage nine and remains exclusive to that 
   assert.equal(Rules.planetEnemyTypes('glaciera', 15).includes('relay'), false);
   assert.equal(Rules.planetEnemyTypes('glaciera', 7).includes('cryoSapper'), false);
   assert.equal(Rules.planetEnemyTypes('glaciera', 8).includes('cryoSapper'), true);
-  assert.equal(Rules.planetEnemyTypes('glaciera', 10).includes('auroraLancer'), false);
-  assert.equal(Rules.planetEnemyTypes('glaciera', 11).includes('auroraLancer'), true);
+  assert.equal(Rules.planetEnemyTypes('glaciera', 8).includes('auroraLancer'), false);
+  assert.equal(Rules.planetEnemyTypes('glaciera', 9).includes('auroraLancer'), true);
+  assert.equal(Rules.planetEnemyTypes('glaciera', 8).includes('snowSeer'), false);
+  assert.equal(Rules.planetEnemyTypes('glaciera', 9).includes('snowSeer'), true);
   assert.equal(Rules.planetEnemyTypes('verdant-9', 20).includes('relay'), false);
 
   const entry = Rules.planetEnemyCatalog().find(planet => planet.id === 'nova-prime')
@@ -2159,7 +2193,7 @@ test('planet encounter planning skips roles until their native species unlock', 
   assert.ok(opening.every(plan => plan.usedFallback === false));
 
   const verdantBrood = Rules.planetEncounterPlan(
-    'verdant-9', 14, 4, Rules.planetEnemyTypes('verdant-9', 14)
+    'verdant-9', 11, 7, Rules.planetEnemyTypes('verdant-9', 11)
   );
   assert.equal(verdantBrood.role, 'swarm');
   assert.deepEqual(verdantBrood.types, ['bloomBroodmother']);

@@ -433,15 +433,15 @@
     ],
     pyraxis: [
       ['cindermaw',1],['slagBurrower',1],['magmaMortar',3],['embercoil',4],['emberBomber',4],
-      ['fissureSower',7],['obsidianReaver',7],['ashwing',9],['ventCaller',11],['basaltBulwark',13],['ashMason',16],['pyroclastCourier',15]
+      ['fissureSower',7],['obsidianReaver',7],['ashwing',8],['ventCaller',10],['basaltBulwark',13],['ashMason',16],['pyroclastCourier',15]
     ],
     glaciera: [
       ['aegisWarden',1],['frostHowler',1],['phaseWraith',3],['crystalMason',4],['shardcaster',5],
-      ['mirrorStag',7],['cryoSapper',8],['auroraLancer',11],['snowSeer',12],['avalancheManta',14],['hailScribe',13]
+      ['mirrorStag',7],['cryoSapper',8],['auroraLancer',9],['snowSeer',9],['avalancheManta',14],['hailScribe',13]
     ],
     'verdant-9': [
       ['vinePouncer',1],['thornback',3],['pollenHexer',4],['sporeWeaver',7],['seedMortar',8],
-      ['rootweaver',10],['mycelialOracle',12],['bloomBroodmother',14],['sporeling',14],['thornTitan',16],['mycelialBloom',17]
+      ['rootweaver',7],['mycelialOracle',9],['bloomBroodmother',11],['sporeling',14],['thornTitan',12],['mycelialBloom',17]
     ]
   };
 
