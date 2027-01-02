@@ -126,9 +126,9 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
   assert.ok(lancer.score > 100);
 });
 
-test('runtime title and stage HUD describe Ascension Update 3.3.9', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 3.3.10/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.3.10/);
+test('runtime title and stage HUD describe Ascension Update 3.3.11', () => {
+  assert.match(gameSource, /ASCENSION UPDATE 3.3.11/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.3.11/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -741,12 +741,12 @@ test('Splitter Colossus divides into two bouncing fragments with a damaging trai
 });
 
 
-test('3.3.4 release labels the campaign and 24 planet-specific enemies in both entry screens', () => {
+test('3.3.11 release labels the campaign and 24 planet-specific enemies in both entry screens', () => {
   assert.match(gameSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.match(indexSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.doesNotMatch(gameSource, /20 NEW PLANETARY ENEMIES/);
-  assert.match(gameSource, /ASCENSION UPDATE 3.3.10/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.3.10/);
+  assert.match(gameSource, /ASCENSION UPDATE 3.3.11/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.3.11/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -3287,8 +3287,8 @@ test('3.3.6 Verdant Colossus locks and visibly labels its evasion-rhythm counter
   const verdantBoss = Rules.bossCodexIntel('verdant-9').find(entry => entry.encounter === 'major');
   assert.match(verdantBoss.phaseCounterplay[2], /reversals/);
   assert.ok(Rules.bossAttackReadout('verdant-9', 'major', 'verdant', 'verdantCanopy', 3).counterplay.includes("RHYTHM COUNTER"));
-  assert.ok(gameSource.includes("ASCENSION UPDATE 3.3.10"));
-  assert.ok(indexSource.includes("ASCENSION UPDATE 3.3.10"));
+  assert.ok(gameSource.includes("ASCENSION UPDATE 3.3.11"));
+  assert.ok(indexSource.includes("ASCENSION UPDATE 3.3.11"));
   assert.ok(indexSource.includes("nova-elite-resonance-20270102a"));
   assert.ok(gameSource.includes("const MAX_ACTIVE_ENEMIES = 24;"));
   assert.ok(gameSource.includes("const MAX_ENEMIES = 30"));
