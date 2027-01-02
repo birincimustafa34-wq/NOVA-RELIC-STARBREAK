@@ -1277,8 +1277,8 @@ test('Volcanic fissures have readable warning, short active time, recovery and c
 
 test('Pyraxis runtime uses bounded spawns, a capped fissure pool and one-hit activation', () => {
   assert.match(gameSource, /const MAX_VOLCANIC_HAZARDS = 8/);
-  assert.match(gameSource, /activeMortars >= 1/);
-  assert.match(gameSource, /activeFissureSowers >= 2/);
+  assert.match(gameSource, /magmaMortar: 1/);
+  assert.match(gameSource, /fissureSower: 2/);
   assert.match(gameSource, /game\.volcanicHazards\.length >= MAX_VOLCANIC_HAZARDS/);
   assert.match(gameSource, /hazard\.state === 'warning'/);
   assert.match(gameSource, /hazard\.state === 'active'/);
@@ -1324,8 +1324,8 @@ test('Verdant-9 unlocks a fully exclusive biological roster from the opening sta
 });
 
 test('Verdant-9 runtime caps specialist spawns and gives root effects readable counterplay', () => {
-  assert.match(gameSource, /activeThornbacks >= 2/);
-  assert.match(gameSource, /activeSporeWeavers >= 2/);
+  assert.match(gameSource, /thornback: 2/);
+  assert.match(gameSource, /sporeWeaver: 2/);
   assert.match(gameSource, /function fireThornbackBurst/);
   assert.match(gameSource, /function fireSporeWeaverVolley/);
   assert.match(gameSource, /bullet\.rootDuration/);
@@ -1335,8 +1335,8 @@ test('Verdant-9 runtime caps specialist spawns and gives root effects readable c
   assert.match(gameSource, /SPORE FAN \/\/ EVADE/);
   assert.match(gameSource, /shape: 'thorn'/);
   assert.match(gameSource, /shape: 'spore'/);
-  assert.match(gameSource, /activeRootweavers >= 2/);
-  assert.match(gameSource, /activeBroodmothers >= 1/);
+  assert.match(gameSource, /rootweaver: 2/);
+  assert.match(gameSource, /bloomBroodmother: 1/);
   assert.match(gameSource, /function spawnSporeling\(/);
   assert.match(gameSource, /BROOD RELEASE/);
   assert.match(gameSource, /ROOT WALL \/\/ CROSS AFTER IT FADES/);
@@ -1399,7 +1399,7 @@ test('Rift Relay has bounded support stats at the Nova Prime unlock stage', () =
 });
 
 test('Rift Relay runtime caps its presence and gives the ally a readable temporary shield link', () => {
-  assert.match(gameSource, /activeRelays >= 1/);
+  assert.match(gameSource, /relay: 1/);
   assert.match(gameSource, /Rules\.relayCanShieldTarget\(target, enemy\.id, targetDistance, profile\.range\)/);
   assert.match(gameSource, /target\.shieldHp = profile\.shield/);
   assert.match(gameSource, /enemy\.relayShieldTimer = Math\.max/);
@@ -2084,7 +2084,7 @@ test('Stage 12 avoids paired control effects across the four planetary ecosystem
   assert.equal(nova.types.includes('nullAnchor'), false);
 
   const pyraxis = Rules.planetEncounterPlan(
-    'pyraxis', 15, 3, Rules.planetEnemyTypes('pyraxis', 15), { ashwing: 1 }
+    'pyraxis', 15, 5, Rules.planetEnemyTypes('pyraxis', 15), { ashwing: 1 }
   );
   assert.equal(pyraxis.role, 'control');
   assert.equal(pyraxis.types.includes('fissureSower'), false);
