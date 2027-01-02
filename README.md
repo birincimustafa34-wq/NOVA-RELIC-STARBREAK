@@ -11,6 +11,11 @@
 
 
 
+
+## Development roadmap
+
+The 18-stage **[World Evolution Roadmap](ROADMAP.md)** defines the planned enemy, combat, boss, planetary presentation, audio, and performance work after 3.3.11. It is a proposal, not a list of completed features.
+
 ## NOVA//RELIC — STARBREAK 3.3.8: BROOD COUNTER RENDER CLEANUP
 
 **The Verdant Broodmother's live brood readout no longer allocates a temporary filtered array during rendering.**
