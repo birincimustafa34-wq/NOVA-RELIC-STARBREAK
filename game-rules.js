@@ -410,18 +410,50 @@
     }
   };
 
+  const ELITE_TRAIT_PLANETARY_PROFILES = Object.freeze({
+    'nova-prime': Object.freeze({
+      id: 'rift-echo', name: 'RIFT ECHO', mechanic: 'rift-echo',
+      warning: 0.78, duration: 0.2, cooldown: 6.2,
+      projectileSpeed: 248, damageScale: 0.34,
+      counterplay: 'Shift laterally after the lock; the echo shot replays the marked lane.'
+    }),
+    pyraxis: Object.freeze({
+      id: 'cinder-wake', name: 'CINDER WAKE', mechanic: 'cinder-wake',
+      warning: 0.82, duration: 0.2, cooldown: 6.5,
+      damageScale: 0.24, laneHalfLength: 92, hazardDuration: 1.7, hazardRadius: 10,
+      counterplay: 'Leave the glowing cross-lane before it hardens into a burning seam.'
+    }),
+    glaciera: Object.freeze({
+      id: 'cryo-fan', name: 'CRYO FAN', mechanic: 'cryo-fan',
+      warning: 0.78, duration: 0.2, cooldown: 6.3,
+      projectileSpeed: 228, shotSpread: 0.24, damageScale: 0.28, chillDuration: 1.25,
+      counterplay: 'Break outside the three marked shard lanes; a hit briefly chills movement.'
+    }),
+    'verdant-9': Object.freeze({
+      id: 'spore-bloom', name: 'SPORE BLOOM', mechanic: 'spore-bloom',
+      warning: 0.88, duration: 0.2, cooldown: 6.7,
+      damageScale: 0.12, fieldRadius: 34, fieldLife: 3.4, fieldGrowthRate: 24, fieldMaxRadius: 112,
+      counterplay: 'Exit the marked bloom before it expands; the mature pollen field slows and chills.'
+    })
+  });
+
   function eliteTraitProfile(planetId, type, spawnIndex = 0) {
     const color = ELITE_TRAIT_WORLD_COLORS[planetId];
     if (!color || !ENEMIES[type] || !Number.isInteger(spawnIndex) || spawnIndex < 0 ||
         ELITE_TRAIT_UNSUPPORTED_TYPES.has(type)) return null;
-    let mechanic;
-    if (ELITE_TRAIT_PHASE_EXCLUSIONS.has(type)) mechanic = 'guard';
-    else if (ELITE_TRAIT_GUARD_EXCLUSIONS.has(type)) mechanic = 'step';
-    else {
-      const typeSignature = Array.from(type).reduce((sum, character) => sum + character.charCodeAt(0), 0);
-      const planetOffset = { 'nova-prime': 0, pyraxis: 1, glaciera: 2, 'verdant-9': 3 }[planetId];
-      mechanic = (typeSignature + spawnIndex + planetOffset) % 2 === 0 ? 'step' : 'guard';
+    const typeSignature = Array.from(type).reduce((sum, character) => sum + character.charCodeAt(0), 0);
+    const planetOffset = { 'nova-prime': 0, pyraxis: 1, glaciera: 2, 'verdant-9': 3 }[planetId];
+    const selector = typeSignature + spawnIndex + planetOffset;
+    if (ELITE_TRAIT_PHASE_EXCLUSIONS.has(type)) {
+      return { ...ELITE_TRAIT_PROFILES.guard, planetId, color };
     }
+    if (ELITE_TRAIT_GUARD_EXCLUSIONS.has(type)) {
+      return { ...ELITE_TRAIT_PROFILES.step, planetId, color };
+    }
+    if (selector % 3 === 0) {
+      return { ...ELITE_TRAIT_PLANETARY_PROFILES[planetId], planetId, color };
+    }
+    const mechanic = selector % 2 === 0 ? 'step' : 'guard';
     return { ...ELITE_TRAIT_PROFILES[mechanic], planetId, color };
   }
 
