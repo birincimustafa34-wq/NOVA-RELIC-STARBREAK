@@ -778,7 +778,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.9</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.10</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button. Press F to auto-aim and fire at the nearest target.</span></div>
@@ -1355,6 +1355,18 @@
     riftArchivist: 1, pyroclastCourier: 1, hailScribe: 1, mycelialBloom: 1
   });
 
+  const STANDARD_ENEMY_ACTIVE_CAPS = Object.freeze({
+    embercoil: 2, phaseWraith: 3, shardcaster: 2, magmaMortar: 1,
+    fissureSower: 2, thornback: 2, sporeWeaver: 2, relay: 1,
+    riftConductor: 2, nullAnchor: 1, ashwing: 2, basaltBulwark: 1,
+    cryoSapper: 1, auroraLancer: 1, rootweaver: 2, bloomBroodmother: 1
+  });
+
+  const ENEMY_SPAWN_ACTIVE_CAPS = Object.freeze({
+    ...PLANETARY_ENEMY_ACTIVE_CAPS,
+    ...STANDARD_ENEMY_ACTIVE_CAPS
+  });
+
   function spawnEnemy() {
     if (game.enemies.length >= MAX_ENEMIES) return;
     const wave = game.wave;
@@ -1363,40 +1375,8 @@
     if (wave === 1 && game.spawnedThisWave % 4 === 3) types = [types[0]];
     const activeRoster = Rules.activeEnemyRoster(game.enemies);
     const activeTypes = activeRoster.byType;
-    const activeEmbercoils = activeTypes.embercoil || 0;
-    const activeWraiths = activeTypes.phaseWraith || 0;
-    const activeShardcasters = activeTypes.shardcaster || 0;
-    const activeMortars = activeTypes.magmaMortar || 0;
-    const activeFissureSowers = activeTypes.fissureSower || 0;
-    const activeThornbacks = activeTypes.thornback || 0;
-    const activeSporeWeavers = activeTypes.sporeWeaver || 0;
-    const activeRelays = activeTypes.relay || 0;
-    const activeConductors = activeTypes.riftConductor || 0;
-    const activeAnchors = activeTypes.nullAnchor || 0;
-    const activeAshwings = activeTypes.ashwing || 0;
-    const activeBulwarks = activeTypes.basaltBulwark || 0;
-    const activeSappers = activeTypes.cryoSapper || 0;
-    const activeAuroraLancers = activeTypes.auroraLancer || 0;
-    const activeRootweavers = activeTypes.rootweaver || 0;
-    const activeBroodmothers = activeTypes.bloomBroodmother || 0;
-    if (types.includes('embercoil') && activeEmbercoils >= 2) types = types.filter(type => type !== 'embercoil');
-    if (types.includes('phaseWraith') && activeWraiths >= 3) types = types.filter(type => type !== 'phaseWraith');
-    if (types.includes('shardcaster') && activeShardcasters >= 2) types = types.filter(type => type !== 'shardcaster');
-    if (types.includes('magmaMortar') && activeMortars >= 1) types = types.filter(type => type !== 'magmaMortar');
-    if (types.includes('fissureSower') && activeFissureSowers >= 2) types = types.filter(type => type !== 'fissureSower');
-    if (types.includes('thornback') && activeThornbacks >= 2) types = types.filter(type => type !== 'thornback');
-    if (types.includes('sporeWeaver') && activeSporeWeavers >= 2) types = types.filter(type => type !== 'sporeWeaver');
-    if (types.includes('relay') && activeRelays >= 1) types = types.filter(type => type !== 'relay');
-    if (types.includes('riftConductor') && activeConductors >= 2) types = types.filter(type => type !== 'riftConductor');
-    if (types.includes('nullAnchor') && activeAnchors >= 1) types = types.filter(type => type !== 'nullAnchor');
-    if (types.includes('ashwing') && activeAshwings >= 2) types = types.filter(type => type !== 'ashwing');
-    if (types.includes('basaltBulwark') && activeBulwarks >= 1) types = types.filter(type => type !== 'basaltBulwark');
-    if (types.includes('cryoSapper') && activeSappers >= 1) types = types.filter(type => type !== 'cryoSapper');
-    if (types.includes('auroraLancer') && activeAuroraLancers >= 1) types = types.filter(type => type !== 'auroraLancer');
-    if (types.includes('rootweaver') && activeRootweavers >= 2) types = types.filter(type => type !== 'rootweaver');
-    if (types.includes('bloomBroodmother') && activeBroodmothers >= 1) types = types.filter(type => type !== 'bloomBroodmother');
     types = types.filter(type => {
-      const cap = PLANETARY_ENEMY_ACTIVE_CAPS[type];
+      const cap = ENEMY_SPAWN_ACTIVE_CAPS[type];
       return !cap || (activeTypes[type] || 0) < cap;
     });
     if (!types.length) return;

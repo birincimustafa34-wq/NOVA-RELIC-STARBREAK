@@ -127,8 +127,8 @@ test('Rift Lancer has bounded positive combat stats and distinct damage', () => 
 });
 
 test('runtime title and stage HUD describe Ascension Update 3.3.9', () => {
-  assert.match(gameSource, /ASCENSION UPDATE 3.3.9/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.3.9/);
+  assert.match(gameSource, /ASCENSION UPDATE 3.3.10/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.3.10/);
   assert.doesNotMatch(gameSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.doesNotMatch(indexSource, /AEGIS PROTOCOL UPDATE 1\.3\.2/);
   assert.match(gameSource, /RIFT HERALD/);
@@ -408,11 +408,11 @@ test('touch controls and canvas expose accessible descriptions', () => {
 test('release page keeps runtime scripts local and updates both cache keys', () => {
   const scriptSources = [...indexSource.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(match => match[1]);
   assert.deepEqual(scriptSources, [
-    'game-rules.js?v=nova-basalt-profile-cache-20261218a',
-    'game.js?v=nova-basalt-profile-cache-20261218a'
+    'game-rules.js?v=nova-world-roster-20261231b',
+    'game.js?v=nova-world-roster-20261231b'
   ]);
   assert.ok(scriptSources.every(source => !/^https?:/i.test(source)));
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.10/);
 });
 
 
@@ -745,8 +745,8 @@ test('3.3.4 release labels the campaign and 24 planet-specific enemies in both e
   assert.match(gameSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.match(indexSource, /24 PLANET-SPECIFIC ENEMIES/);
   assert.doesNotMatch(gameSource, /20 NEW PLANETARY ENEMIES/);
-  assert.match(gameSource, /ASCENSION UPDATE 3.3.9/);
-  assert.match(indexSource, /ASCENSION UPDATE 3.3.9/);
+  assert.match(gameSource, /ASCENSION UPDATE 3.3.10/);
+  assert.match(indexSource, /ASCENSION UPDATE 3.3.10/);
   assert.match(indexSource, /01 \/ 25/);
   assert.match(indexSource, /25 RIFT STAGES/);
 });
@@ -977,7 +977,37 @@ test('all four planets have separate staged rosters and distinct enemy identitie
   assert.equal(Rules.planetEnemyTypes('verdant-9', 4).includes('pollenHexer'), true);
   assert.equal(Rules.planetEnemyTypes('nova-prime', 2).includes('riftReaver'), false);
   assert.equal(Rules.planetEnemyTypes('nova-prime', 3).includes('riftReaver'), true);
-});test('planet-exclusive enemies expose the expected tactical mechanics', () => {
+});
+
+test('each planet reaches at least nine native enemy species by its mid-campaign checkpoint', () => {
+  const checkpoints = {
+    'nova-prime': { stage: 15, campaign: 25 },
+    pyraxis: { stage: 10, campaign: 18 },
+    glaciera: { stage: 9, campaign: 15 },
+    'verdant-9': { stage: 12, campaign: 20 }
+  };
+  for (const [planetId, checkpoint] of Object.entries(checkpoints)) {
+    const fullRoster = Rules.planetEnemyTypes(planetId, checkpoint.campaign)
+      .filter(type => type !== 'sporeling');
+    assert.ok(fullRoster.length >= 10, planetId + ' must have at least ten native combat species');
+
+    const unlocked = Rules.planetEnemyTypes(planetId, checkpoint.stage)
+      .filter(type => type !== 'sporeling');
+    assert.ok(unlocked.length >= 9,
+      planetId + ' has only ' + unlocked.length + ' native enemies by stage ' + checkpoint.stage);
+
+    const offered = new Set();
+    for (let spawnIndex = 0; spawnIndex < 16; spawnIndex++) {
+      const plan = Rules.planetEncounterPlan(planetId, checkpoint.stage, spawnIndex, unlocked);
+      assert.ok(plan && plan.types.length > 0, planetId + ' has an empty encounter plan');
+      for (const type of plan.types) offered.add(type);
+    }
+    assert.ok(offered.size >= 9,
+      planetId + ' encounter director exposes only ' + offered.size + ' species by its checkpoint');
+  }
+});
+
+test('planet-exclusive enemies expose the expected tactical mechanics', () => {
   for (const type of ['cindermaw', 'embercoil', 'magmaMortar', 'fissureSower', 'aegisWarden', 'phaseWraith']) {
     const stats = Rules.enemyStats(type, 5, 'normal', 1.42);
     assert.ok(stats.hp > 0 && stats.speed > 0 && stats.damage > 0 && stats.radius > 0, type);
@@ -1204,8 +1234,8 @@ test('Glaciera Chill, Wraith seeker, and Shardcaster systems are wired into game
 
 
 test('Stage 24 deployment uses fresh cache keys for the gameplay scripts', () => {
-  assert.ok(indexSource.includes('game-rules.js?v=nova-basalt-profile-cache-20261218a'));
-  assert.ok(indexSource.includes('game.js?v=nova-basalt-profile-cache-20261218a'));
+  assert.ok(indexSource.includes('game-rules.js?v=nova-world-roster-20261231b'));
+  assert.ok(indexSource.includes('game.js?v=nova-world-roster-20261231b'));
 });
 
 
@@ -1216,8 +1246,10 @@ test('Pyraxis enemy unlocks introduce siege and area-denial roles without changi
   assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 4), ['cindermaw', 'slagBurrower', 'magmaMortar', 'embercoil', 'emberBomber']);
   assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 6), ['cindermaw', 'slagBurrower', 'magmaMortar', 'embercoil', 'emberBomber']);
   assert.deepEqual(Rules.planetEnemyTypes('pyraxis', 7), ['cindermaw', 'slagBurrower', 'magmaMortar', 'embercoil', 'emberBomber', 'fissureSower', 'obsidianReaver']);
-  assert.equal(Rules.planetEnemyTypes('pyraxis', 8).includes('ashwing'), false);
-  assert.equal(Rules.planetEnemyTypes('pyraxis', 9).includes('ashwing'), true);
+  assert.equal(Rules.planetEnemyTypes('pyraxis', 7).includes('ashwing'), false);
+  assert.equal(Rules.planetEnemyTypes('pyraxis', 8).includes('ashwing'), true);
+  assert.equal(Rules.planetEnemyTypes('pyraxis', 9).includes('ventCaller'), false);
+  assert.equal(Rules.planetEnemyTypes('pyraxis', 10).includes('ventCaller'), true);
   assert.equal(Rules.planetEnemyTypes('pyraxis', 12).includes('basaltBulwark'), false);
   assert.equal(Rules.planetEnemyTypes('pyraxis', 13).includes('basaltBulwark'), true);
   assert.equal(Rules.planetEnemyTypes('pyraxis', 18).length, 12);
@@ -1245,8 +1277,8 @@ test('Volcanic fissures have readable warning, short active time, recovery and c
 
 test('Pyraxis runtime uses bounded spawns, a capped fissure pool and one-hit activation', () => {
   assert.match(gameSource, /const MAX_VOLCANIC_HAZARDS = 8/);
-  assert.match(gameSource, /activeMortars >= 1/);
-  assert.match(gameSource, /activeFissureSowers >= 2/);
+  assert.match(gameSource, /magmaMortar: 1/);
+  assert.match(gameSource, /fissureSower: 2/);
   assert.match(gameSource, /game\.volcanicHazards\.length >= MAX_VOLCANIC_HAZARDS/);
   assert.match(gameSource, /hazard\.state === 'warning'/);
   assert.match(gameSource, /hazard\.state === 'active'/);
@@ -1284,14 +1316,16 @@ test('Verdant-9 unlocks a fully exclusive biological roster from the opening sta
   assert.equal(catalog.find(enemy => enemy.id === 'sporeWeaver').role, 'Rooting skirmisher');
   assert.equal(catalog.find(enemy => enemy.id === 'thornback').unlockStage, 3);
   assert.equal(catalog.find(enemy => enemy.id === 'sporeWeaver').unlockStage, 7);
-  assert.equal(catalog.find(enemy => enemy.id === 'rootweaver').unlockStage, 10);
-  assert.equal(catalog.find(enemy => enemy.id === 'bloomBroodmother').unlockStage, 14);
+  assert.equal(catalog.find(enemy => enemy.id === 'rootweaver').unlockStage, 7);
+  assert.equal(catalog.find(enemy => enemy.id === 'mycelialOracle').unlockStage, 9);
+  assert.equal(catalog.find(enemy => enemy.id === 'bloomBroodmother').unlockStage, 11);
+  assert.equal(catalog.find(enemy => enemy.id === 'thornTitan').unlockStage, 12);
   assert.equal(catalog.find(enemy => enemy.id === 'sporeling').unlockStage, 14);
 });
 
 test('Verdant-9 runtime caps specialist spawns and gives root effects readable counterplay', () => {
-  assert.match(gameSource, /activeThornbacks >= 2/);
-  assert.match(gameSource, /activeSporeWeavers >= 2/);
+  assert.match(gameSource, /thornback: 2/);
+  assert.match(gameSource, /sporeWeaver: 2/);
   assert.match(gameSource, /function fireThornbackBurst/);
   assert.match(gameSource, /function fireSporeWeaverVolley/);
   assert.match(gameSource, /bullet\.rootDuration/);
@@ -1301,8 +1335,8 @@ test('Verdant-9 runtime caps specialist spawns and gives root effects readable c
   assert.match(gameSource, /SPORE FAN \/\/ EVADE/);
   assert.match(gameSource, /shape: 'thorn'/);
   assert.match(gameSource, /shape: 'spore'/);
-  assert.match(gameSource, /activeRootweavers >= 2/);
-  assert.match(gameSource, /activeBroodmothers >= 1/);
+  assert.match(gameSource, /rootweaver: 2/);
+  assert.match(gameSource, /bloomBroodmother: 1/);
   assert.match(gameSource, /function spawnSporeling\(/);
   assert.match(gameSource, /BROOD RELEASE/);
   assert.match(gameSource, /ROOT WALL \/\/ CROSS AFTER IT FADES/);
@@ -1316,8 +1350,10 @@ test('Rift Relay unlocks on Nova Prime stage nine and remains exclusive to that 
   assert.equal(Rules.planetEnemyTypes('glaciera', 15).includes('relay'), false);
   assert.equal(Rules.planetEnemyTypes('glaciera', 7).includes('cryoSapper'), false);
   assert.equal(Rules.planetEnemyTypes('glaciera', 8).includes('cryoSapper'), true);
-  assert.equal(Rules.planetEnemyTypes('glaciera', 10).includes('auroraLancer'), false);
-  assert.equal(Rules.planetEnemyTypes('glaciera', 11).includes('auroraLancer'), true);
+  assert.equal(Rules.planetEnemyTypes('glaciera', 8).includes('auroraLancer'), false);
+  assert.equal(Rules.planetEnemyTypes('glaciera', 9).includes('auroraLancer'), true);
+  assert.equal(Rules.planetEnemyTypes('glaciera', 8).includes('snowSeer'), false);
+  assert.equal(Rules.planetEnemyTypes('glaciera', 9).includes('snowSeer'), true);
   assert.equal(Rules.planetEnemyTypes('verdant-9', 20).includes('relay'), false);
 
   const entry = Rules.planetEnemyCatalog().find(planet => planet.id === 'nova-prime')
@@ -1363,7 +1399,7 @@ test('Rift Relay has bounded support stats at the Nova Prime unlock stage', () =
 });
 
 test('Rift Relay runtime caps its presence and gives the ally a readable temporary shield link', () => {
-  assert.match(gameSource, /activeRelays >= 1/);
+  assert.match(gameSource, /relay: 1/);
   assert.match(gameSource, /Rules\.relayCanShieldTarget\(target, enemy\.id, targetDistance, profile\.range\)/);
   assert.match(gameSource, /target\.shieldHp = profile\.shield/);
   assert.match(gameSource, /enemy\.relayShieldTimer = Math\.max/);
@@ -1612,8 +1648,8 @@ test('mission gameplay starts and resolves elimination, salvage and relay defens
   assert.match(gameSource, /function drawMissionBeacon\(/);
   assert.match(gameSource, /MISSION OBJECTIVE/);
   assert.match(indexSource, /id="missionHud"/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.9/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.10/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.10/);
 });
 
 
@@ -1690,8 +1726,8 @@ test('planet contracts are optional side objectives with distinct HUD, world mar
   assert.match(gameSource, /game\.waveMode === 'clearing'/);
   assert.match(indexSource, /id="planetContractHud"/);
   assert.match(gameSource, /never block stage or boss progression/i);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.9/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.10/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.10/);
 });
 
 
@@ -1835,7 +1871,7 @@ test('Stage 9 stores progression locally and exposes the archive and build repor
   assert.match(gameSource, /function showPilotArchive\(/);
   assert.match(gameSource, /id="pilotArchiveButton"/);
   assert.match(gameSource, /BUILD PROFILE/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.10/);
 });
 
 
@@ -1881,9 +1917,9 @@ test('Pilot Archive uses the Stage 9 cache key and reports boss and contract cou
   assert.match(gameSource, /game\.missionClears\+\+/);
   assert.match(gameSource, /game\.missionFailures\+\+/);
   assert.match(gameSource, /localStorage\.setItem\(PILOT_PROGRESS_KEY/);
-  assert.match(indexSource, /nova-basalt-profile-cache-20261218a/);
+  assert.match(indexSource, /nova-world-roster-20261231b/);
   assert.match(indexSource, /archivePanel/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.10/);
 });
 
 test('mouse and pen hold-fire clears when the browser cancels the pointer', () => {
@@ -2048,7 +2084,7 @@ test('Stage 12 avoids paired control effects across the four planetary ecosystem
   assert.equal(nova.types.includes('nullAnchor'), false);
 
   const pyraxis = Rules.planetEncounterPlan(
-    'pyraxis', 15, 3, Rules.planetEnemyTypes('pyraxis', 15), { ashwing: 1 }
+    'pyraxis', 15, 5, Rules.planetEnemyTypes('pyraxis', 15), { ashwing: 1 }
   );
   assert.equal(pyraxis.role, 'control');
   assert.equal(pyraxis.types.includes('fissureSower'), false);
@@ -2159,7 +2195,7 @@ test('planet encounter planning skips roles until their native species unlock', 
   assert.ok(opening.every(plan => plan.usedFallback === false));
 
   const verdantBrood = Rules.planetEncounterPlan(
-    'verdant-9', 14, 4, Rules.planetEnemyTypes('verdant-9', 14)
+    'verdant-9', 11, 7, Rules.planetEnemyTypes('verdant-9', 11)
   );
   assert.equal(verdantBrood.role, 'swarm');
   assert.deepEqual(verdantBrood.types, ['bloomBroodmother']);
@@ -2264,9 +2300,9 @@ test('Stage 14 HUD and Codex surface attack-specific counterplay without changin
   assert.match(gameSource, /PREDICTIVE CROSSFIRE \/\/ LEAVE BOTH FANS/);
   assert.match(gameSource, /GRAVITY WELL \/\/ GET OUTSIDE THE PULL RING/);
   assert.match(gameSource, /COLLAPSE LATTICE \/\/ LEAVE BOTH ARMS/);
-  assert.match(indexSource, /nova-basalt-profile-cache-20261218a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.9/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(indexSource, /nova-world-roster-20261231b/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.10/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.10/);
 
   const unchanged = [
     ['pyraxis', 'midboss', 1420],
@@ -2430,9 +2466,9 @@ test('Stage 17 runtime keeps one world device, bounds its effect lifetime and ex
   assert.match(gameSource, /player\.arenaWardTimer/);
   assert.match(indexSource, /id="arenaInteractionHud"/);
   assert.match(indexSource, /id="touchInteract"/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.9/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
-  assert.match(indexSource, /nova-basalt-profile-cache-20261218a/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.10/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.10/);
+  assert.match(indexSource, /nova-world-roster-20261231b/);
 });
 
   
@@ -2677,9 +2713,9 @@ test('Stage 18 runtime applies only the selected challenge and stores its result
   assert.match(gameSource, /CHALLENGE BEST SCORES/);
   assert.match(indexSource, /\.challengeGrid/);
   assert.match(indexSource, /\.challengePanel/);
-  assert.match(indexSource, /nova-basalt-profile-cache-20261218a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.9/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(indexSource, /nova-world-roster-20261231b/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.10/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.10/);
 });
 
 
@@ -2750,9 +2786,9 @@ test('Stage 19 exposes reduced-motion controls, accessible labels and minimum bu
   assert.match(indexSource, /aria-describedby="gameControlHelp"/);
   assert.match(indexSource, /tabindex="0" role="img"/);
   assert.match(indexSource, /aria-hidden="false"/);
-  assert.match(indexSource, /nova-basalt-profile-cache-20261218a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.9/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(indexSource, /nova-world-roster-20261231b/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.10/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.10/);
 });
 
 
@@ -2952,13 +2988,14 @@ test('Stage 21 keeps every full planetary roster species-exclusive', () => {
 test('Stage 21 gives each world a full-campaign encounter cycle made only of native roles', () => {
   const campaigns = {
     'nova-prime': { stages: 25, roles: ['pressure','artillery','tank','striker','control','support','skirmish'] },
-    pyraxis: { stages: 18, roles: ['pressure','artillery','skirmish','control','striker','tank'] },
+    pyraxis: { stages: 18, roles: ['pressure','artillery','skirmish','control','striker','tank','support'] },
     glaciera: { stages: 15, roles: ['tank','skirmish','artillery','support','control','striker'] },
     'verdant-9': { stages: 20, roles: ['striker','swarm','artillery','control','support','tank'] }
   };
   for (const [planetId, config] of Object.entries(campaigns)) {
-    const unlocked = Rules.planetEnemyTypes(planetId, config.stages).filter(type => type !== 'sporeling');
+    const unlocked = Rules.planetEnemyTypes(planetId, config.stages).filter(type => type !== 'sporeling' && type !== 'splitter');
     const observed = new Set();
+    const observedTypes = new Set();
     for (let spawnIndex = 0; spawnIndex < 32; spawnIndex++) {
       const plan = Rules.planetEncounterPlan(planetId, config.stages, spawnIndex, unlocked);
       assert.ok(plan && plan.types.length > 0, planetId + ' should always have an encounter choice');
@@ -2966,9 +3003,13 @@ test('Stage 21 gives each world a full-campaign encounter cycle made only of nat
       assert.ok(config.roles.includes(plan.role), planetId + ' selected an unthemed role: ' + plan.role);
       assert.ok(plan.types.every(type => unlocked.includes(type)), planetId + ' selected a locked species');
       observed.add(plan.role);
+      for (const type of plan.types) observedTypes.add(type);
     }
     assert.deepEqual([...observed].sort(), [...config.roles].sort(), planetId + ' should use every native combat role');
+    assert.deepEqual([...observedTypes].sort(), [...unlocked].sort(), planetId + ' should offer every native species through its full-campaign role cycle');
   }
+  const novaRoster = Rules.planetEnemyTypes('nova-prime', 25);
+  assert.deepEqual(Rules.planetarySpecialSpawnTypes('nova-prime', novaRoster, 25, 4), ['splitter']);
 });
 
 test('Stage 21 preserves enemy, projectile and hazard budgets for low-power hardware', () => {
@@ -3090,9 +3131,9 @@ test('3.3.3 wires charged Pulse counterplay through the existing sever and ancho
   assert.match(gameSource, /MYCELIAL NETWORK SEVERED/);
   assert.match(gameSource, /SHOOT NODE OR Q PULSE/);
   assert.match(gameSource, /SHOOT \/ Q PULSE/);
-  assert.match(indexSource, /nova-basalt-profile-cache-20261218a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.9/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(indexSource, /nova-world-roster-20261231b/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.10/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.10/);
   assert.match(gameSource, /const MAX_ACTIVE_ENEMIES = 24;/);
   assert.match(gameSource, /const MAX_ENEMIES = 30/);
   assert.match(gameSource, /game\.enemyBullets\.length >= 150/);
@@ -3146,7 +3187,7 @@ test('3.3.5 Verdant canopy reads smoothed horizontal drift while keeping neutral
   );
   assert.match(choice, /Rules\.verdantCanopyOrientation\(\s*p\.verdantMotionBias/);
   assert.match(choice, /rows: Rules\.verdantCanopyPattern\(W, H, predicted\.x, predicted\.y, orientation\)/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.10/);
 });
 
 test('3.3.4 gates Thorn Canopy to Verdant Colossus phase III and documents its counterplay', () => {
@@ -3181,9 +3222,9 @@ test('3.3.4 gates Thorn Canopy to Verdant Colossus phase III and documents its c
   assert.match(gameSource, /const MAX_ENEMIES = 30/);
   assert.match(gameSource, /game\.enemyBullets\.length >= 150/);
   assert.match(gameSource, /game\.enemyHazards\.length >= 110/);
-  assert.match(indexSource, /nova-basalt-profile-cache-20261218a/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.9/);
-  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.9/);
+  assert.match(indexSource, /nova-world-roster-20261231b/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.10/);
+  assert.match(indexSource, /ASCENSION UPDATE 3\.3\.10/);
 });
 
 
@@ -3232,9 +3273,9 @@ test('3.3.6 Verdant Colossus locks and visibly labels its evasion-rhythm counter
   const verdantBoss = Rules.bossCodexIntel('verdant-9').find(entry => entry.encounter === 'major');
   assert.match(verdantBoss.phaseCounterplay[2], /reversals/);
   assert.ok(Rules.bossAttackReadout('verdant-9', 'major', 'verdant', 'verdantCanopy', 3).counterplay.includes("RHYTHM COUNTER"));
-  assert.ok(gameSource.includes("ASCENSION UPDATE 3.3.9"));
-  assert.ok(indexSource.includes("ASCENSION UPDATE 3.3.9"));
-  assert.ok(indexSource.includes("nova-basalt-profile-cache-20261218a"));
+  assert.ok(gameSource.includes("ASCENSION UPDATE 3.3.10"));
+  assert.ok(indexSource.includes("ASCENSION UPDATE 3.3.10"));
+  assert.ok(indexSource.includes("nova-world-roster-20261231b"));
   assert.ok(gameSource.includes("const MAX_ACTIVE_ENEMIES = 24;"));
   assert.ok(gameSource.includes("const MAX_ENEMIES = 30"));
   assert.ok(gameSource.includes("game.enemyBullets.length >= 150"));
@@ -3286,8 +3327,8 @@ test('3.3.7 Verdant Colossus records dash timing only during visible warnings', 
   assert.match(choice, /warningDuration: 1\.12/);
   assert.match(draw, /THORN CANOPY \/\/ DASH TIMING COUNTER/);
   assert.match(draw, /THORN CANOPY \/\/ DOUBLE ADAPTIVE COUNTER/);
-  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.9/);
-  assert.match(indexSource, /nova-basalt-profile-cache-20261218a/);
+  assert.match(gameSource, /ASCENSION UPDATE 3\.3\.10/);
+  assert.match(indexSource, /nova-world-roster-20261231b/);
 });
 
 test('3.3.8 Broodmother brood readout counts live Sporelings without filtered-array allocation', () => {
@@ -3311,4 +3352,30 @@ test('3.3.9 Basalt Bulwark profile is created once and shared by damage, AI and 
   assert.match(gameSource, /const profile = BASALT_BULWARK_PROFILE; enemy\.guardActive/);
   assert.match(gameSource, /enemy\.guardAngle - BASALT_BULWARK_PROFILE\.arcHalfWidth/);
   assert.match(gameSource, /enemy\.guardAngle \+ BASALT_BULWARK_PROFILE\.arcHalfWidth/);
+});
+
+test('3.3.10 applies all shared and planetary spawn caps in one candidate filter pass', () => {
+  const sharedCaps = gameSource.match(/const STANDARD_ENEMY_ACTIVE_CAPS = Object\.freeze\(\{([\s\S]*?)\n  \}\);/);
+  const combinedCaps = /const ENEMY_SPAWN_ACTIVE_CAPS = Object\.freeze\(\{\s*\.\.\.PLANETARY_ENEMY_ACTIVE_CAPS,\s*\.\.\.STANDARD_ENEMY_ACTIVE_CAPS\s*\}\);/;
+  const planetaryCaps = gameSource.match(/const PLANETARY_ENEMY_ACTIVE_CAPS = Object\.freeze\(\{([\s\S]*?)\n  \}\);/);
+  assert.ok(sharedCaps, 'shared archetype caps must remain explicit');
+  assert.ok(planetaryCaps, 'planet-exclusive caps must remain explicit');
+  assert.match(gameSource, combinedCaps);
+  const sharedEntries = [...sharedCaps[1].matchAll(/([A-Za-z][A-Za-z0-9]*): (\d+)/g)];
+  const planetaryEntries = [...planetaryCaps[1].matchAll(/([A-Za-z][A-Za-z0-9]*): (\d+)/g)];
+  assert.equal(sharedEntries.length, 16);
+  assert.equal(planetaryEntries.length, 24);
+  const planetaryKeys = new Set(planetaryEntries.map(([, type]) => type));
+  assert.ok(sharedEntries.every(([, type]) => !planetaryKeys.has(type)), 'cap tables must not shadow one another');
+  assert.deepEqual(Object.fromEntries(sharedEntries.map(([, type, cap]) => [type, Number(cap)])), {
+    embercoil: 2, phaseWraith: 3, shardcaster: 2, magmaMortar: 1,
+    fissureSower: 2, thornback: 2, sporeWeaver: 2, relay: 1,
+    riftConductor: 2, nullAnchor: 1, ashwing: 2, basaltBulwark: 1,
+    cryoSapper: 1, auroraLancer: 1, rootweaver: 2, bloomBroodmother: 1
+  });
+  const spawn = gameSource.slice(gameSource.indexOf('function spawnEnemy()'), gameSource.indexOf('function spawnHerald()'));
+  assert.equal((spawn.match(/types = types\.filter\(/g) || []).length, 1);
+  assert.doesNotMatch(spawn, /types\.includes\(/);
+  assert.match(spawn, /const cap = ENEMY_SPAWN_ACTIVE_CAPS\[type\]/);
+  assert.match(spawn, /return !cap \|\| \(activeTypes\[type\] \|\| 0\) < cap/);
 });

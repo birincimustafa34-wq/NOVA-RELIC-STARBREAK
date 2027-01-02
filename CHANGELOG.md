@@ -1,3 +1,13 @@
+## 3.3.10 — Planetary Enemy Diversity & Spawn Cap Consolidation
+
+- Keep the four main enemy ecosystems strictly planet-exclusive; no enemy species is reused between Nova Prime, Pyraxis, Glaciera and Verdant-9.
+- Bring at least nine native combat species into the encounter director by the mid-campaign checkpoints: Pyraxis stage 10, Glaciera stage 9 and Verdant-9 stage 12. Each world retains at least ten non-summoned combat species in its full roster; summoned Sporelings are not counted as a separate roster slot.
+- Earlier unlocks: Ashwing/Vent Caller on Pyraxis (8/10), Aurora Lancer/Snow Seer on Glaciera (9/9), and Rootweaver/Mycelial Oracle/Bloom Broodmother/Thorn Titan on Verdant-9 (7/9/11/12). Bosses, enemy mechanics, global caps and planet identity remain unchanged.
+- Replace the chain of per-archetype candidate filters and the separate planetary-cap pass with one stable filter against a combined immutable cap table.
+- Preserve all 16 shared-archetype limits and all 24 planet-exclusive limits exactly; dead enemies remain excluded from active counts and candidate order is unchanged.
+- Preserve special-spawn priorities, wave timing, enemy stats and global entity/projectile/hazard budgets. Pyraxis' encounter cycle now includes its native support role, making Ash Mason a valid normal-spawn option after its stage-16 unlock.
+- Added regression coverage for every shared cap, cap-table separation and the single-pass spawn filter. No FPS or thermal benchmark is claimed.
+
 ## 3.3.9 — Basalt Bulwark Profile Allocation Cache
 
 - Cache the fixed `Rules.basaltBulwarkProfile()` result in one frozen runtime constant instead of creating a fresh profile object in damage handling, each Bulwark update and the guard telegraph renderer.
