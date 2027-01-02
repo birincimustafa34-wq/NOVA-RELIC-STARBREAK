@@ -778,7 +778,7 @@
       <h1 class="titleLogo">NOVA<span class="slash">//</span>RELIC</h1>
       <p class="eyebrow" style="margin-top:9px;color:#b4c4e2">STARBREAK</p>
       <p class="subtitle">The relay is gone. The signal isn't. Four worlds are broadcasting distress signals. Choose a planet, survive its campaign, and silence what waits beneath its atmosphere.</p>
-      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.10</span><span class="tag">OFFLINE READY</span></div>
+      <div class="tagRow"><span class="tag">4 PLAYABLE WORLDS</span><span class="tag">78 CAMPAIGN STAGES</span><span class="tag">24 PLANET-SPECIFIC ENEMIES</span><span class="tag">FOUR DISTINCT HOSTILE ROSTERS</span><span class="tag">ASCENSION UPDATE 3.3.11</span><span class="tag">OFFLINE READY</span></div>
       <div class="controlGrid">
         <div class="controlItem"><b>MOVE</b><span>W A S D / Arrow keys</span></div>
         <div class="controlItem"><b>AIM + FIRE</b><span>Mouse · hold left button. Press F to auto-aim and fire at the nearest target.</span></div>
@@ -1405,7 +1405,7 @@
       rank, elite: stats.elite, hero: stats.hero,
       eliteTrait: stats.elite ? Rules.eliteTraitProfile(game.planetId, type, game.spawnedThisWave) : null,
       eliteTraitState: 'cooldown', eliteTraitCooldown: rand(2.0, 3.1), eliteTraitTell: 0, eliteTraitActive: 0,
-      eliteTraitAngle: 0, eliteTraitVX: 0, eliteTraitVY: 0, eliteTraitTravelled: 0,
+      eliteTraitAngle: 0, eliteTraitVX: 0, eliteTraitVY: 0, eliteTraitTravelled: 0, eliteTraitTargetX: x, eliteTraitTargetY: y,
       renderColor: renderStyle.color, glowColor: renderStyle.glowColor,
       heroShield: stats.heroShieldMax, heroShieldMax: stats.heroShieldMax, heroShieldDelay: 0, heroShieldRegen: 8,
       shieldHp: stats.shieldHp || 0, shieldMax: stats.shieldHp || 0, shieldRegen: stats.shieldRegen || 0, shieldRegenDelay: 0,
@@ -2827,6 +2827,9 @@
         enemy.eliteTraitState = 'tell';
         enemy.eliteTraitTell = trait.warning;
         enemy.eliteTraitAngle = angleTo(enemy, player);
+        const predicted = predictPlanetaryPilot(player, 0.42);
+        enemy.eliteTraitTargetX = predicted.x;
+        enemy.eliteTraitTargetY = predicted.y;
         if (trait.mechanic === 'step') {
           const side = enemy.orbitDirection || 1;
           const stepAngle = enemy.eliteTraitAngle + Math.PI * 0.5 * side;
@@ -2841,6 +2844,41 @@
       if (enemy.eliteTraitTell <= 0) {
         enemy.eliteTraitState = 'active';
         enemy.eliteTraitActive = trait.duration;
+        const targetX = enemy.eliteTraitTargetX ?? player.x;
+        const targetY = enemy.eliteTraitTargetY ?? player.y;
+        const damage = Math.max(4, Math.round(enemy.damage * (trait.damageScale ?? 0.3)));
+        if (trait.mechanic === 'rift-echo') {
+          const angle = Math.atan2(targetY - enemy.y, targetX - enemy.x);
+          firePlanetaryEnemyShot(
+            enemy.x, enemy.y, angle, trait.projectileSpeed, damage,
+            trait.color, 'echo', { radius: 5, life: 3.25 }
+          );
+          addBurst(targetX, targetY, trait.color, 6, 72);
+        } else if (trait.mechanic === 'cinder-wake') {
+          const laneAngle = enemy.eliteTraitAngle + Math.PI * 0.5;
+          const halfLength = trait.laneHalfLength;
+          const x1 = clamp(targetX - Math.cos(laneAngle) * halfLength, 12, W - 12);
+          const y1 = clamp(targetY - Math.sin(laneAngle) * halfLength, 12, H - 12);
+          const x2 = clamp(targetX + Math.cos(laneAngle) * halfLength, 12, W - 12);
+          const y2 = clamp(targetY + Math.sin(laneAngle) * halfLength, 12, H - 12);
+          addPlanetaryHazard(x1, y1, x2, y2, enemy, 'fire', trait.hazardDuration, trait.hazardRadius);
+          addBurst(targetX, targetY, trait.color, 8, 88);
+        } else if (trait.mechanic === 'cryo-fan') {
+          for (const offset of [-trait.shotSpread, 0, trait.shotSpread]) {
+            firePlanetaryEnemyShot(
+              enemy.x, enemy.y, enemy.eliteTraitAngle + offset,
+              trait.projectileSpeed, damage, trait.color, 'planetShard',
+              { radius: 5, life: 3.1, chillStacks: 1, chillDuration: trait.chillDuration }
+            );
+          }
+          addBurst(enemy.x, enemy.y, trait.color, 8, 92);
+        } else if (trait.mechanic === 'spore-bloom') {
+          addPlanetaryField(
+            targetX, targetY, trait.fieldRadius, trait.fieldLife, damage,
+            trait.color, 'pollen', trait.fieldGrowthRate, trait.fieldMaxRadius
+          );
+          addBurst(targetX, targetY, trait.color, 9, 84);
+        }
       }
     } else if (enemy.eliteTraitState === 'active') {
       if (trait.mechanic === 'step') {
@@ -6143,7 +6181,7 @@
           ctx.lineTo(endX - enemy.eliteTraitVX * 7 + enemy.eliteTraitVY * 5, endY - enemy.eliteTraitVY * 7 - enemy.eliteTraitVX * 5);
           ctx.stroke();
         }
-      } else {
+      } else if (trait.mechanic === 'guard') {
         ctx.beginPath();
         ctx.moveTo(-7, -enemy.radius - 10);
         ctx.lineTo(7, -enemy.radius - 10);
@@ -6165,6 +6203,60 @@
             ctx.lineTo(Math.cos(edgeAngle) * (enemy.radius + 17), Math.sin(edgeAngle) * (enemy.radius + 17));
             ctx.stroke();
           }
+        }
+      } else {
+        ctx.globalAlpha = showTell ? 0.95 : 0.78;
+        ctx.beginPath();
+        ctx.arc(0, 0, enemy.radius + 7 + Math.sin(worldClock * 18) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+        if (showTell) {
+          const targetX = (enemy.eliteTraitTargetX ?? enemy.x) - enemy.x;
+          const targetY = (enemy.eliteTraitTargetY ?? enemy.y) - enemy.y;
+          ctx.setLineDash([7, 6]);
+          if (trait.mechanic === 'rift-echo') {
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(targetX, targetY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.arc(targetX, targetY, 18 + Math.sin(worldClock * 22) * 2, 0, Math.PI * 2);
+            ctx.stroke();
+          } else if (trait.mechanic === 'cinder-wake') {
+            const angle = enemy.eliteTraitAngle + Math.PI * 0.5;
+            const half = trait.laneHalfLength;
+            ctx.beginPath();
+            ctx.moveTo(targetX - Math.cos(angle) * half, targetY - Math.sin(angle) * half);
+            ctx.lineTo(targetX + Math.cos(angle) * half, targetY + Math.sin(angle) * half);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.arc(targetX, targetY, 13, 0, Math.PI * 2);
+            ctx.stroke();
+          } else if (trait.mechanic === 'cryo-fan') {
+            ctx.fillStyle = 'rgba(165,235,255,.12)';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, 238, enemy.eliteTraitAngle - trait.shotSpread, enemy.eliteTraitAngle + trait.shotSpread);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.setLineDash([]);
+          } else if (trait.mechanic === 'spore-bloom') {
+            ctx.fillStyle = 'rgba(183,240,161,.1)';
+            ctx.beginPath();
+            ctx.arc(targetX, targetY, trait.fieldMaxRadius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.arc(targetX, targetY, trait.fieldRadius, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.fillStyle = trait.color;
+          ctx.font = '800 8px ui-monospace,monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(trait.name + ' // EVADE', 0, -enemy.radius - 17);
         }
       }
       ctx.restore();

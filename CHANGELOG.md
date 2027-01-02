@@ -1,3 +1,11 @@
+## 3.3.11 — Planetary Elite Resonances
+
+- Add four world-native elite signatures to eligible elite spawns: Nova Prime's Rift Echo lane shot, Pyraxis' Cinder Wake fire seam, Glaciera's Cryo Fan chill volley, and Verdant-9's growing Spore Bloom field.
+- Native signatures use a deterministic one-in-three selector for eligible enemy types; the existing Phase Step and Arc Guard traits remain available, and built-in dash/guard exclusions remain intact.
+- Each signature has a visible tell, a distinct counterplay window, and uses the existing bounded projectile, hazard or field systems.
+- Keep standard enemy health, damage scaling, global enemy limits, projectile limits and hazard limits unchanged.
+- Add regression coverage for all six elite mechanics and their in-game execution and telegraphs.
+
 ## 3.3.10 — Planetary Enemy Diversity & Spawn Cap Consolidation
 
 - Keep the four main enemy ecosystems strictly planet-exclusive; no enemy species is reused between Nova Prime, Pyraxis, Glaciera and Verdant-9.

@@ -1,12 +1,15 @@
-## NOVA//RELIC — STARBREAK 3.3.9: BASALT PROFILE CACHE
+## NOVA//RELIC — STARBREAK 3.3.11: PLANETARY ELITE RESONANCES
 
-**Basalt Bulwark's fixed guard profile is now initialized once and reused by combat, AI and rendering.**
+**Eligible elite hostiles now gain a distinct combat signature tied to their home world.**
 
-- The damage path, per-enemy update path and guard telegraph renderer previously called `Rules.basaltBulwarkProfile()` separately. The helper returns a fresh object, so repeated calls created avoidable allocations.
-- A frozen module-level `BASALT_BULWARK_PROFILE` now supplies the same fixed values to all three paths.
-- Guard warning/active durations, cooldown, arc width, damage reduction, turn rate, telegraph geometry and combat behavior are unchanged.
-- Added a source regression test confirming that the profile is constructed once and reused by damage, AI and rendering.
-- PR CI [#50162085784](https://github.com/birincimustafa34-wq/NOVA-RELIC-STARBREAK/actions/runs/50162085784) passed both JavaScript syntax checks and **240/240 regression tests**. See the [3.3.9 QA report](docs/testing/2026-12-18-starbreak-3-3-9-basalt-profile-cache.md). No FPS or thermal benchmark is claimed.
+- Nova Prime elites can launch a marked Rift Echo shot along the pilot's predicted lane.
+- Pyraxis elites can lay a short Cinder Wake fire seam across the marked route.
+- Glaciera elites can fire a three-shard Cryo Fan whose hits briefly chill movement.
+- Verdant-9 elites can seed a growing Spore Bloom field that slows and chills the pilot.
+- The four native signatures are selected deterministically for eligible elites; Phase Step and Arc Guard remain in the rotation, and native movement/guard exclusions are preserved.
+- Each new ability has a readable warning and a counterplay window. Existing enemy, projectile and hazard caps remain in force. See the 3.3.11 changelog entry for scope and regression coverage.
+
+
 
 ## NOVA//RELIC — STARBREAK 3.3.8: BROOD COUNTER RENDER CLEANUP
 
